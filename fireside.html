@@ -529,20 +529,53 @@ body{background:radial-gradient(120% 60% at 50% -10%,#3A2316 0%,var(--night) 60%
   function withTimeout(ms) { var c = window.AbortController ? new AbortController() : null; if (c) setTimeout(function () { c.abort(); }, ms); return c; }
   function loadIndex(onUpdate) {
     // 1. Device copy: instant on repeat visits.
-    try { var cached = JSON.parse(localStorage.getItem(KEY_IDX) || 'null'); if (cached) applyIndex(cached); } catch (e) {}
+    var cachedLive = false;
+    try { var cached = JSON.parse(localStorage.getItem(KEY_IDX) || 'null'); if (cached) { applyIndex(cached); cachedLive = !!cached.live; } } catch (e) {}
     if (state.loaded && onUpdate) onUpdate();
-    // 2. search-index.json from the same site (CDN, about a second), includes the text of every ruling.
+    var gotLive = false;
+    // 2. search-index.json from the same site (fast, carries each ruling's text). It is only refreshed when
+    // the repo is updated, so it never replaces a newer list from the server: it only adds the text.
     var stat = fetch('search-index.json', { cache: 'no-cache' }).then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
-      .then(function (d) { if (applyIndex(d)) { store(KEY_IDX, slim(d)); if (onUpdate) onUpdate(); } })
+      .then(function (d) {
+        if (gotLive || cachedLive) { mergeText(d); return; }
+        if (applyIndex(d)) { store(KEY_IDX, slim(d)); if (onUpdate) onUpdate(); }
+      })
       .catch(function () {});
-    // 3. Backend, in the background, for anything newer than the committed file.
     if (!ENDPOINT) return stat;
-    var c = withTimeout(45000);
-    var live = fetch(ENDPOINT + (ENDPOINT.indexOf('?') >= 0 ? '&' : '?') + 'export=index&t=' + Date.now(), { redirect: 'follow', cache: 'no-store', signal: c ? c.signal : undefined })
-      .then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
-      .then(function (d) { return stat.then(function () { if (applyIndex(d)) { store(KEY_IDX, slim(d)); if (onUpdate) onUpdate(); } }); })
-      .catch(function (e) { return stat.then(function () { if (!state.loaded) { state.error = 'Could not load the rulings. Check your connection and try again.'; if (onUpdate) onUpdate(); } }); });
+    // 3. The server's live list: every post, including ones added since the repo file was made.
+    var live = fetchLive().then(function (d) {
+      gotLive = true;
+      if (applyIndex(d)) { var sl = slim(d); sl.live = true; sl.at = Date.now(); store(KEY_IDX, sl); if (onUpdate) onUpdate(); }
+      return stat.then(function () {});
+    }).catch(function () {
+      return stat.then(function () { if (!state.loaded) { state.error = 'Could not load the rulings. Check your connection and try again.'; if (onUpdate) onUpdate(); } });
+    });
+    // Keep it current while the app stays open, and when it comes back to the screen.
+    if (!loadIndex.timer) {
+      var again = function () { fetchLive().then(function (d) { var before = state.items.length, newest = state.items.length ? sortedByDate(state.items)[0].id : '';
+        if (applyIndex(d)) { var sl = slim(d); sl.live = true; sl.at = Date.now(); store(KEY_IDX, sl);
+          if (onUpdate && (state.items.length !== before || (state.items.length && sortedByDate(state.items)[0].id !== newest))) onUpdate(); } }).catch(function () {}); };
+      loadIndex.timer = setInterval(again, 10 * 60 * 1000);
+      document.addEventListener('visibilitychange', function () {
+        if (document.visibilityState !== 'visible') return;
+        var last = 0; try { last = (JSON.parse(localStorage.getItem(KEY_IDX) || 'null') || {}).at || 0; } catch (e) {}
+        if (Date.now() - last > 5 * 60 * 1000) again();
+      });
+    }
     return live;
+  }
+  function fetchLive() {
+    var tryOnce = function (ms) {
+      var c = withTimeout(ms);
+      return fetch(ENDPOINT + (ENDPOINT.indexOf('?') >= 0 ? '&' : '?') + 'export=index&fast=1&t=' + Date.now(), { redirect: 'follow', cache: 'no-store', signal: c ? c.signal : undefined })
+        .then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
+        .then(function (d) { if (!d || !(d.items || []).length) throw new Error('empty list'); return d; });
+    };
+    return tryOnce(120000).catch(function () { return new Promise(function (res) { setTimeout(res, 3000); }).then(function () { return tryOnce(120000); }); });
+  }
+  // Adds the text from the repo's search file to the posts already listed, without changing the list.
+  function mergeText(d) {
+    ((d && d.items) || []).forEach(function (x) { var y = state.byId[x.id]; if (y && x.text && !y.text) y.text = x.text; if (y && x.url && !y.url) y.url = x.url; });
   }
 
   var KEY_OV = 'rl_ov_lean_v2';
