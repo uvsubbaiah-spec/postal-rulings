@@ -614,6 +614,215 @@ window.RL_THEME = {
 
 </script>
 <script>
+/* Rebuild tables that the PDF-to-text conversion flattened into one short positioned line per cell
+   (<p style="margin-left:Xpt;line-height:1.4">cell</p>, row by row), and number-led tables in plain text.
+   Only regular, clearly tabular runs are converted; anything doubtful is left as it was. */
+var RLLineTables = (function () {
+  var SERIAL = /^\(?([0-9]{1,3}|[ivxlc]{1,6}|[a-z])[.)]?\)?$/i;
+  function xOf(p) {
+    var st = p.getAttribute('style') || '';
+    var m = /margin-left:\s*(-?[\d.]+)pt/.exec(st), t = /text-indent:\s*(-?[\d.]+)pt/.exec(st);
+    var x = m ? parseFloat(m[1]) : 0; if (t && parseFloat(t[1]) > 0) x += parseFloat(t[1]);
+    return x;
+  }
+  function isLine(p) {
+    if (!p || p.tagName !== 'P') return false;
+    var st = p.getAttribute('style') || '';
+    if (!/line-height:\s*1\.4\b/.test(st) || /text-align:\s*center/.test(st)) return false;
+    if (p.querySelector('table,img')) return false;
+    var tx = (p.textContent || '').replace(/\s+/g, ' ').trim();
+    return tx.length > 0 && tx.length <= 110;
+  }
+  function txt(p) { return (p.textContent || '').replace(/\s+/g, ' ').trim(); }
+  // Step 1: rows split where the text moves back to the left; same x continues the same cell.
+  function rawRows(items) {
+    var rows = [], row = null, prev = null;
+    items.forEach(function (it) {
+      if (!row || it.x < prev.x - 8) { row = { cells: [], items: [] }; rows.push(row); row.cells.push([it]); }
+      else if (Math.abs(it.x - prev.x) <= 4) row.cells[row.cells.length - 1].push(it);
+      else row.cells.push([it]);
+      row.items.push(it); prev = it;
+    });
+    return rows;
+  }
+  function build(items) {
+    var rows = rawRows(items);
+    var cnt = {}; rows.forEach(function (r) { if (r.cells.length >= 2) cnt[r.cells.length] = (cnt[r.cells.length] || 0) + 1; });
+    var best = 0, bestN = 0; Object.keys(cnt).forEach(function (k) { if (cnt[k] > bestN || (cnt[k] === bestN && +k > best)) { best = +k; bestN = cnt[k]; } });
+    if (best < 2 || bestN < 3) return null;
+    var modal = rows.filter(function (r) { return r.cells.length === best && r.cells.every(function (c) { return c.length <= 2; }); });
+    if (modal.length < 3) return null;
+    var cols = []; for (var i = 0; i < best; i++) cols.push(modal.map(function (r) { return r.cells[i][0].x; }).sort(function (a, b) { return a - b; })[Math.floor(modal.length / 2)]);
+    for (i = 1; i < best; i++) if (cols[i] - cols[i - 1] < 15) return null;
+    var good = modal.filter(function (r) { return r.cells.every(function (c, j) { return Math.abs(c[0].x - cols[j]) <= 20; }); });
+    if (good.length < 3) return null;
+    var gap = 1e9; for (i = 1; i < best; i++) gap = Math.min(gap, cols[i] - cols[i - 1]);
+    var tol = Math.max(8, Math.min(28, gap * 0.45));
+    var colOf = function (x) { var b = -1, bd = 1e9; cols.forEach(function (c, j) { var d = Math.abs(x - c); if (d < bd) { bd = d; b = j; } }); return bd <= tol ? b : -1; };
+    // Step 2: walk all lines again against the columns.
+    var first = rows.indexOf(good[0]), last = rows.indexOf(good[good.length - 1]);
+    var out = [], cur = null, lastC = -1, startItem = null, endItem = null;
+    var bodyItems = []; for (i = first; i < rows.length; i++) bodyItems = bodyItems.concat(rows[i].items);
+    for (var k = 0; k < bodyItems.length; k++) {
+      var it = bodyItems[k], c = colOf(it.x);
+      if (c < 0) break;
+      var newRow = !cur || (c === 0 && (lastC > 0 || SERIAL.test(it.t))) || (c < lastC && c === 0);
+      if (newRow) { cur = []; for (i = 0; i < best; i++) cur.push([]); out.push(cur); }
+      cur[c].push(it); lastC = c; endItem = it;
+      if (!startItem) startItem = it;
+    }
+    // Trailing rows holding a single short item are left out (a stray clause number after the table).
+    while (out.length && out[out.length - 1].filter(function (c) { return c.length; }).length < 2) out.pop();
+    var full = out.filter(function (r) { return r.filter(function (c) { return c.length; }).length >= 2; }).length;
+    if (out.length < 3 || full < 3) return null;
+    // Quality: a numeric column whose cells hold two numbers, or serial numbers out of step, mean the
+    // source text is jumbled here; such a table would put values in the wrong place, so it is not built.
+    var NUM = /^[₹Rs.\s]*-?[\d,]+(\.\d+)?%?\/?-?$/, bad = 0;
+    // Two neighbouring numbers that came out on one line ("5997.56 6039.84") belong to this column and
+    // the next empty one(s): split them back in order.
+    var numCol = []; for (i = 0; i < best; i++) {
+      var vs = out.map(function (r) { return r[i].map(function (it) { return it.t; }).join(' '); }).filter(Boolean);
+      numCol.push(vs.length > 0 && vs.filter(function (v) { return NUM.test(v); }).length / vs.length >= 0.6);
+    }
+    out.forEach(function (r) {
+      for (var q = 0; q < best; q++) {
+        if (!numCol[q] || r[q].length !== 1) continue;
+        var toks = r[q][0].t.split(/\s+/);
+        if (toks.length < 2 || !toks.every(function (z) { return NUM.test(z); })) continue;
+        var room = 0; while (q + 1 + room < best && !r[q + 1 + room].length && numCol[q + 1 + room]) room++;
+        if (room < toks.length - 1) continue;
+        var src = r[q][0];
+        toks.forEach(function (z, w) { r[q + w] = [{ el: { innerHTML: z }, x: src.x, t: z, real: src.el }]; });
+        r[q][0].srcEl = src.el;
+      }
+    });
+    for (i = 0; i < best; i++) {
+      var vals = out.map(function (r) { return r[i].map(function (it) { return it.t; }).join(' '); }).filter(Boolean);
+      var single = vals.filter(function (v) { return NUM.test(v); }).length;
+      if (vals.length && single / vals.length >= 0.6) vals.forEach(function (v) { if (!NUM.test(v) && /\d[\d,.]*\s+\d/.test(v)) bad++; });
+    }
+    if (bad > Math.max(1, out.length * 0.1)) return null;
+    // Wrapped prose that happens to sit in two blocks is not a table: its pieces start in lower case
+    // or end in a hyphen.
+    var cellsT = []; out.forEach(function (r) { r.forEach(function (c) { if (c.length) cellsT.push(c.map(function (it) { return it.t; }).join(' ')); }); });
+    var frag = cellsT.filter(function (v) { return /^[a-z(]/.test(v) && !/^\(?[ivx]+[.)]|^\(?[a-z][.)]/.test(v) || /-$/.test(v); }).length;
+    if (frag > cellsT.length * 0.25) return null;
+    // A number column cell that picked up words after its number (text following the table at the same
+    // indent) keeps only the number; the words stay outside the table.
+    out.forEach(function (r) {
+      for (var q = 0; q < best; q++) {
+        if (!numCol[q] || r[q].length < 2 || !NUM.test(r[q][0].t)) continue;
+        r[q] = r[q].filter(function (it, w) { return w === 0 || NUM.test(it.t); });
+      }
+    });
+    var used = []; out.forEach(function (r) { r.forEach(function (c) { c.forEach(function (it) { if (it.real) { if (used.indexOf(it.real) < 0 && !used.some(function (u) { return u.el === it.real; })) used.push({ el: it.real, x: it.x, t: '' }); } else used.push(it); }); }); });
+    // Header: the short label lines just before the first data row (up to three lines of them).
+    var head = null, hItems = [];
+    for (var hb = first - 1, taken = 0; hb >= 0 && taken < 3; hb--, taken++) {
+      var hr = rows[hb];
+      if (!hr.items.every(function (h) { return h.t.length <= 70 && !/[:;]$/.test(h.t); }) || hItems.length + hr.items.length > best * 3) break;
+      if (hr.items.length === 1 && hr.items[0].t.length > 20 && colOf(hr.items[0].x) !== 0) break;   // a caption spanning the columns
+      hItems = hr.items.concat(hItems);
+    }
+    if (hItems.length) {
+      head = []; for (i = 0; i < best; i++) head.push([]);
+      if (hItems.length === best) hItems.forEach(function (h, j) { head[j].push(h); });
+      else hItems.forEach(function (h) { var j = colOf(h.x); if (j < 0) { j = 0; cols.forEach(function (c, q) { if (Math.abs(h.x - c) < Math.abs(h.x - cols[j])) j = q; }); } head[j].push(h); });
+    }
+    // A header that wrapped ("Sl." / "No.") leaves its second line as a row with only the first column.
+    while (head && out.length > 3 && out[0][0].length && out[0].slice(1).every(function (c) { return !c.length; }) && !SERIAL.test(out[0][0][0].t) && out[0][0][0].t.length <= 20) {
+      head[0] = head[0].concat(out[0][0]); out.shift();
+    }
+    return { head: head, hItems: hItems, rows: out, used: used, ncols: best };
+  }
+  function cellHtml(list) { return list.map(function (it) { return it.el.innerHTML.trim(); }).join(' '); }
+  function render(doc, t) {
+    var tb = doc.createElement('table'); tb.setAttribute('data-rl-linetable', '1');
+    var h = '';
+    if (t.head) h += '<thead><tr>' + t.head.map(function (c) { return '<th>' + cellHtml(c) + '</th>'; }).join('') + '</tr></thead>';
+    h += '<tbody>' + t.rows.map(function (r) { return '<tr>' + r.map(function (c) { return '<td>' + cellHtml(c) + '</td>'; }).join('') + '</tr>'; }).join('') + '</tbody>';
+    tb.innerHTML = h; return tb;
+  }
+  function html(src) {
+    if (!src || src.indexOf('line-height:1.4') < 0 || typeof DOMParser === 'undefined') return src;
+    var doc = new DOMParser().parseFromString('<div id="rlx">' + src + '</div>', 'text/html'), root = doc.getElementById('rlx');
+    if (!root) return src;
+    var changed = false, parents = [];
+    Array.prototype.forEach.call(root.querySelectorAll('p'), function (p) { if (parents.indexOf(p.parentNode) < 0) parents.push(p.parentNode); });
+    parents.forEach(function (par) {
+      var kids = Array.prototype.slice.call(par.children), run = [];
+      var flush = function () {
+        while (run.length >= 9) {
+          var t = build(run);
+          if (!t) break;
+          var all = t.hItems.concat(t.used).filter(function (it) { return kids.indexOf(it.el) >= 0; });
+          if (!all.length) break;
+          var firstEl = all.reduce(function (a, b) { return kids.indexOf(a.el) <= kids.indexOf(b.el) ? a : b; }).el;
+          var tb = render(doc, t); par.insertBefore(tb, firstEl);
+          all.forEach(function (it) { if (it.el.parentNode) it.el.parentNode.removeChild(it.el); });
+          changed = true;
+          var lastIdx = -1;
+          run.forEach(function (r, ri) { if (all.some(function (it) { return it.el === r.el; })) lastIdx = ri; });
+          if (lastIdx < 0) break;
+          run = run.slice(lastIdx + 1);
+        }
+        run = [];
+      };
+      kids.forEach(function (el) {
+        if (isLine(el)) run.push({ el: el, x: xOf(el), t: txt(el) });
+        else if (el.tagName === 'P' && !txt(el)) { /* empty line: ignore */ }
+        else flush();
+      });
+      flush();
+    });
+    return changed ? root.innerHTML : src;
+  }
+  // Plain text: "1." / "2." … each followed by the same number of short lines.
+  function text(raw) {
+    var lines = String(raw || '').replace(/\r/g, '').split('\n').map(function (l) { return l.replace(/\s+/g, ' ').trim(); });
+    var out = [], i = 0, segs = [];
+    while (i < lines.length) {
+      var m = /^(\d{1,3})\.?$/.exec(lines[i]);
+      if (m && +m[1] === 1) {
+        // find k: lines until "2."
+        var j = i + 1; while (j < lines.length && j - i <= 11 && lines[j] !== '2.' && lines[j] !== '2') j++;
+        var k = j - i - 1;
+        if (j < lines.length && k >= 1 && k <= 10) {
+          var recs = [], n = 1, p = i;
+          while (p < lines.length && (lines[p] === n + '.' || lines[p] === String(n))) {
+            var cells = lines.slice(p + 1, p + 1 + k);
+            if (cells.length < k || cells.some(function (c) { return !c || c.length > 90 || /^\d{1,3}\.?$/.test(c) && +c.replace('.', '') === n + 1; })) break;
+            recs.push([String(n)].concat(cells)); p += k + 1; n++;
+          }
+          if (recs.length >= 3 && recs.every(function (r) { return r.slice(1).join(' ').length <= 220; })) {
+            var hdr = lines.slice(Math.max(0, i - (k + 1)), i);
+            var hok = hdr.length === k + 1 && hdr.every(function (h) { return h && h.length <= 60 && !/[:;.]$/.test(h.replace(/^S\.$|^No\.$/i, 'x')); });
+            segs.push({ from: hok ? i - (k + 1) : i, to: p, head: hok ? hdr : null, recs: recs });
+            i = p; continue;
+          }
+        }
+      }
+      i++;
+    }
+    if (!segs.length) return null;
+    var pos = 0;
+    segs.forEach(function (s) {
+      if (s.from > pos) out.push({ text: lines.slice(pos, s.from).join('\n') });
+      out.push({ table: s });
+      pos = s.to;
+    });
+    if (pos < lines.length) out.push({ text: lines.slice(pos).join('\n') });
+    return out;
+  }
+  function esc(s) { return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); }
+  function tableFromText(s) {
+    return '<table data-rl-linetable="1">' + (s.head ? '<thead><tr>' + s.head.map(function (h) { return '<th>' + esc(h) + '</th>'; }).join('') + '</tr></thead>' : '') +
+      '<tbody>' + s.recs.map(function (r) { return '<tr>' + r.map(function (c) { return '<td>' + esc(c) + '</td>'; }).join('') + '</tr>'; }).join('') + '</tbody></table>';
+  }
+  return { html: html, text: text, tableFromText: tableFromText };
+})();
+if (typeof window !== 'undefined') window.RLLineTables = RLLineTables;
+
 /* Saved-post layout: the classic app's own reader pipeline, copied unchanged, so posts keep the
    alignment, indents, numbering, tables and fonts the admin saved. */
 window.RLDocFix = (function () {
@@ -2000,13 +2209,21 @@ window.RLDocFix = (function () {
     doc: function (html) {
       if (!html) return '';
       var out = html;
+      try { if (window.RLLineTables) out = window.RLLineTables.html(out); } catch (e) {}
       try { out = df.styleTables(out); } catch (e) {}
       try { out = df.normalizeShortLines_(out); } catch (e) {}
       return out;
     },
     text: function (raw) {
       if (!raw) return '';
-      try { var blocks = df.formatDoc(raw); if (!blocks || !blocks.length) return ''; return this.doc(df.htmlFromBlocks(blocks)); } catch (e) { return ''; }
+      try {
+        var segs = window.RLLineTables ? window.RLLineTables.text(raw) : null, self = this;
+        if (segs) return this.doc(segs.map(function (g) {
+          if (g.table) return window.RLLineTables.tableFromText(g.table);
+          var bl = df.formatDoc(g.text); return bl && bl.length ? df.htmlFromBlocks(bl) : '';
+        }).join(''));
+        var blocks = df.formatDoc(raw); if (!blocks || !blocks.length) return ''; return this.doc(df.htmlFromBlocks(blocks));
+      } catch (e) { return ''; }
     },
     summary: function (html) {
       if (!html) return '';
