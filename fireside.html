@@ -365,6 +365,24 @@ body[data-route="read"]{padding-bottom:40px}
 .tierb{display:inline-block;padding:2px 9px;border-radius:999px;font:800 10.5px var(--font-body);letter-spacing:.06em;text-transform:uppercase;background:color-mix(in srgb,var(--accent-fill) 14%,var(--card));color:var(--accent);border:1px solid color-mix(in srgb,var(--accent) 35%,transparent)}
 .srcb{display:inline-block;padding:2px 8px;border-radius:999px;font:700 10.5px var(--font-body);background:color-mix(in srgb,var(--ink) 6%,transparent);color:var(--ink-soft)}
 
+/* Admin inside the design */
+.pcard.adm{margin:0 0 16px}
+.adm .search{margin:0}
+.adm-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:10px 0}
+.adm-stats div{border:1px solid var(--rule);border-radius:12px;padding:10px 12px;background:color-mix(in srgb,var(--accent-fill) 6%,var(--card))}
+.adm-stats b{display:block;font:800 20px/1.1 var(--font-display);color:var(--accent)}
+.adm-stats span{display:block;font-size:11.5px;color:var(--ink-soft);margin-top:2px}
+.admbar{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:12px 0;padding:10px 12px;border:1.5px dashed color-mix(in srgb,var(--accent) 45%,transparent);border-radius:14px;background:color-mix(in srgb,var(--accent-fill) 6%,var(--card))}
+.aedit{margin-top:4px}
+.afield{display:block;margin:0 0 12px}
+.afield>span{display:block;font:800 11px var(--font-body);letter-spacing:.08em;text-transform:uppercase;color:var(--ink-soft);margin:0 0 5px}
+.afield textarea.search{height:auto;min-height:64px;padding:10px 14px;line-height:1.5;resize:vertical;font:15px/1.5 var(--font-body)}
+.afield select.search{height:46px}
+.agrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+@media (max-width:620px){.agrid{grid-template-columns:1fr}}
+.chips.wrapchips{flex-wrap:wrap;overflow:visible}
+.adm-vis td,.adm-vis th{font-size:12.5px}
+
 :root{--night:#17110F;--wall:#221915;--letter:#F3E2C4;--ember:#E8934A;--wax:#9E2F2A;--ink:#F3E2C4;--ink-soft:#A8917B;--paper:#17110F;--card:#221915;--rule:#3A2C25;--accent:#E8934A;--accent-fill:#E8934A;--accent-ink:#17110F;--focus:rgba(232,147,74,.3);--nav-bg:#1B1411;--search-r:4px;--font-display:'Cormorant Garamond',Georgia,serif;--font-body:'Lora',Georgia,serif;--shadow:0 18px 30px -18px rgba(0,0,0,.8);color-scheme:dark}
 body{background:radial-gradient(120% 60% at 50% -10%,#3A2316 0%,var(--night) 60%) var(--night)}
 .lamp{text-align:center;margin-bottom:26px}
@@ -2588,7 +2606,7 @@ window.RLDocFix = (function () {
       { href: 'pay-fixation.html', title: 'Pay fixation', sub: '7th CPC pay fixation', icon: 'pay' },
       { href: 'https://postalrulings.blogspot.com/', title: 'Blog of Postal Rulings', sub: 'Summaries of every ruling', icon: 'blog', ext: true },
       { href: '#daksi', title: 'Ask DakSi', sub: 'Ask about any ruling', icon: 'ask' },
-      { href: 'index.html?classic=1&admin=1&skin=' + currentTheme(), title: 'Admin', sub: 'PIN sign-in · editing tools in this design\'s colours', icon: 'admin' }];
+      { href: '#admin', title: 'Admin', sub: isAdmin() ? 'Signed in · edit rulings, fix tables, visitors' : 'PIN sign-in for editing', icon: 'admin' }];
   }
   function toolsRow() {
     if (T.tools) return T.tools(toolList());
@@ -2695,6 +2713,7 @@ window.RLDocFix = (function () {
     if (v.url) h += '<a class="pdf" href="' + esc(v.url) + '" target="_blank" rel="noopener">Download PDF</a>';
     if (v.blogUrl) h += '<a class="pdf ghost" href="' + esc(v.blogUrl) + '" target="_blank" rel="noopener">Read on the blog</a>';
     h += '</div>';
+    h += '<div class="admwrap">' + admBar(id) + '</div>';
     h += metaGrid(v);
     var sum = ov && ov.summaryHtml ? fixSum(ov.summaryHtml) : (v.summary ? esc(v.summary) : '');
     var cachedSum = !sum && C.state.sums && C.state.sums[id];
@@ -2854,6 +2873,169 @@ window.RLDocFix = (function () {
   }
 
   // Share: the phone's own share panel where it works, otherwise the app-style panel.
+  // ===== Admin, inside this design (same PIN, same server actions as the classic app) =====
+  var ADM = { q: '', edit: null, busy: '', msg: '', vis: null, tf: null, dep: [] };
+  function admPin() { try { return localStorage.getItem('rl_admin_pin') || ''; } catch (e) { return ''; } }
+  function isAdmin() { try { return localStorage.getItem('rulings_admin') === '1' && !!admPin(); } catch (e) { return false; } }
+  function admGet(params) {
+    var u = ep(); if (!u) return Promise.reject(new Error('Not connected to the rulings server.'));
+    return fetch(u + (u.indexOf('?') >= 0 ? '&' : '?') + params + '&t=' + Date.now(), { cache: 'no-store' }).then(function (r) { return r.json(); });
+  }
+  function admSheet() {
+    var old = document.querySelector('.sheet-wrap'); if (old) old.remove();
+    var wrap = document.createElement('div');
+    wrap.className = 'sheet-wrap center'; wrap.setAttribute('data-act', 'adm-close');
+    wrap.innerHTML = '<form class="sheet" role="dialog" aria-modal="true" aria-label="Admin access" data-act="adm-form" onsubmit="return false">' +
+      '<h2 class="rsec-h">Admin access</h2><p class="muted small">Enter the admin PIN to edit rulings, fix tables and see visitors.</p>' +
+      '<label class="sr" for="admPinIn">Admin PIN</label><input id="admPinIn" class="search" type="password" autocomplete="current-password" placeholder="Admin PIN">' +
+      '<p class="muted small" id="admPinMsg" role="status"></p>' +
+      '<div class="sheet-btns"><button class="pdf" type="button" data-act="adm-unlock">Unlock</button><button class="back" type="button" data-act="adm-close-btn">Cancel</button></div></form>';
+    document.body.appendChild(wrap);
+    var inp = document.getElementById('admPinIn'); if (inp) { inp.focus(); inp.addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); admUnlock(); } }); }
+  }
+  function admUnlock() {
+    var inp = document.getElementById('admPinIn'), msg = document.getElementById('admPinMsg'), pin = inp ? inp.value.trim() : '';
+    if (!pin) return;
+    if (msg) msg.textContent = 'Checking…';
+    postEp('checkPin', { pin: pin }).then(function (r) {
+      if (r && r.ok) {
+        try { localStorage.setItem('rl_admin_pin', pin); localStorage.setItem('rulings_admin', '1'); } catch (e) {}
+        var w = document.querySelector('.sheet-wrap'); if (w) w.remove();
+        go('#admin');
+      } else if (msg) msg.textContent = 'That PIN is not right. Try again.';
+    }).catch(function (e) { if (msg) msg.textContent = 'Could not reach the server (' + String(e.message || e).slice(0, 60) + ').'; });
+  }
+  function admSignOut() { try { localStorage.removeItem('rl_admin_pin'); localStorage.removeItem('rulings_admin'); } catch (e) {} ADM.edit = null; go('#home'); }
+
+  function adminView() {
+    if (!isAdmin()) { setTimeout(admSheet, 0); return pageHead(HI.lock || HI.acc, 'Admin', 'Admin', 'Enter the admin PIN to continue.', '', true); }
+    var h = pageHead(HI.lock || HI.acc, 'Admin', 'Admin tools', 'Signed in on this device. Edits are saved to the server for every reader.',
+      '<button class="rf-chip" data-act="adm-signout">Sign out</button>', true);
+    // Edit a ruling
+    var q = ADM.q.toLowerCase().trim(), hits = [];
+    if (q) hits = C.state.items.filter(function (x) { var v = C.view(x); return (v.title + ' ' + v.omNo + ' ' + x.name + ' ' + x.category).toLowerCase().indexOf(q) >= 0; }).slice(0, 30);
+    h += '<section class="pcard adm"><h2 class="rsec-h">Edit a ruling</h2><p class="muted small">Find a ruling, open it, then tap <b>Edit details</b>. You can also edit any ruling straight from its page while signed in.</p>' +
+      '<label class="sr" for="admQ">Find a ruling</label><input id="admQ" class="search" type="search" data-act="adm-q" placeholder="Title, OM No. or department" value="' + esc(ADM.q) + '">' +
+      (q ? '<div class="srows">' + (hits.length ? hits.map(function (x) { var v = C.view(x); return '<article class="srow" data-act="open" data-id="' + esc(x.id) + '" role="button" tabindex="0"><div class="srow-title">' + esc(v.title) + '</div><div class="srow-meta">' + esc([v.omNo, v.depts.join(', ')].filter(Boolean).join(' · ')) + '</div></article>'; }).join('') : '<p class="muted">No ruling matches.</p>') + '</div>' : '') + '</section>';
+    // Table repair
+    var tf = ADM.tf;
+    h += '<section class="pcard adm"><h2 class="rsec-h">Fix tables with AI (all posts)</h2><p class="muted small">Gemini reads each post\'s PDF where a table was flattened into loose lines, and puts the real table back. It runs on the server in the background.</p>' +
+      (tf ? (tf.error && !tf.ok ? '<p class="muted">' + esc(tf.error) + '</p>' : '<div class="adm-stats"><div><b>' + (tf.checked || 0) + '</b><span>checked of ' + (tf.of || '…') + '</span></div><div><b>' + (tf.fixed || 0) + '</b><span>fixed</span></div><div><b>' + (tf.done ? 'Done' : 'Running') + '</b><span>' + esc(tf.lastRun ? 'last run ' + new Date(tf.lastRun).toLocaleTimeString('en-IN', { hour: 'numeric', minute: '2-digit' }) : 'status') + '</span></div></div>' +
+        (tf.error ? '<p class="muted small">Last problem: ' + esc(tf.error) + '</p>' : '') + ((tf.names || []).length ? '<p class="muted small">Recently fixed: ' + esc(tf.names.slice(-5).join(' · ')) + '</p>' : '')) : '') +
+      '<div class="pbtns"><button class="pdf" data-act="adm-tf">' + (ADM.busy === 'tf' ? 'Checking…' : tf ? 'Refresh progress' : 'Check progress') + '</button><button class="back" data-act="adm-tf-restart">Start again from the first post</button></div></section>';
+    // Visitors
+    var vs = ADM.vis;
+    h += '<section class="pcard adm"><h2 class="rsec-h">Visitors</h2>' +
+      (vs ? (vs.error ? '<p class="muted">' + esc(vs.error) + '</p>' : '<div class="tablewrap"><table class="sumtable adm-vis"><thead><tr><th>When</th><th>Name</th><th>Mobile</th><th>Place</th><th>Device</th><th>Opened</th></tr></thead><tbody>' +
+        vs.rows.slice(0, 100).map(function (r) { return '<tr><td>' + esc(r.arrived) + '</td><td>' + esc(r.name) + (r.admin ? ' <span class="srcb">admin</span>' : '') + '</td><td>' + esc(r.mobile) + '</td><td>' + esc(r.place) + '</td><td>' + esc([r.device, r.browser].filter(Boolean).join(', ')) + '</td><td class="sm">' + esc(r.opened) + '</td></tr>'; }).join('') + '</tbody></table></div>') : '<p class="muted small">Who opened the app, from where and what they read (latest first).</p>') +
+      '<div class="pbtns"><button class="pdf" data-act="adm-vis">' + (ADM.busy === 'vis' ? 'Loading…' : vs ? 'Refresh' : 'Show visitors') + '</button></div></section>';
+    // Everything else
+    h += '<section class="pcard adm"><h2 class="rsec-h">More admin tools</h2><p class="muted small">Publishing to the blog, the full text editor, uploads, Drive sync, DakSi training and themes are in the classic app; it opens in this design\'s colours with a button back.</p>' +
+      '<div class="pbtns"><a class="back" href="index.html?classic=1&admin=1&skin=' + currentTheme() + '">Open full admin tools</a></div></section>';
+    return h;
+  }
+  // Edit form shown on a ruling's page.
+  function admEditForm(id) {
+    var x = C.state.byId[id] || { id: id, name: '', category: '' }, v = C.view(x), ov = (C.state.ovFull && C.state.ovFull[id]) || C.state.ov[id] || {};
+    if (!ADM.dep.length || ADM.depFor !== id) { ADM.dep = (ov.depts && ov.depts.length ? ov.depts : [x.category]).slice(); ADM.depFor = id; }
+    var f = function (k, label, val, ph) { return '<label class="afield"><span>' + label + '</span><input class="search" data-k="' + k + '" value="' + esc(val || '') + '" placeholder="' + esc(ph || '') + '"></label>'; };
+    var st = ov.status || x.status || 'Active';
+    return '<section class="pcard adm aedit" id="admEdit"><h2 class="rsec-h">Edit details</h2>' +
+      f('title', 'Title', ov.title || v.title) + f('omNo', 'OM No.', ov.omNo || v.omNo) +
+      '<div class="agrid">' + f('issueDate', 'OM date', ov.issueDate || '', 'e.g. 30 Dec 2022') + f('effective', 'Effective from', ov.effective || '', 'e.g. 01 Jan 2023') +
+      '<label class="afield"><span>Status</span><select class="search" data-k="status">' + ['Active', 'Amended', 'Superseded', 'Repealed', 'Draft'].map(function (s2) { return '<option' + (s2 === st ? ' selected' : '') + '>' + s2 + '</option>'; }).join('') + '</select></label></div>' +
+      '<div class="afield"><span>Departments</span><div class="chips wrapchips">' + C.state.cats.map(function (c) { return '<button class="chip" type="button" data-act="adm-dep" data-cat="' + esc(c) + '" aria-pressed="' + (ADM.dep.indexOf(c) >= 0) + '">' + esc(c) + '</button>'; }).join('') + '</div></div>' +
+      '<label class="afield"><span>Summary</span><textarea class="search" data-k="summary" rows="6">' + esc(ov.summary || v.summary || '') + '</textarea></label>' +
+      (ov.summaryHtml ? '<p class="muted small">This summary has formatting (tables, bold). Changing the text here replaces it with plain text.</p>' : '') +
+      '<label class="afield"><span>Amendment note</span><textarea class="search" data-k="amend" rows="2">' + esc(ov.amend || '') + '</textarea></label>' +
+      '<p class="muted small" id="admMsg" role="status">' + esc(ADM.msg || '') + '</p>' +
+      '<div class="pbtns"><button class="pdf" data-act="adm-save" data-id="' + esc(id) + '">' + (ADM.busy === 'save' ? 'Saving…' : 'Save') + '</button><button class="back" data-act="adm-cancel">Cancel</button></div></section>';
+  }
+  function admBar(id) {
+    if (!isAdmin()) return '';
+    return '<div class="admbar"><span class="srcb">Admin</span><button class="hlink" data-act="adm-edit" data-id="' + esc(id) + '">Edit details</button>' +
+      '<button class="hlink" data-act="adm-tables" data-id="' + esc(id) + '">' + (ADM.busy === 'tables' ? 'Reading the PDF…' : 'Fix tables (AI)') + '</button>' +
+      '<button class="hlink" data-act="adm-hide" data-id="' + esc(id) + '">Hide post</button>' +
+      '<a class="hlink" href="index.html?classic=1&admin=1&skin=' + currentTheme() + '&doc=' + encodeURIComponent(id) + '">Full editor</a></div>' +
+      (ADM.edit === id ? admEditForm(id) : '') + (ADM.note && ADM.noteFor === id ? '<p class="muted small" role="status">' + esc(ADM.note) + '</p>' : '');
+  }
+  function admNote(id, m) { ADM.note = m; ADM.noteFor = id; var rb = document.getElementById('rbody'); if (rb) { var ab = rb.querySelector('.admwrap'); if (ab) ab.innerHTML = admBar(id); } }
+  function admSave(id) {
+    var box = document.getElementById('admEdit'); if (!box) return;
+    var edits = {}; Array.prototype.forEach.call(box.querySelectorAll('[data-k]'), function (el) { edits[el.getAttribute('data-k')] = el.value.trim(); });
+    edits.depts = ADM.dep.slice();
+    ADM.busy = 'save'; ADM.msg = 'Saving…'; admNote(id, '');
+    // The server keeps whichever copy is newer, part by part, so the full current copy is sent with the edits on top.
+    admGet('ov=' + encodeURIComponent(id)).then(function (d) {
+      var srv = (d && d.override) || {}, out = {};
+      Object.keys(srv).forEach(function (k) { out[k] = srv[k]; });
+      var x = C.state.byId[id] || {};
+      if ((srv.summary || x.summary || '') !== edits.summary) out.summaryHtml = '';
+      Object.keys(edits).forEach(function (k) { out[k] = edits[k]; });
+      out.baseAt = srv.editedAt || ''; out.editedAt = new Date().toISOString(); delete out._lean;
+      return postEp('saveOverride', { pin: admPin(), id: id, override: out });
+    }).then(function (r) {
+      ADM.busy = '';
+      if (!r || !r.ok) { ADM.msg = 'Not saved: ' + ((r && r.error) || 'no reply') + (r && r.error === 'unauthorized' ? '. Sign in again with the current PIN.' : ''); render(); return; }
+      var o = r.override || {}; C.state.ovFull = C.state.ovFull || {}; C.state.ovFull[id] = o;
+      var lean = {}; Object.keys(o).forEach(function (k) { if (k !== 'html' && k !== 'text') lean[k] = o[k]; }); C.state.ov[id] = lean;
+      ADM.edit = null; ADM.msg = ''; ADM.note = 'Saved. Readers see the change on their next refresh.'; ADM.noteFor = id; render();
+    }).catch(function (e) { ADM.busy = ''; ADM.msg = 'Not saved: ' + String(e.message || e).slice(0, 80); render(); });
+    render();
+  }
+  function admTables(id) {
+    ADM.busy = 'tables'; admNote(id, 'Gemini is reading the PDF for its tables. This can take a minute or two…');
+    admGet('convert=tables&id=' + encodeURIComponent(id) + '&pin=' + encodeURIComponent(admPin())).then(function (r) {
+      ADM.busy = '';
+      if (!r || !r.ok) { admNote(id, 'No tables added: ' + ((r && r.error) || 'no reply')); return; }
+      var done = function () { C.state.text[id] = { html: r.html, text: r.text }; ADM.note = r.added ? r.added + ' table' + (r.added === 1 ? '' : 's') + ' added from the PDF.' : 'The PDF\'s tables are already in the text; nothing changed.'; ADM.noteFor = id; render(); };
+      if (r.correction && r.added) {
+        return admGet('ov=' + encodeURIComponent(id)).then(function (d) {
+          var srv = (d && d.override) || {}, out = {}; Object.keys(srv).forEach(function (k) { out[k] = srv[k]; });
+          out.html = r.html; out.text = r.text; out.baseAt = srv.editedAt || ''; out.editedAt = new Date().toISOString(); delete out._lean;
+          return postEp('saveOverride', { pin: admPin(), id: id, override: out });
+        }).then(function (s2) { if (s2 && s2.ok && s2.override) { C.state.ovFull = C.state.ovFull || {}; C.state.ovFull[id] = s2.override; } done(); });
+      }
+      done();
+    }).catch(function (e) { ADM.busy = ''; admNote(id, 'Could not fix tables: ' + String(e.message || e).slice(0, 80)); });
+  }
+  function admHide(id) {
+    var x = C.state.byId[id]; if (!window.confirm('Hide "' + (x ? C.view(x).title : id) + '" from all readers? It moves to the Deleted Rulings folder in Drive and can be brought back from the classic admin.')) return;
+    postEp('hideItem', { pin: admPin(), id: id }).then(function (r) {
+      if (!r || !r.ok) { admNote(id, 'Not hidden: ' + ((r && r.error) || 'no reply')); return; }
+      C.state.items = C.state.items.filter(function (y) { return y.id !== id; }); delete C.state.byId[id]; go('#admin');
+    }).catch(function (e) { admNote(id, 'Not hidden: ' + String(e.message || e).slice(0, 80)); });
+  }
+  function admClick(act, el) {
+    if (act === 'adm-open') { if (isAdmin()) go('#admin'); else admSheet(); return true; }
+    if (act === 'adm-close') { if (el === (window.event && window.event.target)) { el.remove(); if ((location.hash || '') === '#admin' && !isAdmin()) history.back(); } return true; }
+    if (act === 'adm-close-btn') { var w = document.querySelector('.sheet-wrap'); if (w) w.remove(); if ((location.hash || '') === '#admin' && !isAdmin()) go('#home'); return true; }
+    if (act === 'adm-unlock') { admUnlock(); return true; }
+    if (act === 'adm-signout') { admSignOut(); return true; }
+    if (act === 'adm-edit') { var id = el.getAttribute('data-id'); ADM.edit = ADM.edit === id ? null : id; ADM.msg = ''; ADM.dep = []; render(); var f = document.getElementById('admEdit'); if (f) f.scrollIntoView({ block: 'start', behavior: 'smooth' }); return true; }
+    if (act === 'adm-cancel') { ADM.edit = null; render(); return true; }
+    if (act === 'adm-dep') { var c = el.getAttribute('data-cat'), i = ADM.dep.indexOf(c); if (i >= 0) ADM.dep.splice(i, 1); else ADM.dep.push(c); el.setAttribute('aria-pressed', String(i < 0)); return true; }
+    if (act === 'adm-save') { admSave(el.getAttribute('data-id')); return true; }
+    if (act === 'adm-tables') { if (ADM.busy !== 'tables') admTables(el.getAttribute('data-id')); return true; }
+    if (act === 'adm-hide') { admHide(el.getAttribute('data-id')); return true; }
+    if (act === 'adm-tf' || act === 'adm-tf-restart') {
+      if (act === 'adm-tf-restart' && !window.confirm('Check every post again from the first one?')) return true;
+      ADM.busy = 'tf'; render();
+      admGet('tidy=tables&pin=' + encodeURIComponent(admPin()) + (act === 'adm-tf-restart' ? '&restart=1' : '')).then(function (r) { ADM.tf = r || { error: 'no reply' }; })
+        .catch(function (e) { ADM.tf = { error: 'Could not reach the server (' + String(e.message || e).slice(0, 60) + ').' }; })
+        .then(function () { ADM.busy = ''; render(); });
+      return true;
+    }
+    if (act === 'adm-vis') {
+      ADM.busy = 'vis'; render();
+      postEp('visitors', { pin: admPin(), limit: 200 }).then(function (r) { ADM.vis = r && r.ok !== false ? { rows: r.rows || r.items || r.visitors || [] } : { error: (r && r.error) || 'no reply' }; })
+        .catch(function (e) { ADM.vis = { error: String(e.message || e).slice(0, 80) }; })
+        .then(function () { ADM.busy = ''; render(); });
+      return true;
+    }
+    return false;
+  }
+
   function shareUrl(id) { return location.origin + location.pathname + '?doc=' + encodeURIComponent(id); }
   function openShare(id) {
     var x = C.state.byId[id]; var title = x ? C.view(x).title : 'Postal ruling'; var url = shareUrl(id);
@@ -3632,6 +3814,7 @@ window.RLDocFix = (function () {
   function putBreakups(l) { try { localStorage.setItem('rl_rt_saved_v2', JSON.stringify(l)); } catch (e) {} }
 
   function screens2Click(act, el) {
+    if (act && act.indexOf('adm-') === 0 && admClick(act, el)) return true;
     if (act === 'dmode') { C.state.multi = el.getAttribute('data-v') === 'many'; C.state.pick = (C.state.catSel || []).slice(); render(); return true; }
     if (act === 'dpick') { var dc = el.getAttribute('data-cat'), pk = C.state.pick || (C.state.pick = []), pi = pk.indexOf(dc); if (pi >= 0) pk.splice(pi, 1); else pk.push(dc); render(); return true; }
     if (act === 'dall') { C.state.pick = C.state.cats.slice(); render(); return true; }
@@ -3680,6 +3863,7 @@ window.RLDocFix = (function () {
       if (hit || !v) { rtPickCity(hit || '', hit ? null : RT.tier); RT.msg = ''; render(); var f3 = document.getElementById('rtCity'); if (f3) { f3.focus(); f3.setSelectionRange(f3.value.length, f3.value.length); } } else { RT.city = v; } return true; }
     if (act === 'rt-hospin') { if (hospPick(el.value)) render(); return true; }
     if (act === 'rt-name') { RT.name = el.value; return true; }
+    if (act === 'adm-q') { ADM.q = el.value; rerender('admQ'); return true; }
     if (act === 'rt-qty') {
       var qcode = el.getAttribute('data-code'), qv = Math.floor(Number(el.value));
       if (!(qv >= 1)) return true;                       // let the field be empty while typing
@@ -3702,6 +3886,10 @@ window.RLDocFix = (function () {
     return false;
   }
 
+  document.addEventListener('click', function (e) {
+    var a = e.target && e.target.closest && e.target.closest('a[href="#admin"]');
+    if (a && !isAdmin()) { e.preventDefault(); admSheet(); }
+  }, true);
   function render() {
     var r = (location.hash || '#home').replace(/^#/, '');
     var view, route = 'home';
@@ -3715,6 +3903,7 @@ window.RLDocFix = (function () {
     else if (r === 'alerts') { route = 'alerts'; view = alertsView(); }
     else if (r === 'cghs') { route = 'cghs'; view = cghsView(); }
     else if (r === 'rates') { route = 'rates'; view = ratesView(); }
+    else if (r === 'admin') { route = 'admin'; view = adminView(); }
     else view = homeView();
     var oldRow = document.querySelector('.chiprow .chips'), oldLeft = oldRow ? oldRow.scrollLeft : 0;
     app.innerHTML = '<main class="wrap">' + view + '</main>' + T.nav(route === 'read' ? '' : route) +
