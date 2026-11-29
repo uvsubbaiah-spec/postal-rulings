@@ -382,6 +382,11 @@ body[data-route="read"]{padding-bottom:40px}
 @media (max-width:620px){.agrid{grid-template-columns:1fr}}
 .chips.wrapchips{flex-wrap:wrap;overflow:visible}
 .adm-vis td,.adm-vis th{font-size:12.5px}
+.px-wrap{align-items:stretch}
+.px-sheet{max-width:1000px;max-height:calc(100dvh - 32px);display:flex;flex-direction:column;padding:16px}
+.px-head{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-start;gap:10px}
+.px-body{overflow:auto;flex:1;min-height:0;border-top:1px solid var(--rule);padding-top:10px;margin-top:6px}
+.docpaper img{max-width:100%;height:auto}
 
 :root{--night:#17110F;--wall:#221915;--letter:#F3E2C4;--ember:#E8934A;--wax:#9E2F2A;--ink:#F3E2C4;--ink-soft:#A8917B;--paper:#17110F;--card:#221915;--rule:#3A2C25;--accent:#E8934A;--accent-fill:#E8934A;--accent-ink:#17110F;--focus:rgba(232,147,74,.3);--nav-bg:#1B1411;--search-r:4px;--font-display:'Cormorant Garamond',Georgia,serif;--font-body:'Lora',Georgia,serif;--shadow:0 18px 30px -18px rgba(0,0,0,.8);color-scheme:dark}
 body{background:radial-gradient(120% 60% at 50% -10%,#3A2316 0%,var(--night) 60%) var(--night)}
@@ -840,6 +845,268 @@ var RLLineTables = (function () {
   return { html: html, text: text, tableFromText: tableFromText };
 })();
 if (typeof window !== 'undefined') window.RLLineTables = RLLineTables;
+
+/* Reads a ruling's PDF in the browser with pdf.js and rebuilds it as HTML from the page layout:
+   paragraphs in reading order, centred / right-aligned lines, bold, numbered lists and real tables
+   (columns from where the text sits on the page). Running headers/footers and page numbers are dropped.
+   No AI and no quota: it runs on the device. Scanned pages have no text layer and are reported. */
+var RLPdfX = (function () {
+  var BASE = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/';
+  var libP = null;
+  function lib() {
+    if (window.pdfjsLib) return Promise.resolve(window.pdfjsLib);
+    if (libP) return libP;
+    libP = new Promise(function (res, rej) {
+      var s = document.createElement('script'); s.src = RLPdfX.base + 'pdf.min.js';
+      s.onload = function () { try { window.pdfjsLib.GlobalWorkerOptions.workerSrc = RLPdfX.base + 'pdf.worker.min.js'; res(window.pdfjsLib); } catch (e) { rej(e); } };
+      s.onerror = function () { libP = null; rej(new Error('Could not load the PDF reader.')); };
+      document.head.appendChild(s);
+    });
+    return libP;
+  }
+  function esc(s) { return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); }
+  var MARK = /^(\(?\d{1,3}[.)]|\(?[ivxlc]{1,6}[.)]|\(?[a-z][.)]|[•●▪◦\-–]\s)/i;
+  var NUMC = /^[₹Rs.\s]*-?[\d,]+(\.\d+)?%?\/?-?$/;
+
+  function pageLines(items, W) {
+    // items: {x, y, w, h, s, b}
+    items.sort(function (a, b) { return a.y - b.y || a.x - b.x; });
+    var lines = [];
+    items.forEach(function (it) {
+      var ln = null;
+      for (var k = lines.length - 1; k >= 0 && k >= lines.length - 3; k--) { if (Math.abs(lines[k].y - it.y) <= Math.max(2, 0.45 * Math.max(it.h, lines[k].h))) { ln = lines[k]; break; } }
+      if (!ln) { ln = { y: it.y, h: it.h, items: [] }; lines.push(ln); }
+      ln.items.push(it); ln.h = Math.max(ln.h, it.h);
+    });
+    lines.forEach(function (ln) {
+      ln.items.sort(function (a, b) { return a.x - b.x; });
+      var segs = [], cur = null;
+      ln.items.forEach(function (it) {
+        var gap = cur ? it.x - cur.x1 : 0;
+        if (!cur || gap > Math.max(9, 1.15 * ln.h)) { cur = { x0: it.x, x1: it.x + it.w, t: '', html: '', bold: 0, n: 0 }; segs.push(cur); }
+        else if (gap > 0.18 * ln.h && !/\s$/.test(cur.t) && !/^\s/.test(it.s)) { cur.t += ' '; cur.html += ' '; }
+        cur.t += it.s; cur.html += it.b ? '<b>' + esc(it.s) + '</b>' : esc(it.s); cur.x1 = Math.max(cur.x1, it.x + it.w);
+        cur.n += it.s.length; if (it.b) cur.bold += it.s.length;
+      });
+      segs.forEach(function (sg) { sg.t = sg.t.replace(/\s+/g, ' ').trim(); sg.html = sg.html.replace(/<\/b>(\s*)<b>/g, '$1').replace(/\s+/g, ' ').trim(); sg.isBold = sg.n && sg.bold / sg.n > 0.6; });
+      ln.segs = segs.filter(function (sg) { return sg.t; });
+      ln.x0 = ln.segs.length ? ln.segs[0].x0 : 0; ln.x1 = ln.segs.length ? ln.segs[ln.segs.length - 1].x1 : 0;
+      ln.t = ln.segs.map(function (sg) { return sg.t; }).join(' ');
+    });
+    return lines.filter(function (ln) { return ln.segs.length; });
+  }
+
+  // Running headers/footers: the same text (numbers aside) near the top or bottom of several pages.
+  function dropRunning(pages) {
+    var key = function (t) { return t.toLowerCase().replace(/\d+/g, '#').replace(/\s+/g, ' ').trim(); };
+    var cnt = {};
+    pages.forEach(function (pg) {
+      var seen = {};
+      pg.lines.forEach(function (ln) { var edge = ln.y > pg.H * 0.9 || ln.y < pg.H * 0.1; if (edge) { var k = key(ln.t); if (!seen[k]) { seen[k] = 1; cnt[k] = (cnt[k] || 0) + 1; } } });
+    });
+    pages.forEach(function (pg) {
+      pg.lines = pg.lines.filter(function (ln) {
+        var edge = ln.y > pg.H * 0.9 || ln.y < pg.H * 0.1, k = key(ln.t);
+        if (edge && pages.length > 1 && cnt[k] >= 2 && cnt[k] >= pages.length * 0.4) return false;
+        if (edge && /^(-\s*)?#(\s*-)?$|^page\s*#(\s*(of|\/)\s*#)?\b/i.test(k)) return false;
+        if (/^page\s*\d+\s*(of|\/)\s*\d+\b/i.test(ln.t) && (ln.y < pg.H * 0.12 || ln.y > pg.H * 0.88)) return false;
+        return true;
+      });
+    });
+  }
+
+  // Tables: runs of lines whose pieces start at the same few x positions.
+  function findTables(lines) {
+    var out = [], i = 0;
+    var anchorsOf = function (ls) {
+      var xs = []; ls.forEach(function (ln) { if (ln.segs.length >= 2) ln.segs.forEach(function (sg) { xs.push(sg.x0); }); });
+      xs.sort(function (a, b) { return a - b; });
+      var cl = []; xs.forEach(function (x) { var c = cl[cl.length - 1]; if (c && x - c.max <= 8) { c.max = x; c.sum += x; c.n++; } else cl.push({ min: x, max: x, sum: x, n: 1 }); });
+      return cl.filter(function (c) { return c.n >= 2; }).map(function (c) { return c.min; });
+    };
+    while (i < lines.length) {
+      if (lines[i].segs.length < 2 || lines[i].img) { i++; continue; }
+      // grow a block: multi-piece lines, plus single-piece lines between them that are close (wrapped cells)
+      var j = i, multi = 0, last = i;
+      while (j < lines.length) {
+        var ln = lines[j], prev = lines[j - 1];
+        var close = !prev || j === i || (prev.page !== ln.page) || (ln.y - prev.y) <= 2.6 * Math.max(ln.h, prev.h);
+        if (!close || ln.img) break;
+        if (ln.segs.length >= 2) { multi++; last = j; }
+        else if (j - last > 3) break;
+        j++;
+      }
+      var block = lines.slice(i, last + 1);
+      if (multi >= 3) {
+        var anchors = anchorsOf(block);
+        // a wrapped last cell: single lines right under the block, starting in a later column
+        while (anchors.length >= 2 && last + 1 < lines.length) {
+          var nx = lines[last + 1], pv = lines[last];
+          if (nx.img || nx.segs.length !== 1 || nx.page !== pv.page || nx.y - pv.y > 1.7 * Math.max(nx.h, pv.h) || nx.x0 < anchors[1] - 6) break;
+          last++;
+        }
+        block = lines.slice(i, last + 1);
+        if (anchors.length >= 2) {
+          var colOf = function (x) { var b = 0; for (var q = 0; q < anchors.length; q++) if (x >= anchors[q] - 6) b = q; return b; };
+          var fits = block.filter(function (ln) { return ln.segs.length >= 2 && ln.segs.every(function (sg, q) { return q === 0 || colOf(sg.x0) > colOf(ln.segs[q - 1].x0); }); }).length;
+          if (fits >= multi * 0.8) { out.push({ from: i, to: last, anchors: anchors, colOf: colOf }); i = last + 1; continue; }
+        }
+      }
+      i = (last > i ? last : i) + 1;
+    }
+    return out;
+  }
+  function tableHtml(lines, t) {
+    var n = t.anchors.length, rows = [], cur = null, prevLn = null;
+    lines.slice(t.from, t.to + 1).forEach(function (ln) {
+      var cells = []; for (var q = 0; q < n; q++) cells.push([]);
+      ln.segs.forEach(function (sg) { cells[t.colOf(sg.x0)].push(sg); });
+      var startsRow = !cur || cells[0].length > 0 && (ln.segs.length >= 2 || MARK.test(ln.segs[0].t) || NUMC.test(ln.segs[0].t)) ||
+        (prevLn && ln.y - prevLn.y > 1.9 * ln.h && ln.segs.length >= 2);
+      if (startsRow) { cur = []; for (q = 0; q < n; q++) cur.push([]); rows.push(cur); }
+      for (q = 0; q < n; q++) if (cells[q].length) cur[q] = cur[q].concat(cells[q]);
+      prevLn = ln;
+    });
+    var txt = function (c) { return c.map(function (sg) { return sg.t; }).join(' '); };
+    var head = null;
+    if (rows.length > 1) {
+      var r0 = rows[0], boldHead = r0.every(function (c) { return !c.length || c.every(function (sg) { return sg.isBold; }); });
+      var noNum = r0.every(function (c) { return !NUMC.test(txt(c)); }) && rows.slice(1).some(function (r) { return r.some(function (c) { return NUMC.test(txt(c)); }); });
+      if (boldHead || noNum) head = rows.shift();
+    }
+    if (head) { var hk = head.map(txt).join('|'); rows = rows.filter(function (r) { return r.map(txt).join('|') !== hk; }); }
+    var cell = function (c, tag) { return '<' + tag + '>' + c.map(function (sg) { return sg.html; }).join(' ') + '</' + tag + '>'; };
+    return '<table>' + (head ? '<thead><tr>' + head.map(function (c) { return cell(c, 'th'); }).join('') + '</tr></thead>' : '') +
+      '<tbody>' + rows.map(function (r) { return '<tr>' + r.map(function (c) { return cell(c, 'td'); }).join('') + '</tr>'; }).join('') + '</tbody></table>';
+  }
+  function paragraphs(lines, W) {
+    if (!lines.length) return '';
+    var tl = lines.filter(function (l) { return !l.img; }); if (!tl.length) tl = lines;
+    var xs = tl.map(function (l) { return Math.round(l.x0 / 4) * 4; }), freq = {}; xs.forEach(function (x) { freq[x] = (freq[x] || 0) + 1; });
+    var L = +Object.keys(freq).sort(function (a, b) { return freq[b] - freq[a] || a - b; })[0];
+    var rights = tl.map(function (l) { return l.x1; }).sort(function (a, b) { return a - b; }), R = rights[Math.floor(rights.length * 0.9)] || W;
+    var out = [], para = null;
+    var align = function (l) {
+      var mid = (l.x0 + l.x1) / 2;
+      if (l.x0 > L + 25 && Math.abs(mid - W / 2) < 18 && (l.x1 - l.x0) < (R - L) * 0.8) return 'center';
+      if (l.x0 > W * 0.5 && l.x1 > R - 20) return 'right';
+      return '';
+    };
+    lines.forEach(function (l, k) {
+      if (l.img) { out.push({ img: l.img }); para = null; return; }
+      var a = align(l), prev = lines[k - 1], html = l.segs.map(function (sg) { return sg.html; }).join(' ');
+      if (prev && prev.img) prev = null;
+      var cont = para && !a && !para.a && prev && prev.page === l.page && (l.y - prev.y) <= 1.75 * Math.max(l.h, prev.h) &&
+        prev.x1 > R - 45 && !MARK.test(l.t) && Math.abs(l.x0 - L) < 30;
+      var contPage = para && !a && !para.a && prev && prev.page !== l.page && prev.x1 > R - 45 && !MARK.test(l.t) && /[a-z,;(-]$/i.test(prev.t);
+      if (cont || contPage) { para.html += (/-$/.test(para.html) ? '' : ' ') + html; return; }
+      para = { a: a, html: html, ind: Math.max(0, Math.round(l.x0 - L)) };
+      out.push(para);
+    });
+    return out.map(function (p) {
+      if (p.img) return '<p style="text-align:center"><img src="' + p.img.src + '" alt="Picture from the document" style="max-width:100%;height:auto;width:' + Math.round(Math.min(p.img.w, W - 2 * L) ) + 'pt"></p>';
+      var st = p.a ? 'text-align:' + p.a : 'text-align:justify' + (p.ind > 12 ? ';margin-left:' + p.ind + 'pt' : '');
+      return '<p style="' + st + '">' + p.html + '</p>';
+    }).join('');
+  }
+  // Embedded pictures at their own (full) resolution, with where they sit on the page.
+  function pageImages(page, vp, ol) {
+    var OPS = window.pdfjsLib.OPS, M = [1, 0, 0, 1, 0, 0], stack = [], found = [];
+    var mul = function (a, b) { return [a[0] * b[0] + a[2] * b[1], a[1] * b[0] + a[3] * b[1], a[0] * b[2] + a[2] * b[3], a[1] * b[2] + a[3] * b[3], a[0] * b[4] + a[2] * b[5] + a[4], a[1] * b[4] + a[3] * b[5] + a[5]]; };
+    for (var i = 0; i < ol.fnArray.length; i++) {
+      var fn = ol.fnArray[i], ar = ol.argsArray[i];
+      if (fn === OPS.save) stack.push(M.slice());
+      else if (fn === OPS.restore) M = stack.pop() || [1, 0, 0, 1, 0, 0];
+      else if (fn === OPS.transform) M = mul(M, ar);
+      else if (fn === OPS.paintImageXObject || fn === OPS.paintJpegXObject) {
+        var t = window.pdfjsLib.Util.transform(vp.transform, M);
+        var w = Math.hypot(t[0], t[1]), h = Math.hypot(t[2], t[3]);
+        var x = Math.min(t[4], t[4] + t[2]), y = Math.min(t[5], t[5] + t[3]);
+        found.push({ name: ar[0], x: x, y: y, w: w, h: h });
+      }
+    }
+    var getObj = function (name) {
+      return new Promise(function (res) {
+        var done = false, fin = function (o) { if (!done) { done = true; res(o); } };
+        try { if (page.objs.has(name)) return fin(page.objs.get(name)); page.objs.get(name, fin); } catch (e) { try { page.commonObjs.get(name, fin); } catch (e2) { fin(null); } }
+        setTimeout(function () { fin(null); }, 5000);
+      });
+    };
+    return Promise.all(found.map(function (f) {
+      // Skip specks and rules; keep logos, photos, specimens, signatures, stamps.
+      if (f.w < 24 || f.h < 24 || f.w > vp.width * 0.98 && f.h > vp.height * 0.9) return null;
+      return getObj(f.name).then(function (o) {
+        if (!o) return null;
+        var cv = document.createElement('canvas'), cx = cv.getContext('2d');
+        var iw = o.width || (o.bitmap && o.bitmap.width), ih = o.height || (o.bitmap && o.bitmap.height);
+        if (!iw || !ih) return null;
+        cv.width = iw; cv.height = ih;
+        if (o.bitmap) cx.drawImage(o.bitmap, 0, 0);
+        else if (o.data) {
+          var id = cx.createImageData(iw, ih), src = o.data, dst = id.data, n = iw * ih;
+          if (src.length === n * 4) dst.set(src);
+          else if (src.length === n * 3) { for (var p = 0, q = 0; p < n; p++) { dst[q++] = src[p * 3]; dst[q++] = src[p * 3 + 1]; dst[q++] = src[p * 3 + 2]; dst[q++] = 255; } }
+          else if (src.length === n) { for (p = 0, q = 0; p < n; p++) { var g = src[p]; dst[q++] = g; dst[q++] = g; dst[q++] = g; dst[q++] = 255; } }
+          else return null;
+          cx.putImageData(id, 0, 0);
+        } else return null;
+        // Best quality within reason: native size up to 2000 px wide; PNG for line art, JPEG 0.92 for photos.
+        var out = cv;
+        if (iw > 2000) { out = document.createElement('canvas'); out.width = 2000; out.height = Math.round(ih * 2000 / iw); out.getContext('2d').drawImage(cv, 0, 0, out.width, out.height); }
+        var png = out.toDataURL('image/png'), jpg = out.toDataURL('image/jpeg', 0.92);
+        return { src: png.length <= jpg.length * 1.3 ? png : jpg, x: f.x, y: f.y, w: f.w, h: f.h };
+      });
+    })).then(function (l) { return l.filter(Boolean); });
+  }
+  function extract(data) {
+    return lib().then(function (pdfjs) {
+      return pdfjs.getDocument({ data: data, isEvalSupported: false, disableFontFace: true }).promise;
+    }).then(function (pdf) {
+      var pages = [], p = Promise.resolve();
+      for (var n = 1; n <= pdf.numPages; n++) (function (n) {
+        p = p.then(function () { return pdf.getPage(n); }).then(function (page) {
+          var vp = page.getViewport({ scale: 1 });
+          var imgs = [];
+          return page.getOperatorList().then(function (ol) { return pageImages(page, vp, ol).then(function (im) { imgs = im; }); }).then(function () { return page.getTextContent(); }).then(function (tc) {
+            var items = [];
+            tc.items.forEach(function (it) {
+              if (!it.str || !it.str.trim()) return;
+              var tr = window.pdfjsLib.Util.transform(vp.transform, it.transform);
+              var h = Math.hypot(it.transform[2], it.transform[3]) || it.height || 10;
+              var fname = ''; try { var fo = page.commonObjs.has(it.fontName) ? page.commonObjs.get(it.fontName) : null; fname = fo ? (fo.name || '') : ''; } catch (e) {}
+              items.push({ x: tr[4], y: tr[5], w: it.width, h: h, s: it.str, b: /bold|black|heavy|semibold|demi/i.test(fname) });
+            });
+            var chars = items.reduce(function (a, b) { return a + b.s.trim().length; }, 0);
+            var pl = pageLines(items, vp.width);
+            // Pictures sit in the reading order by their position on the page.
+            if (chars >= 40) imgs.forEach(function (im) { pl.push({ y: im.y, h: im.h, x0: im.x, x1: im.x + im.w, img: im, segs: [{ t: '', html: '', x0: im.x, x1: im.x + im.w }], t: '' }); });
+            pl.sort(function (a, b) { return a.y - b.y; });
+            pages.push({ n: n, W: vp.width, H: vp.height, scanned: chars < 40, images: imgs.length, lines: pl.map(function (l) { l.page = n; return l; }) });
+            page.cleanup();
+          });
+        });
+      })(n);
+      return p.then(function () { return pages; });
+    }).then(function (pages) {
+      var scanned = pages.filter(function (pg) { return pg.scanned; }).length;
+      dropRunning(pages);
+      var W = pages.length ? pages[0].W : 595, all = [];
+      pages.forEach(function (pg) { all = all.concat(pg.lines); });
+      var tabs = findTables(all), html = '', pos = 0;
+      tabs.forEach(function (t) { html += paragraphs(all.slice(pos, t.from), W) + tableHtml(all, t); pos = t.to + 1; });
+      html += paragraphs(all.slice(pos), W);
+      var text = all.map(function (l) { return l.segs.map(function (sg) { return sg.t; }).join('\t'); }).join('\n');
+      return { html: html, text: text, pages: pages.length, scannedPages: scanned, tables: tabs.length, images: pages.reduce(function (a, pg) { return a + (pg.images || 0); }, 0), scanned: pages.length > 0 && scanned / pages.length >= 0.5 };
+    });
+  }
+  function extractBase64(b64) {
+    var bin = atob(b64), u8 = new Uint8Array(bin.length);
+    for (var i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i);
+    return extract(u8);
+  }
+  return { base: BASE, extract: extract, extractBase64: extractBase64 };
+})();
+if (typeof window !== 'undefined') window.RLPdfX = RLPdfX;
 
 /* Saved-post layout: the classic app's own reader pipeline, copied unchanged, so posts keep the
    alignment, indents, numbering, tables and fonts the admin saved. */
@@ -2917,6 +3184,7 @@ window.RLDocFix = (function () {
     h += '<section class="pcard adm"><h2 class="rsec-h">Edit a ruling</h2><p class="muted small">Find a ruling, open it, then tap <b>Edit details</b>. You can also edit any ruling straight from its page while signed in.</p>' +
       '<label class="sr" for="admQ">Find a ruling</label><input id="admQ" class="search" type="search" data-act="adm-q" placeholder="Title, OM No. or department" value="' + esc(ADM.q) + '">' +
       (q ? '<div class="srows">' + (hits.length ? hits.map(function (x) { var v = C.view(x); return '<article class="srow" data-act="open" data-id="' + esc(x.id) + '" role="button" tabindex="0"><div class="srow-title">' + esc(v.title) + '</div><div class="srow-meta">' + esc([v.omNo, v.depts.join(', ')].filter(Boolean).join(' · ')) + '</div></article>'; }).join('') : '<p class="muted">No ruling matches.</p>') + '</div>' : '') + '</section>';
+    h += pxRunCard();
     // Table repair
     var tf = ADM.tf;
     h += '<section class="pcard adm"><h2 class="rsec-h">Fix tables with AI (all posts)</h2><p class="muted small">Gemini reads each post\'s PDF where a table was flattened into loose lines, and puts the real table back. It runs on the server in the background.</p>' +
@@ -2954,6 +3222,7 @@ window.RLDocFix = (function () {
   function admBar(id) {
     if (!isAdmin()) return '';
     return '<div class="admbar"><span class="srcb">Admin</span><button class="hlink" data-act="adm-edit" data-id="' + esc(id) + '">Edit details</button>' +
+      '<button class="hlink" data-act="adm-px" data-id="' + esc(id) + '">' + (ADM.busy === 'px' ? 'Reading the PDF…' : 'Re-read PDF (no AI)') + '</button>' +
       '<button class="hlink" data-act="adm-tables" data-id="' + esc(id) + '">' + (ADM.busy === 'tables' ? 'Reading the PDF…' : 'Fix tables (AI)') + '</button>' +
       '<button class="hlink" data-act="adm-hide" data-id="' + esc(id) + '">Hide post</button>' +
       '<a class="hlink" href="index.html?classic=1&admin=1&skin=' + currentTheme() + '&doc=' + encodeURIComponent(id) + '">Full editor</a></div>' +
@@ -3006,6 +3275,101 @@ window.RLDocFix = (function () {
       C.state.items = C.state.items.filter(function (y) { return y.id !== id; }); delete C.state.byId[id]; go('#admin');
     }).catch(function (e) { admNote(id, 'Not hidden: ' + String(e.message || e).slice(0, 80)); });
   }
+  // ---- Re-read a post from its PDF in this browser (pdf.js, no AI, no quota) ----
+  var PX = { prev: null, run: null };
+  function pxLoadPdf(id) {
+    return postEp('pdfFile', { pin: admPin(), id: id }).then(function (r) {
+      if (!r || !r.ok || !r.b64) throw new Error((r && r.error) || 'The PDF could not be fetched.');
+      return window.RLPdfX.extractBase64(r.b64);
+    });
+  }
+  function pxSave(id, res) {
+    var ov = (C.state.ovFull && C.state.ovFull[id]) || {};
+    var withOv = !!((ov.html || '').replace(/<[^>]+>/g, '').trim() || (ov.text || '').trim());
+    if (withOv) {
+      return admGet('ov=' + encodeURIComponent(id)).then(function (d) {
+        var srv = (d && d.override) || {}, out = {}; Object.keys(srv).forEach(function (k) { out[k] = srv[k]; });
+        out.html = res.html; out.text = res.text; out.baseAt = srv.editedAt || ''; out.editedAt = new Date().toISOString(); delete out._lean;
+        return postEp('saveOverride', { pin: admPin(), id: id, override: out });
+      });
+    }
+    return postEp('putDoc', { pin: admPin(), id: id, html: res.html, text: res.text });
+  }
+  function pxPreview(id, res) {
+    var old = document.querySelector('.sheet-wrap'); if (old) old.remove();
+    var wrap = document.createElement('div'); wrap.className = 'sheet-wrap center px-wrap';
+    wrap.innerHTML = '<div class="sheet px-sheet" role="dialog" aria-modal="true" aria-label="Text read from the PDF">' +
+      '<div class="px-head"><div><h2 class="rsec-h">Read from the PDF</h2><p class="muted small">' + res.pages + ' page' + (res.pages === 1 ? '' : 's') + ' · ' + res.tables + ' table' + (res.tables === 1 ? '' : 's') + ' · ' + (res.images || 0) + ' picture' + (res.images === 1 ? '' : 's') +
+      (res.scannedPages ? ' · ' + res.scannedPages + ' scanned page' + (res.scannedPages === 1 ? '' : 's') + ' (no text layer; use Fix tables (AI) for those)' : '') + '</p></div>' +
+      '<div class="pbtns" style="margin:0"><button class="pdf" data-act="adm-px-save" data-id="' + esc(id) + '">Use this text</button><button class="back" data-act="adm-px-close">Discard</button></div></div>' +
+      '<p class="muted small" id="pxMsg" role="status"></p><div class="px-body">' + docPaper(res.html) + '</div></div>';
+    document.body.appendChild(wrap);
+  }
+  function admPdfx(id) {
+    if (!window.RLPdfX) { admNote(id, 'The PDF reader did not load. Reload the page and try again.'); return; }
+    ADM.busy = 'px'; admNote(id, 'Reading the PDF in this browser…');
+    pxLoadPdf(id).then(function (res) {
+      ADM.busy = '';
+      if (res.scanned) { admNote(id, 'This PDF is scanned (pictures of pages, no text layer), so it cannot be read without OCR. Use Fix tables (AI) or Full editor → Extract with layout.'); return; }
+      PX.prev = { id: id, res: res }; admNote(id, ''); pxPreview(id, res);
+    }).catch(function (e) { ADM.busy = ''; admNote(id, 'Could not read the PDF: ' + String(e.message || e).slice(0, 100)); });
+  }
+  function pxDoSave() {
+    var p = PX.prev; if (!p) return;
+    var m = document.getElementById('pxMsg'); if (m) m.textContent = 'Saving…';
+    pxSave(p.id, p.res).then(function (r) {
+      if (!r || !r.ok) { if (m) m.textContent = 'Not saved: ' + ((r && r.error) || 'no reply'); return; }
+      if (r.override) { C.state.ovFull = C.state.ovFull || {}; C.state.ovFull[p.id] = r.override; }
+      C.state.text[p.id] = { html: p.res.html, text: p.res.text };
+      var w = document.querySelector('.sheet-wrap'); if (w) w.remove();
+      ADM.note = 'Saved. The post now shows the text read from its PDF.'; ADM.noteFor = p.id; PX.prev = null; render();
+    }).catch(function (e) { if (m) m.textContent = 'Not saved: ' + String(e.message || e).slice(0, 80); });
+  }
+  // Every post, one after another, in this browser. Safe to stop and resume; posts an admin edited are left alone,
+  // and the server copy is kept when the PDF gives less text than it already has (or loses Hindi text).
+  function pxRunState() { try { return JSON.parse(localStorage.getItem('rl_pdfx_run') || 'null') || { i: 0, saved: 0, scanned: 0, kept: 0, failed: 0 }; } catch (e) { return { i: 0, saved: 0, scanned: 0, kept: 0, failed: 0 }; } }
+  function pxRunPut(s) { try { localStorage.setItem('rl_pdfx_run', JSON.stringify(s)); } catch (e) {} }
+  function pxRunCard() {
+    var s = PX.run || pxRunState(), n = C.state.items.length, on = !!(PX.run && PX.run.on);
+    return '<section class="pcard adm"><h2 class="rsec-h">Rebuild posts from their PDFs (no AI)</h2>' +
+      '<p class="muted small">Reads each post\'s PDF in this browser and rebuilds paragraphs, numbering, tables and pictures from the page layout. No Gemini, so no usage limits. Posts you edited are left alone; scanned PDFs are left for the AI repair. Keep this page open while it runs; you can stop and continue later.</p>' +
+      '<div class="adm-stats"><div><b>' + Math.min(s.i, n) + '</b><span>of ' + n + ' looked at</span></div><div><b>' + s.saved + '</b><span>rebuilt</span></div><div><b>' + (s.scanned + s.kept + s.failed) + '</b><span>left as they were</span></div></div>' +
+      (s.last ? '<p class="muted small">Last: ' + esc(s.last) + '</p>' : '') +
+      '<div class="pbtns"><button class="pdf" data-act="adm-px-run">' + (on ? 'Stop' : s.i ? 'Continue' : 'Start') + '</button>' + (s.i && !on ? '<button class="back" data-act="adm-px-reset">Start again</button>' : '') + '</div></section>';
+  }
+  function pxRunStep() {
+    var s = PX.run; if (!s || !s.on) return;
+    var items = C.state.items; if (s.i >= items.length) { s.on = false; s.last = 'Finished.'; pxRunPut(s); render(); return; }
+    var x = items[s.i], id = x.id, name = C.view(x).title;
+    var next = function (what, how) { s[what] = (s[what] || 0) + 1; s.i++; s.last = name.slice(0, 70) + ': ' + how; pxRunPut(s); if ((location.hash || '') === '#admin') render(); setTimeout(pxRunStep, 300); };
+    if (s.serverDone && s.serverDone[id]) { s.i++; pxRunPut(s); return setTimeout(pxRunStep, 0); }
+    if (!/\.pdf$/i.test(x.name || '') && !/pdf/i.test(x.mime || '')) { return next('kept', 'not a PDF'); }
+    var ov = C.state.ov[id] || {};
+    if (ov.editedAt && (ov.text || ov.html || ov._lean)) { /* edited posts may hold corrected text */ }
+    admGet('ov=' + encodeURIComponent(id)).then(function (d) {
+      var o = (d && d.override) || {};
+      if ((o.html || '').replace(/<[^>]+>/g, '').trim() || (o.text || '').trim()) return next('kept', 'edited by admin, left alone');
+      return C.loadText(id).then(function (cur) {
+        return pxLoadPdf(id).then(function (res) {
+          if (res.scanned) return postEp('putDoc', { pin: admPin(), id: id, scanned: true }).then(function () { next('scanned', 'scanned PDF, left for AI'); });
+          var curT = String((cur && cur.text) || '').replace(/\s+/g, ' '), newT = String(res.text || '').replace(/\s+/g, ' ');
+          var dev = function (t) { return (t.match(/[ऀ-ॿ]/g) || []).length; };
+          if (curT.length > 200 && newT.length < curT.length * 0.7) return next('kept', 'PDF gave less text, kept current');
+          if (dev(curT) > 200 && dev(newT) < dev(curT) * 0.5) return next('kept', 'Hindi text would be lost, kept current');
+          return postEp('putDoc', { pin: admPin(), id: id, html: res.html, text: res.text }).then(function (r) {
+            if (r && r.ok) { C.state.text[id] = { html: res.html, text: res.text }; next('saved', 'rebuilt (' + res.tables + ' tables, ' + (res.images || 0) + ' pictures)'); }
+            else next('failed', 'not saved: ' + ((r && r.error) || 'no reply'));
+          });
+        });
+      });
+    }).catch(function (e) { next('failed', String(e.message || e).slice(0, 80)); });
+  }
+  function pxRunToggle() {
+    if (PX.run && PX.run.on) { PX.run.on = false; pxRunPut(PX.run); render(); return; }
+    PX.run = pxRunState(); PX.run.on = true; render();
+    postEp('pdfxDone', { pin: admPin() }).then(function (r) { PX.run.serverDone = (r && r.done) || {}; }).catch(function () { PX.run.serverDone = {}; }).then(pxRunStep);
+  }
+
   function admClick(act, el) {
     if (act === 'adm-open') { if (isAdmin()) go('#admin'); else admSheet(); return true; }
     if (act === 'adm-close') { if (el === (window.event && window.event.target)) { el.remove(); if ((location.hash || '') === '#admin' && !isAdmin()) history.back(); } return true; }
@@ -3018,6 +3382,11 @@ window.RLDocFix = (function () {
     if (act === 'adm-save') { admSave(el.getAttribute('data-id')); return true; }
     if (act === 'adm-tables') { if (ADM.busy !== 'tables') admTables(el.getAttribute('data-id')); return true; }
     if (act === 'adm-hide') { admHide(el.getAttribute('data-id')); return true; }
+    if (act === 'adm-px') { if (ADM.busy !== 'px') admPdfx(el.getAttribute('data-id')); return true; }
+    if (act === 'adm-px-save') { pxDoSave(); return true; }
+    if (act === 'adm-px-close') { var w2 = document.querySelector('.sheet-wrap'); if (w2) w2.remove(); PX.prev = null; return true; }
+    if (act === 'adm-px-run') { pxRunToggle(); return true; }
+    if (act === 'adm-px-reset') { if (window.confirm('Look at every post again from the first one?')) { pxRunPut({ i: 0, saved: 0, scanned: 0, kept: 0, failed: 0 }); PX.run = null; render(); } return true; }
     if (act === 'adm-tf' || act === 'adm-tf-restart') {
       if (act === 'adm-tf-restart' && !window.confirm('Check every post again from the first one?')) return true;
       ADM.busy = 'tf'; render();
