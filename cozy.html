@@ -2635,7 +2635,7 @@ window.RLDocFix = (function () {
       { href: 'pay-fixation.html', title: 'Pay fixation', sub: '7th CPC pay fixation', icon: 'pay' },
       { href: 'https://postalrulings.blogspot.com/', title: 'Blog of Postal Rulings', sub: 'Summaries of every ruling', icon: 'blog', ext: true },
       { href: '#daksi', title: 'Ask DakSi', sub: 'Ask about any ruling', icon: 'ask' },
-      { href: 'index.html?classic=1', title: 'Admin', sub: 'PIN sign-in in the classic app', icon: 'admin' }];
+      { href: 'index.html?classic=1&admin=1&skin=' + currentTheme(), title: 'Admin', sub: 'PIN sign-in · editing tools in this design\'s colours', icon: 'admin' }];
   }
   function toolsRow() {
     if (T.tools) return T.tools(toolList());
