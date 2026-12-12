@@ -3830,7 +3830,7 @@ window.RLDocFix = (function () {
     var now = Date.now(), n = ac.n || null, l = ac.l || null;
     if (n && (!x[12] || !x[12].length)) x[12] = n;
     if (l && (!x[13] || !x[13].length)) x[13] = l;
-    if (n && (n[2] == null || n[2] >= now) && !(/nabh/i.test(x[2] || '') && !/non/i.test(x[2] || ''))) x[2] = 'NABH';
+    if (n && (n[2] == null || n[2] >= now) && (/entry/i.test(String(n[3] || '')) || !(/nabh/i.test(x[2] || '') && !/non/i.test(x[2] || '')))) x[2] = /entry/i.test(String(n[3] || '')) ? 'NABH ENTRY LEVEL' : 'NABH';
     return x;
   }
   function certLine(list, label) {
@@ -4179,7 +4179,7 @@ window.RLDocFix = (function () {
       rtPickCity(hit || c, t);
       RT.msg = 'City and tier set from ' + r.n + ' (' + (hit || c) + ', Tier ' + { i: 'I', ii: 'II', iii: 'III' }[t] + (r.tier ? ' as given by CGHS' : !hit && t === 'ii' ? ': North-East / J&K / Ladakh rule' : '') + ').';
     }
-    if (/super/i.test(r.a)) RT.type = 'superspeciality'; else if (/non/i.test(r.a)) RT.type = 'non_nabh'; else if (/nabh/i.test(r.a)) RT.type = 'nabh';
+    if (/super/i.test(r.a)) RT.type = 'superspeciality'; else if (/entry|non/i.test(r.a)) RT.type = 'non_nabh'; else if (/nabh/i.test(r.a)) RT.type = 'nabh';
     rtSave(); return true;
   }
 
