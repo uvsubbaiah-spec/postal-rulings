@@ -3823,6 +3823,25 @@ window.RLDocFix = (function () {
       .catch(function () { return null; });
     return CGSP;
   }
+  function nkey(s) { return String(s || '').toLowerCase().replace(/&/g, ' and ').replace(/'/g, '').replace(/[^a-z0-9]+/g, ' ').trim(); }
+  function accFor(st, key) { return st && st.acc && key ? (st.acc[key] || null) : null; }
+  function accApply(x, ac) {
+    if (!ac) return x;
+    var now = Date.now(), n = ac.n || null, l = ac.l || null;
+    if (n && (!x[12] || !x[12].length)) x[12] = n;
+    if (l && (!x[13] || !x[13].length)) x[13] = l;
+    if (n && (n[2] == null || n[2] >= now) && !(/nabh/i.test(x[2] || '') && !/non/i.test(x[2] || ''))) x[2] = 'NABH';
+    return x;
+  }
+  function certLine(list, label) {
+    if (Array.isArray(list) && list.length && !Array.isArray(list[0])) list = [list];
+    var c = (Array.isArray(list) ? list : []).filter(function (x) { return Array.isArray(x); }).sort(function (a, b) { return Number(b[2] || 0) - Number(a[2] || 0); })[0];
+    if (!c) return '';
+    if (!c[2]) return '<p class="hc-line muted">' + svgI(HI.cert, 16) + '<span>' + label + ' · validity not published</span></p>';
+    var to = new Date(Number(c[2])), days = Math.round((to - new Date()) / 86400000);
+    var d = to.toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' });
+    return '<p class="hc-line ' + (days < 0 ? 'v-bad' : (days <= 60 ? 'v-warn' : 'v-ok')) + '">' + svgI(HI.cert, 16) + '<span>' + label + (days < 0 ? ' expired ' : ' valid till ') + d + '</span></p>';
+  }
   function mergeHosp(srv, st) {
     srv = srv || [];
     if (!st || !st.rows) return srv;
@@ -3831,11 +3850,11 @@ window.RLDocFix = (function () {
       var o = byId[r[0]], x = r.slice(0, 14); while (x.length < 14) x.push('');
       if (o) { if (o[1] && !/^n\/?a$/i.test(o[1])) x[2] = o[1]; if (o[3]) x[4] = o[3] + ', ' + (stateOf(r[4]) || o[4] || ''); x[14] = o[2]; x[15] = o[5]; x[16] = 'both'; }
       else { x[14] = CGT[rtKey(cityOf(r[4]))] || ''; x[15] = ''; x[16] = 'app'; }
-      return x;
+      return accApply(x, accFor(st, r[0]));
     });
     st.rows.forEach(function (o, i) {
       if (o[6] && srv.some(function (r) { return r[0] === o[6]; })) return;
-      out.push(['cg' + i, o[0], /^n\/?a$/i.test(o[1]) ? '' : o[1], '', o[3] + (o[4] ? ', ' + o[4] : ''), '', '', '', '', '', 'Empanelled', '', null, null, o[2], o[5], 'cghs']);
+      out.push(accApply(['cg' + i, o[0], /^n\/?a$/i.test(o[1]) ? '' : o[1], '', o[3] + (o[4] ? ', ' + o[4] : ''), '', '', '', '', '', 'Empanelled', '', null, null, o[2], o[5], 'cghs'], accFor(st, o[6] || ('n:' + nkey(o[0]) + '|' + nkey(o[3])))));
     });
     out.sort(function (a, b) { return String(a[1]).localeCompare(String(b[1])); });
     return out;
@@ -3952,6 +3971,7 @@ window.RLDocFix = (function () {
         '<p class="hc-line">' + svgI(HI.pin, 16) + '<span>' + esc([r.ad, r.cs].filter(Boolean).join(', ')) + (r.adc ? ' <span class="srcb">AD ' + esc(r.adc) + '</span>' : '') + '</span></p>' +
         (r.src === 'cghs' ? '<p class="hc-line muted small"><span>Listed on the CGHS site. Address, phone and specialities are not published there yet.</span></p>' : '') +
         (va ? '<p class="hc-line ' + va.cls + '">' + svgI(HI.cal, 16) + '<span>' + esc(va.label) + '</span></p>' : '') +
+        certLine(r.nabh, 'NABH') + certLine(r.nabl, 'NABL') +
         (sps.length ? '<div class="spchips">' + showSp.map(function (x) { return '<span>' + esc(x) + '</span>'; }).join('') +
           (sps.length > 5 ? '<button class="spmore" data-act="hs-sp" data-id="' + esc(r.id) + '">' + (openAll ? 'Show less' : '+' + (sps.length - 5) + ' more') + '</button>' : '') + '</div>' : '') +
         '<div class="hc-acts">' +
