@@ -1180,7 +1180,7 @@ window.RLDocFix = (function () {
       const nc = tb.rows[0] ? tb.rows[0].cells.length : 0;
       // A table the editor sized by hand (column widths, wrap) keeps its widths.
       const sized = tb.getAttribute('data-rl-sized') === '1';
-      if (nc >= 3 && !sized) { tb.style.width = 'max-content'; tb.style.minWidth = '100%'; }
+      if (nc >= 3 && !sized) { tb.style.width = '100%'; tb.style.minWidth = '100%'; }
       if (tb.getAttribute('data-rl-styled') === '4') return;   // versioned: older passes get restyled
       // A table pasted from Excel keeps the sheet's own fonts, fills and borders.
       if (tb.getAttribute('data-rl-keepfmt') === '1') {
@@ -1249,10 +1249,10 @@ window.RLDocFix = (function () {
       cap: 'display:block;padding:10px 14px;background:#FFFBEB;border-bottom:1px solid #f4e6b4;font-size:10.5px;font-weight:800;letter-spacing:.09em;text-transform:uppercase;color:#8a6a00;',
       // width:max-content is what gives the wrapper something to scroll: at
       // width:100% the columns squash and the text is clipped instead.
-      tbl: 'width:max-content;min-width:100%;border-collapse:collapse;font-size:13px;',
-      th: 'background:transparent;color:#fff;font-weight:700;font-size:var(--rl-th-fs,10.5px);letter-spacing:var(--rl-th-ls,.06em);text-transform:var(--rl-th-tt,uppercase);padding:10px 12px;text-align:left;line-height:1.35;border:1px solid var(--rl-th-bd,#8F0000);border-bottom:2px solid var(--rl-th-ul,#FFCB05);-webkit-text-fill-color:#fff;',
+      tbl: 'width:100%;min-width:100%;border-collapse:collapse;font-size:13px;',
+      th: 'background:transparent;color:#fff;font-weight:700;font-size:var(--rl-th-fs,10.5px);letter-spacing:var(--rl-th-ls,.06em);text-transform:var(--rl-th-tt,uppercase);padding:10px 12px;text-align:left;line-height:1.35;border:1px solid var(--rl-th-bd,#8F0000);border-bottom:2px solid var(--rl-th-ul,#FFCB05);-webkit-text-fill-color:#fff;overflow-wrap:break-word;',
       headTr: 'background:var(--rl-grad,#B30000);',
-      td: 'padding:11px 14px;border:1px solid var(--rl-chip-line,#EFE2C8);vertical-align:top;line-height:1.55;color:#000;',
+      td: 'padding:11px 14px;border:1px solid var(--rl-chip-line,#EFE2C8);vertical-align:top;line-height:1.55;color:#000;overflow-wrap:break-word;',
       first: 'font-weight:700;color:#6e0000;',
       num: 'text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap;',
       zebra: 'background:var(--rl-zebra,#FFF3D1);',
@@ -1426,7 +1426,7 @@ window.RLDocFix = (function () {
     };
     let h = '<div style="' + T.wrap + '">';
     if (caption) h += '<span style="' + T.cap + '">' + esc(caption) + '</span>';
-    h += '<table data-rl-nohead="1" data-rl-keepfmt="1" data-rl-keep="1" style="border-collapse:collapse;width:max-content;min-width:100%;font-size:13px;">';
+    h += '<table data-rl-nohead="1" data-rl-keepfmt="1" data-rl-keep="1" style="border-collapse:collapse;width:100%;min-width:100%;font-size:13px;">';
     h += '<tbody>';
     for (let r = 0; r < g.R; r++) {
       h += '<tr>';
@@ -1523,7 +1523,7 @@ window.RLDocFix = (function () {
       const band = (c) => c.tagName === 'TH' || /background[^;]*(b30000|179,\s*0,\s*0|rl-grad)/i.test(c.getAttribute('style') || '');
       if (cs.every(band)) {
         tr.style.background = 'var(--rl-grad,#B30000)';
-        cs.forEach(c => { c.style.background = 'transparent'; c.style.setProperty('text-transform', 'var(--rl-th-tt,uppercase)'); c.style.setProperty('font-size', 'var(--rl-th-fs,10.5px)'); c.style.setProperty('letter-spacing', 'var(--rl-th-ls,.06em)'); c.style.setProperty('border-color', 'var(--rl-th-bd,#8F0000)'); c.style.setProperty('border-bottom-color', 'var(--rl-th-ul,#FFCB05)'); });
+        cs.forEach(c => { c.style.background = 'transparent'; c.style.setProperty('color', '#fff'); c.style.setProperty('-webkit-text-fill-color', '#fff'); c.style.setProperty('text-transform', 'var(--rl-th-tt,uppercase)'); c.style.setProperty('font-size', 'var(--rl-th-fs,10.5px)'); c.style.setProperty('letter-spacing', 'var(--rl-th-ls,.06em)'); c.style.setProperty('border-color', 'var(--rl-th-bd,#8F0000)'); c.style.setProperty('border-bottom-color', 'var(--rl-th-ul,#FFCB05)'); });
       } else {
         const bg = tr.style.backgroundColor;
         if (bg === 'rgb(252, 250, 246)') tr.style.background = 'var(--rl-chip-bg,#fcfaf6)';
@@ -3964,7 +3964,7 @@ window.RLDocFix = (function () {
     RT.cart.forEach(function (code) { var it = CG.rates && CG.rates.items.filter(function (x) { return x[0] === code; })[0]; if (!it) return; var v = rtVal(it); items += rtQ(code); if (v != null) total += v * rtQ(code); });
     return { total: total, items: items };
   }
-  function rtPickCity(c, t) { RT.city = c; RT.tier = c ? (t || rtTierOf(c)) : RT.tier; rtSave(); }
+  function rtPickCity(c, t) { var ck = rtKey(c), cc = RT_T1.concat(RT_T2).filter(function (x) { return rtKey(x) === ck; })[0]; if (cc) c = cc; RT.city = c; RT.tier = c ? (t || rtTierOf(c)) : RT.tier; rtSave(); }
   function rtLocate(silent) {
     if (!navigator.geolocation) { if (!silent) { RT.msg = 'Location is not available on this device. Type your city instead.'; render(); } return; }
     if (!silent) { RT.msg = 'Finding your city…'; render(); }
