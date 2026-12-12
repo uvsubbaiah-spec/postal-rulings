@@ -3836,11 +3836,14 @@ window.RLDocFix = (function () {
   function certLine(list, label) {
     if (Array.isArray(list) && list.length && !Array.isArray(list[0])) list = [list];
     var c = (Array.isArray(list) ? list : []).filter(function (x) { return Array.isArray(x); }).sort(function (a, b) { return Number(b[2] || 0) - Number(a[2] || 0); })[0];
-    if (!c) return '';
-    if (!c[2]) return '<p class="hc-line muted">' + svgI(HI.cert, 16) + '<span>' + label + ' · validity not published</span></p>';
+    var src = label === 'NABH' ? 'nabh.co' : 'nabl-india.org';
+    if (!c) return '<p class="hc-line muted">' + svgI(HI.cert, 16) + '<span>' + label + ' · no confident match on ' + src + '</span></p>';
+    var no = c[0] ? ' · ' + esc(c[0]) : '';
+    var link = c[3] ? ' <a href="' + esc(c[3]) + '" target="_blank" rel="noopener">certificate</a>' : '';
+    if (!c[2]) return '<p class="hc-line muted">' + svgI(HI.cert, 16) + '<span>' + label + no + ' · validity not published' + link + '</span></p>';
     var to = new Date(Number(c[2])), days = Math.round((to - new Date()) / 86400000);
     var d = to.toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' });
-    return '<p class="hc-line ' + (days < 0 ? 'v-bad' : (days <= 60 ? 'v-warn' : 'v-ok')) + '">' + svgI(HI.cert, 16) + '<span>' + label + (days < 0 ? ' expired ' : ' valid till ') + d + '</span></p>';
+    return '<p class="hc-line ' + (days < 0 ? 'v-bad' : (days <= 60 ? 'v-warn' : 'v-ok')) + '">' + svgI(HI.cert, 16) + '<span>' + label + no + (days < 0 ? ' expired ' : ' valid till ') + d + link + '</span></p>';
   }
   function mergeHosp(srv, st) {
     srv = srv || [];
@@ -4500,6 +4503,111 @@ window.RLDocFix = (function () {
   C.loadOverrides(refresh);
 })();
 
+</script>
+<style>
+.pfind{position:sticky;top:0;z-index:60;display:flex;gap:6px;align-items:center;padding:8px 10px;margin:0 0 10px;background:var(--surface-card,#fff);border-bottom:1px solid rgba(0,0,0,.12)}
+.pfind .pfq{flex:1;min-width:0;padding:8px 10px;font:inherit;font-size:14px;border:1px solid rgba(0,0,0,.2);border-radius:8px;background:#fff;color:#111}
+.pfind .pfc{font-size:12px;color:#666;white-space:nowrap;min-width:64px;text-align:center}
+.pfind button{font:inherit;font-size:14px;line-height:1;padding:7px 9px;border:1px solid rgba(0,0,0,.2);border-radius:8px;background:#fff;color:#111;cursor:pointer}
+mark.pfm{background:#ffe27a;color:inherit;border-radius:2px;padding:0}
+mark.pfm.pfcur{background:#ff9d2e}
+</style>
+<script>
+/* Search within the open post: when a post is open, the bottom Search tab searches that post's full text. */
+(function () {
+  var bar = null, hits = [], cur = -1;
+  function inPost() { return (location.hash || '').indexOf('#read/') === 0; }
+  function scope() { return document.querySelector('main.wrap'); }
+  function clearHits() {
+    hits.forEach(function (m) { var p = m.parentNode; if (p) { p.replaceChild(document.createTextNode(m.textContent), m); p.normalize(); } });
+    hits = []; cur = -1;
+  }
+  function markAll(root, q) {
+    var walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, { acceptNode: function (n) {
+      var p = n.parentNode;
+      if (!p || !n.nodeValue || !n.nodeValue.trim()) return NodeFilter.FILTER_REJECT;
+      if (p.closest && p.closest('script,style,.pfind,input,textarea,select,button')) return NodeFilter.FILTER_REJECT;
+      return NodeFilter.FILTER_ACCEPT;
+    } });
+    var nodes = [], n;
+    while ((n = walker.nextNode())) nodes.push(n);
+    var lq = q.toLowerCase();
+    nodes.forEach(function (node) {
+      var text = node.nodeValue, lt = text.toLowerCase();
+      if (lt.length !== text.length) return;
+      var at = 0, i, frag = null, last = 0;
+      while ((i = lt.indexOf(lq, at)) !== -1) {
+        if (!frag) frag = document.createDocumentFragment();
+        frag.appendChild(document.createTextNode(text.slice(last, i)));
+        var m = document.createElement('mark');
+        m.className = 'pfm';
+        m.textContent = text.slice(i, i + q.length);
+        frag.appendChild(m);
+        hits.push(m);
+        last = i + q.length; at = last;
+      }
+      if (frag) { frag.appendChild(document.createTextNode(text.slice(last))); node.parentNode.replaceChild(frag, node); }
+    });
+  }
+  function show() {
+    var len = hits.length;
+    var c = bar && bar.querySelector('.pfc');
+    if (c) c.textContent = len ? (cur + 1) + ' of ' + len : (bar.querySelector('.pfq').value.trim() ? 'No matches' : '');
+    hits.forEach(function (m, i) { m.classList.toggle('pfcur', i === cur); });
+    if (len && cur >= 0) hits[cur].scrollIntoView({ block: 'center', behavior: 'smooth' });
+  }
+  function run(q) {
+    clearHits();
+    q = (q || '').trim();
+    if (q && scope()) { markAll(scope(), q); cur = hits.length ? 0 : -1; }
+    show();
+  }
+  function step(d) {
+    var q = bar && bar.querySelector('.pfq'), v = q ? q.value.trim() : '';
+    if (v && scope()) {
+      var prev = cur;
+      clearHits(); markAll(scope(), v);
+      if (!hits.length) { show(); return; }
+      cur = prev < 0 ? (d > 0 ? 0 : hits.length - 1) : (((prev + d) % hits.length) + hits.length) % hits.length;
+      show(); return;
+    }
+    if (!hits.length) return;
+    cur = (cur + d + hits.length) % hits.length; show();
+  }
+  function closeBar() { clearHits(); if (bar) bar.remove(); bar = null; }
+  function openBar() {
+    if (bar && bar.isConnected) { bar.querySelector('.pfq').focus(); return; }
+    var sc = scope();
+    if (!sc) return;
+    bar = document.createElement('div');
+    bar.className = 'pfind';
+    bar.setAttribute('role', 'search');
+    bar.innerHTML = '<input type="search" class="pfq" placeholder="Search in this post" aria-label="Search in this post">' +
+      '<span class="pfc" aria-live="polite"></span>' +
+      '<button type="button" class="pfp" aria-label="Previous match">&#8593;</button>' +
+      '<button type="button" class="pfn" aria-label="Next match">&#8595;</button>' +
+      '<button type="button" class="pfx" aria-label="Close search">&#215;</button>';
+    sc.insertBefore(bar, sc.firstChild);
+    var q = bar.querySelector('.pfq');
+    q.addEventListener('input', function () { run(q.value); });
+    q.addEventListener('keydown', function (e) {
+      if (e.key === 'Enter') { e.preventDefault(); step(e.shiftKey ? -1 : 1); }
+      if (e.key === 'Escape') { e.preventDefault(); closeBar(); }
+    });
+    bar.querySelector('.pfp').addEventListener('click', function () { step(-1); });
+    bar.querySelector('.pfn').addEventListener('click', function () { step(1); });
+    bar.querySelector('.pfx').addEventListener('click', closeBar);
+    q.focus();
+  }
+  document.addEventListener('click', function (e) {
+    var a = e.target && e.target.closest && e.target.closest('a[href="#search"]');
+    if (!a || !inPost()) return;
+    e.preventDefault();
+    e.stopImmediatePropagation();
+    openBar();
+  }, true);
+  window.addEventListener('hashchange', function () { bar = null; hits = []; cur = -1; });
+})();
 </script>
 </body>
 </html>
