@@ -421,7 +421,7 @@ body{background:radial-gradient(120% 60% at 50% -10%,#3A2316 0%,var(--night) 60%
 </head>
 <body>
 <div id="app"></div>
-<script>window.RL_CONFIG = { endpoint: "https://script.google.com/macros/s/AKfycbzOgdHHSat3LJS7cM1HfLXtQ0ntjvMwxLLwxjOciRepbtIN66B6BwnYDYcjm4cGR_bB6w/exec" };</script>
+<script>window.RL_CONFIG = { backupEndpoint: "http://127.0.0.1:8787/ask", endpoint: "https://script.google.com/macros/s/AKfycbzOgdHHSat3LJS7cM1HfLXtQ0ntjvMwxLLwxjOciRepbtIN66B6BwnYDYcjm4cGR_bB6w/exec" };</script>
 <script>
 /* Postal Rulings: shared core (data, search, reader, saved). Theme files supply markup. */
 (function (global) {
@@ -2666,6 +2666,26 @@ window.RLDocFix = (function () {
   try { DK.msgs = JSON.parse(localStorage.getItem('rl_daksi_chat_v2') || '[]') || []; } catch (e) {}
   function dkStore() { try { localStorage.setItem('rl_daksi_chat_v2', JSON.stringify(DK.msgs.slice(-30))); } catch (e) {} }
   function ep() { return (window.RL_CONFIG && window.RL_CONFIG.endpoint) || ''; }
+  // Backup for DakSi: when the rulings server (Apps Script, with Gemini) fails or finds nothing,
+  // the DakSi engine on this computer searches the circulars folder. It uses no AI.
+  function withBackup(d, e, q, history) {
+    var bk = (window.RL_CONFIG && window.RL_CONFIG.backupEndpoint) || '';
+    var fallback = function () { return d ? d : Promise.reject(e || new Error('no reply')); };
+    if (d && d.ok && d.covered !== false) return Promise.resolve(d);
+    if (!bk) return Promise.resolve(fallback());
+    var c = window.AbortController ? new AbortController() : null;
+    if (c) setTimeout(function () { c.abort(); }, 25000);
+    return fetch(bk, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, signal: c ? c.signal : undefined,
+        body: JSON.stringify({ action: 'ask', question: q, history: history }) })
+      .then(function (r) { return r.text(); })
+      .then(function (t) { return JSON.parse(t); })
+      .then(function (b) {
+        if (!b || !b.ok || (b.covered === false && d && d.ok)) return fallback();
+        b.backup = true;
+        if (b.covered !== false) b.answer = 'From the DOP-Circulars folder (search, no AI): ' + (b.answer || '');
+        return b;
+      }, function () { return fallback(); });
+  }
   function dkLoadFaq() {
     if (DK.faq !== null || !ep()) return;
     DK.faq = [];
@@ -2751,10 +2771,10 @@ window.RLDocFix = (function () {
       return fetch(ep(), { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, signal: c ? c.signal : undefined, body: JSON.stringify({ action: 'ask', question: q, history: history }) })
         .then(function (r) { return r.text(); }).then(function (t) { return JSON.parse(t); });
     };
-    var p = ep() ? once(50000).catch(function () { return new Promise(function (r) { setTimeout(r, 1200); }).then(function () { return once(45000); }); }) : Promise.reject(new Error('no server'));
+    var p = (ep() ? once(50000).catch(function () { return new Promise(function (r) { setTimeout(r, 1200); }).then(function () { return once(45000); }); }) : Promise.reject(new Error('no server'))).then(function (d) { return withBackup(d, null, q, history); }, function (e) { return withBackup(null, e, q, history); });
     p.then(function (d) {
       if (!d || !d.ok) throw new Error((d && d.error) || 'Could not get an answer.');
-      if (!prior.length && d.covered !== false && !d.busy) fetch(ep(), { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ action: 'faqLog', q: q, ms: Date.now() - t0, cached: !!d.cached }) }).catch(function () {});
+      if (!prior.length && d.covered !== false && !d.busy && !d.backup) fetch(ep(), { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ action: 'faqLog', q: q, ms: Date.now() - t0, cached: !!d.cached }) }).catch(function () {});
       DK.msgs.push({ role: 'bot', q: q, covered: d.covered !== false, answer: d.answer || '', sections: d.sections || [], quotes: d.quotes || [], sources: d.sources || [] });
     }).catch(function (e) {
       var sec = Math.round((Date.now() - t0) / 1000);
