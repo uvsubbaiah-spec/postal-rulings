@@ -1316,8 +1316,8 @@ if (typeof window !== 'undefined') window.RLPdfX = RLPdfX;
     }
     return ch;
   }
-  // On a phone: justified lines open wide gaps between words in a narrow column, so text is set
-  // flush left; deep indents are reduced and empty lines are dropped.
+  // On a phone: justified text is hyphenated (narrow lines otherwise open wide gaps between words),
+  // deep indents are reduced and empty lines are dropped.
   function phone(d) {
     var w = (W.innerWidth || (W.screen && W.screen.width) || 1024);
     if (w >= 640) return false;
@@ -1325,7 +1325,11 @@ if (typeof window !== 'undefined') window.RLPdfX = RLPdfX;
     [].slice.call(d.querySelectorAll('p,div,li,h1,h2,h3,h4,h5,h6,blockquote')).forEach(function (el) {
       if (el.closest('table')) return;
       var st = el.getAttribute('style') || '', o = st;
-      if (!el.getAttribute('data-rl-center') && /text-align\s*:\s*justify/i.test(st)) st = st.replace(/text-align\s*:\s*justify\s*(!\s*important)?/gi, 'text-align:left !important').replace(/text-align-last\s*:[^;]*/gi, 'text-align-last:auto !important');
+      // Justified text stays justified; long words are hyphenated so the narrow lines don't open wide gaps.
+      if (!el.getAttribute('data-rl-center') && /text-align\s*:\s*justify/i.test(st) && !/hyphens/i.test(st)) {
+        st = st.replace(/;?\s*$/, '') + '; hyphens:auto; -webkit-hyphens:auto; overflow-wrap:break-word';
+        if (!el.getAttribute('lang') && !/[\u0900-\u0d7f]/.test(el.textContent || '')) el.setAttribute('lang', 'en');
+      }
       st = st.replace(/(margin-left|padding-left|text-indent)\s*:\s*([\d.]+)(pt|px)/gi, function (all, k, v, u) {
         var px = u.toLowerCase() === 'pt' ? +v * 4 / 3 : +v; return px > 18 ? k + ':' + (k.toLowerCase() === 'text-indent' ? 0 : 16) + 'px !important' : all;
       });
@@ -1441,7 +1445,7 @@ if (typeof window !== 'undefined') window.RLPdfX = RLPdfX;
     });
     return out.join('\n').replace(/\n{3,}/g, '\n\n');
   }
-  // Run last, on the finished post: each reader's own steps may set the text justified again.
+  // Run last, on the finished post, after each reader's own layout steps.
   function mobile(h) {
     if (!h || typeof DOMParser === 'undefined' || (W.innerWidth || 1024) >= 640) return h;
     var d; try { d = new DOMParser().parseFromString('<div id="rl-pm">' + h + '</div>', 'text/html').getElementById('rl-pm'); } catch (e) { return h; }
@@ -3697,7 +3701,7 @@ window.RLDocFix = (function () {
     if (html) return '<div class="docpaper" data-rl-doc="1" style="' + paperStyle() + '">' + sanitize(html) + '</div>';
     return '<div class="docpaper plain" data-rl-doc="1" style="' + paperStyle() + '">' + esc(text) + '</div>';
   }
-  function fixSum(html) { var out = sanitize(html); try { if (window.RLDocFix) out = window.RLDocFix.summary(out); } catch (e) {} return out; }
+  function fixSum(html) { var out = sanitize(html); try { if (window.RLDocFix) out = window.RLDocFix.summary(out); } catch (e) {} try { if (window.RLPageClean && window.RLPageClean.mobile) out = window.RLPageClean.mobile(out); } catch (e) {} return out; }
   function fontBar() {
     return '<div class="fontbar" role="group" aria-label="Text size"><button class="hlink" data-act="font" data-d="-1" aria-label="Smaller text">A−</button>' +
       '<span id="fontPct">' + Math.round(fontScale() * 100) + '%</span><button class="hlink" data-act="font" data-d="1" aria-label="Larger text">A+</button>' +
