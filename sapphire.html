@@ -1605,9 +1605,12 @@ if (typeof window !== 'undefined') window.RLPdfX = RLPdfX;
     subject = subject.replace(/[.;,\s]+$/, '');
     // Operative part: from "NOW, THEREFORE" / "ORDER" / "DIRECTIONS" / "it has been decided" on, if the order has one.
     var from = 0; for (i = 0; i < paras.length; i++) if (OPER.test(paras[i])) { from = i; break; }
+    // The order ends at its signature: an explanatory note, the "By order of" line or the copy list is not the order.
+    var stop = paras.length;
+    for (i = from + 1; i < paras.length; i++) if (/^(explanatory note|statement of objects|by order of|copy (also )?(to|forwarded)|copy by (e-?)?mail to|forwarded to|encl)/i.test(paras[i].replace(/^[\u0900-\u097F\s.,:;\-]+\/\s*/, ''))) { stop = i; break; }
     var cands = [];
     paras.forEach(function (p, pi) {
-      if (p.length < 40) return;
+      if (p.length < 40 || pi >= stop) return;
       sentences(p).forEach(function (s, si) {
         if (s.length < 40 || PRE.test(s) || /^(government of|ministry of|department of|no\.\s|f\.?\s?no|copy to|to\b)/i.test(s)) return;
         var sc = (s.match(KW) || []).length + (AMT.test(s) ? 1.5 : 0) + (pi >= from && from > 0 ? 1.5 : 0) - (INTRO.test(s) ? 3 : 0) - (/^(now,?\s+therefore,?\s+)?in exercise of the powers/i.test(s) && INTRO.test(s) ? 2 : 0);
@@ -1640,7 +1643,7 @@ if (typeof window !== 'undefined') window.RLPdfX = RLPdfX;
         rows.push(cut(pre + (label ? label + ': ' : '') + cells.slice(amtI).filter(Boolean).join('; '), 210));
       });
     });
-    var flat = paras.join(' ');
+    var flat = paras.slice(0, stop).join(' ');
     var eff = /(?:with effect (?:on and )?from|w\.?e\.?f\.?|effective from|come into force (?:on|from)(?: the)?)\s+(?:00\.00 hours on (?:the )?)?((?:\d{1,2}[.\/-]\d{1,2}[.\/-]\d{2,4})|(?:\d{1,2}(?:st|nd|rd|th)?\s+(?:day of\s+)?[A-Z][a-z]+,?\s+\d{4})|(?:[A-Z][a-z]+\s+\d{1,2},?\s+\d{4})|(?:the date of (?:issue|this (?:order|notification|O\.?M\.?))))/i.exec(flat);
     var out = [];
     var first = subject ? end(subject.charAt(0).toUpperCase() + subject.slice(1)) : (oper.length ? end(cut(oper.shift().s)) : '');
