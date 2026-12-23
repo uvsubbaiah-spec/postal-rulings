@@ -1205,6 +1205,21 @@ if (typeof window !== 'undefined') window.RLPdfX = RLPdfX;
   var FOOT = /^(this is a digitally signed (gazette|document|copy)\.?|authenticity (of this (document|gazette) )?(may|can) be verified\b.*|digitally signed by\b.*|signature not verified\b.*|date\s*:\s*\d{4}[.\-\/]\d{2}[.\-\/]\d{2}[\s\d:+.\-]*|page\s*[-–]?\s*\d{1,3}(\s*(of|\/)\s*\d{1,3})?\s*[-–]?|downloaded from\b.*|printed (by|at) the\b.*government press.*)$/i;
   var NUM = /^[\-–(\[]?\s*\d{1,3}\s*[\-–)\]]?$/;
   var WEB = /(https?:\/\/|www\.|\.gov\.in\b|\.nic\.in\b)/i;
+  // The same footers when they sit inside a paragraph (an earlier step joined the page's lines).
+  var INL = [/this is a digitally signed (gazette|document|copy)\.?/gi,
+    /authenticity (of this (document|gazette) )?(may|can) be verified (through|at|on|from)\s*(<a\b[^>]*>[^<]*<\/a>|https?:\/\/[^\s<]+)?/gi,
+    /[Dd]igitally [Ss]igned [Bb]y\s+[A-Z][\w.]*(\s+[A-Z][\w.]*){0,3}/g,
+    /date\s*:\s*\d{4}\.\d{2}\.\d{2}\s+\d{2}:\d{2}(:\d{2})?\s*[+\-]\d{2}:?\d{2}/gi];
+  var SP = '(?:\\s|&nbsp;|<br\\s*\\/?>)*';
+  function inlineClean(s) {
+    var hit = false;
+    INL.forEach(function (re) { s = s.replace(re, function () { hit = true; return '\u0001'; }); });
+    if (!hit) return null;
+    // The page number printed next to the footer goes with it.
+    s = s.replace(new RegExp('\\u0001' + SP + '\\(?\\d{1,3}\\)?(?=\\s|&nbsp;|<|$)', 'g'), '\u0001');
+    s = s.replace(new RegExp('(?:\\s|&nbsp;)*\\u0001(?:' + SP + '\\u0001)*(?:\\s|&nbsp;)*', 'g'), ' ');
+    return s;
+  }
   function key(t) { return String(t || '').toLowerCase().replace(/\d+/g, '#').replace(/[\s\u00a0\u200b]+/g, ' ').trim(); }
   function txt(el) { return String(el.textContent || '').replace(/[\u00a0\u200b]/g, ' ').replace(/\s+/g, ' ').trim(); }
   function topPt(el) {
@@ -1244,6 +1259,12 @@ if (typeof window !== 'undefined') window.RLPdfX = RLPdfX;
     // "(3)" counts only right beside a footer line; a plain "3" within three lines of one.
     var near = function (i, r) { for (var k = Math.max(0, i - r); k <= Math.min(leaves.length - 1, i + r); k++) if (gone[k] && k !== i) return true; return false; };
     nums.forEach(function (n) { var t = txt(leaves[n.i]); if (near(n.i, /[()\[\]]/.test(t) ? 1 : 3)) gone[n.i] = 1; });
+    leaves.forEach(function (el, i) {
+      if (gone[i]) return;
+      var r = inlineClean(el.innerHTML); if (r === null) return;
+      el.innerHTML = r.replace(/^\s+|\s+$/g, ''); changed = true;
+      var t = txt(el); if (!t || NUM.test(t)) gone[i] = 1;
+    });
     var cut = [];
     leaves.forEach(function (el, i) { if (gone[i]) { cut.push(i); el.remove(); changed = true; } });
     var live = leaves.filter(function (el, i) { return !gone[i]; });
@@ -1277,7 +1298,12 @@ if (typeof window !== 'undefined') window.RLPdfX = RLPdfX;
     var gone = lines.map(function (l) { var t = l.trim(); return !!t && t.length <= 200 && (FOOT.test(t) || (cnt[key(t)] >= 3 && WEB.test(t))); });
     var near = function (i) { for (var k = Math.max(0, i - 4); k <= Math.min(lines.length - 1, i + 4); k++) if (gone[k] && k !== i) return true; return false; };
     lines.forEach(function (l, i) { var t = l.trim(); if (!gone[i] && NUM.test(t) && (/[()\[\]]/.test(t) ? (gone[i - 1] || gone[i + 1] || gone[i - 2] || gone[i + 2]) : near(i))) gone[i] = 'n'; });
-    if (!gone.some(Boolean)) return raw;
+    lines.forEach(function (l, i) {
+      if (gone[i]) return;
+      var r = inlineClean(l); if (r === null) return;
+      r = r.replace(/\s{2,}/g, ' ').trim(); lines[i] = r; if (!r || NUM.test(r)) gone[i] = 1;
+    });
+    if (!gone.some(Boolean) && lines.join('\n') === String(raw).replace(/\r/g, '')) return raw;
     var out = [], brk = false;
     lines.forEach(function (l, i) {
       if (gone[i]) { brk = true; return; }
