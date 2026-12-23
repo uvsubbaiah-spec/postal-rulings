@@ -1135,6 +1135,8 @@ var RLPdfX = (function () {
       tabs.forEach(function (t) { html += paragraphs(all.slice(pos, t.from), W) + tableHtml(all, t); pos = t.to + 1; });
       html += paragraphs(all.slice(pos), W);
       var text = all.map(function (l) { return l.segs.map(function (sg) { return sg.t; }).join('\t'); }).join('\n');
+      // Footers ("This is a digitally signed Gazette…"), page numbers and page-break gaps are left out.
+      if (window.RLPageClean) { try { html = window.RLPageClean.html(html); text = window.RLPageClean.text(text); } catch (ePC) {} }
       return { html: html, text: text, pages: pages.length, scannedPages: scanned, tables: tabs.length, images: pages.reduce(function (a, pg) { return a + (pg.images || 0); }, 0), scanned: pages.length > 0 && scanned / pages.length >= 0.5 };
     });
   }
@@ -1149,6 +1151,102 @@ if (typeof window !== 'undefined') window.RLPdfX = RLPdfX;
 
 /* Saved-post layout: the classic app's own reader pipeline, copied unchanged, so posts keep the
    alignment, indents, numbering, tables and fonts the admin saved. */
+// Page furniture out of extracted posts: running footers/headers ("This is a digitally signed Gazette",
+// "Authenticity may be verified through …", "Page 2 of 5"), page numbers, thin rule images, the large
+// gaps left at every page break, and sentences cut in two by a page break are joined again.
+(function (W) {
+  var FOOT = /^(this is a digitally signed (gazette|document|copy)\.?|authenticity (of this (document|gazette) )?(may|can) be verified\b.*|digitally signed by\b.*|signature not verified\b.*|date\s*:\s*\d{4}[.\-\/]\d{2}[.\-\/]\d{2}[\s\d:+.\-]*|page\s*[-–]?\s*\d{1,3}(\s*(of|\/)\s*\d{1,3})?\s*[-–]?|downloaded from\b.*|printed (by|at) the\b.*government press.*)$/i;
+  var NUM = /^[\-–(\[]?\s*\d{1,3}\s*[\-–)\]]?$/;
+  var WEB = /(https?:\/\/|www\.|\.gov\.in\b|\.nic\.in\b)/i;
+  function key(t) { return String(t || '').toLowerCase().replace(/\d+/g, '#').replace(/[\s\u00a0\u200b]+/g, ' ').trim(); }
+  function txt(el) { return String(el.textContent || '').replace(/[\u00a0\u200b]/g, ' ').replace(/\s+/g, ' ').trim(); }
+  function topPt(el) {
+    var st = el.getAttribute('style') || '', m = /margin-top\s*:\s*([\d.]+)(pt|px)/i.exec(st) || /margin\s*:\s*([\d.]+)(pt|px)/i.exec(st);
+    return m ? (m[2] === 'px' ? +m[1] * 0.75 : +m[1]) : 0;
+  }
+  function setTop(el, pt) {
+    var st = el.getAttribute('style') || '';
+    if (/margin-top\s*:/i.test(st)) st = st.replace(/margin-top\s*:\s*[\d.]+(pt|px)/i, 'margin-top:' + pt + 'pt');
+    else st = st.replace(/margin\s*:\s*[\d.]+(pt|px)/i, 'margin:' + pt + 'pt');
+    el.setAttribute('style', st);
+  }
+  function html(h) {
+    if (!h || typeof DOMParser === 'undefined' || !/<\w/.test(h)) return h;
+    var d;
+    try { d = new DOMParser().parseFromString('<div id="rl-pc">' + h + '</div>', 'text/html').getElementById('rl-pc'); } catch (e) { return h; }
+    if (!d) return h;
+    var changed = false;
+    // Thin full-width pictures are ruled lines, not content.
+    [].slice.call(d.querySelectorAll('img')).forEach(function (im) {
+      var w = +im.getAttribute('width') || 0, hh = +im.getAttribute('height') || 0;
+      if (w && hh && w / hh > 14) { var p = im.parentElement; im.remove(); changed = true; if (p && p !== d && !txt(p) && !p.querySelector('img,table')) p.remove(); }
+    });
+    var leaves = [].slice.call(d.querySelectorAll('p,div,h1,h2,h3,h4,h5,h6,li')).filter(function (el) {
+      return !el.closest('table') && !el.querySelector('p,div,h1,h2,h3,h4,h5,h6,li,table');
+    });
+    var cnt = {};
+    leaves.forEach(function (el) { var t = txt(el); if (t && t.length <= 160) { var k = key(t); cnt[k] = (cnt[k] || 0) + 1; } });
+    var gone = [];
+    leaves.forEach(function (el, i) {
+      var t = txt(el); if (!t || t.length > 200) return;
+      if (FOOT.test(t) || (cnt[key(t)] >= 3 && WEB.test(t))) gone[i] = 1;
+    });
+    // A page number sits next to a footer/header line, or the lone numbers run in order (2, 3, 4 …).
+    var nums = [];
+    leaves.forEach(function (el, i) { var t = txt(el); if (!gone[i] && NUM.test(t)) nums.push({ i: i, v: +t.replace(/\D/g, '') }); });
+    // "(3)" counts only right beside a footer line; a plain "3" within three lines of one.
+    var near = function (i, r) { for (var k = Math.max(0, i - r); k <= Math.min(leaves.length - 1, i + r); k++) if (gone[k] && k !== i) return true; return false; };
+    nums.forEach(function (n) { var t = txt(leaves[n.i]); if (near(n.i, /[()\[\]]/.test(t) ? 1 : 3)) gone[n.i] = 1; });
+    var cut = [];
+    leaves.forEach(function (el, i) { if (gone[i]) { cut.push(i); el.remove(); changed = true; } });
+    var live = leaves.filter(function (el, i) { return !gone[i]; });
+    // Where a page break was: empty lines go, a sentence cut in two is joined, and the gap closes.
+    var brk = {}; cut.forEach(function (i) { brk[i] = 1; });
+    var idx = leaves.map(function (el, i) { return i; }).filter(function (i) { return !gone[i]; });
+    for (var k = 0; k < idx.length; k++) {
+      var el = leaves[idx[k]];
+      if (!el.isConnected) continue;
+      var t = txt(el);
+      if (!t && !el.querySelector('img,table,br')) {
+        var pe = k > 0 ? leaves[idx[k - 1]] : null;
+        if ((pe && !txt(pe) && !pe.querySelector('img,table')) || (idx[k] > 0 && brk[idx[k] - 1])) { el.remove(); changed = true; continue; }
+      }
+      if (topPt(el) > 24) { setTop(el, 10); changed = true; }
+      var afterBreak = false; for (var j = idx[k] - 1; j >= 0 && (gone[j] || !leaves[j].isConnected); j--) if (gone[j]) { afterBreak = true; break; }
+      if (afterBreak && k > 0 && el.tagName === 'P') {
+        var prev = null; for (var q = k - 1; q >= 0; q--) { var c = leaves[idx[q]]; if (c.isConnected && txt(c)) { prev = c; break; } }
+        if (prev && prev.tagName === 'P' && /[a-z0-9,;\-]$/i.test(txt(prev)) && !/[.:]$/.test(txt(prev)) && /^[a-z0-9(]/.test(t) && !/^\(?[0-9ivx]+[.)]\s/.test(t)) {
+          prev.innerHTML = prev.innerHTML.replace(/\s+$/, '') + ' ' + el.innerHTML.replace(/^\s+/, '');
+          el.remove(); changed = true;
+        }
+      }
+    }
+    return changed ? d.innerHTML : h;
+  }
+  function text(raw) {
+    if (!raw) return raw;
+    var lines = String(raw).replace(/\r/g, '').split('\n'), cnt = {};
+    lines.forEach(function (l) { var t = l.trim(); if (t && t.length <= 160) { var k = key(t); cnt[k] = (cnt[k] || 0) + 1; } });
+    var gone = lines.map(function (l) { var t = l.trim(); return !!t && t.length <= 200 && (FOOT.test(t) || (cnt[key(t)] >= 3 && WEB.test(t))); });
+    var near = function (i) { for (var k = Math.max(0, i - 4); k <= Math.min(lines.length - 1, i + 4); k++) if (gone[k] && k !== i) return true; return false; };
+    lines.forEach(function (l, i) { var t = l.trim(); if (!gone[i] && NUM.test(t) && (/[()\[\]]/.test(t) ? (gone[i - 1] || gone[i + 1] || gone[i - 2] || gone[i + 2]) : near(i))) gone[i] = 'n'; });
+    if (!gone.some(Boolean)) return raw;
+    var out = [], brk = false;
+    lines.forEach(function (l, i) {
+      if (gone[i]) { brk = true; return; }
+      var t = l.trim();
+      if (brk) {
+        if (!t) return;                              // blank lines left by the page break
+        var p = out.length - 1; while (p >= 0 && !out[p].trim()) p--;
+        if (p >= 0 && /[a-z0-9,;\-]$/i.test(out[p].trim()) && /^[a-z0-9(]/.test(t) && !/^\(?[0-9ivx]+[.)]\s/.test(t)) { out.length = p + 1; out[p] = out[p].replace(/\s+$/, '') + ' ' + t; brk = false; return; }
+        brk = false;
+      }
+      out.push(l);
+    });
+    return out.join('\n').replace(/\n{3,}/g, '\n\n');
+  }
+  W.RLPageClean = { html: html, text: text };
+})(window);
 window.RLDocFix = (function () {
   class DocFix {
 
@@ -2753,6 +2851,8 @@ window.RLDocFix = (function () {
     var all = [], scope = [];
     (docs || []).forEach(function (d) {
       if (!d || !(d.text || d.html)) return;
+      // Footers, page numbers and page-break gaps are not part of the order.
+      if (W.RLPageClean) { try { d = { n: d.n, title: d.title, date: d.date, html: d.html ? W.RLPageClean.html(d.html) : d.html, text: d.text ? W.RLPageClean.text(d.text) : d.text }; } catch (ePC) {} }
       all = all.concat(units(d));
       // Words of the title and the Subject line describe the whole order, not the answer.
       var subj = (String(d.text || '').match(/subject\s*:?([^\n]{0,240})/i) || [])[1] || '';
@@ -3355,12 +3455,14 @@ window.RLDocFix = (function () {
   function paperStyle() { var z = fontScale(); return 'font-size:' + (16 * z).toFixed(1) + 'px;--rl-zoom:' + z; }
   function docPaper(html) {
     var out = sanitize(html);
+    try { if (window.RLPageClean) out = window.RLPageClean.html(out); } catch (e) {}
     try { if (window.RLDocFix) out = window.RLDocFix.doc(out); } catch (e) {}
     return '<div class="docpaper" data-rl-doc="1" style="' + paperStyle() + '">' + out + '</div>';
   }
   // Text-only posts (most scans) are laid out the way the classic reader lays them out: headings, paragraphs, lists and tables.
   function plainPaper(text) {
     var html = '';
+    try { if (window.RLPageClean) text = window.RLPageClean.text(text); } catch (e) {}
     try { if (window.RLDocFix) html = window.RLDocFix.text(text); } catch (e) {}
     if (html) return '<div class="docpaper" data-rl-doc="1" style="' + paperStyle() + '">' + sanitize(html) + '</div>';
     return '<div class="docpaper plain" data-rl-doc="1" style="' + paperStyle() + '">' + esc(text) + '</div>';
