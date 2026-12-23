@@ -1392,7 +1392,49 @@ if (typeof window !== 'undefined') window.RLPdfX = RLPdfX;
     }
     if (fixHeadings(d)) changed = true;
     if (tableCopies(d)) changed = true;
+    if (phone(d)) changed = true;
+    if (trimEnd(d)) changed = true;
     return changed ? d.innerHTML : h;
+  }
+  // Nothing after the last line of the post: trailing line breaks, empty lines and spacers go.
+  function trimEnd(d) {
+    var ch = false, n = d.lastChild;
+    while (n) {
+      var prev = n.previousSibling;
+      var empty = n.nodeType === 3 ? !n.textContent.replace(/[\s\u00a0\u200b]/g, '') :
+        n.nodeType === 1 && (n.tagName === 'BR' || (!txt(n) && !(n.querySelector && n.querySelector('img,table,iframe,video,svg')) && !/^(IMG|TABLE|IFRAME|VIDEO|SVG|HR)$/.test(n.tagName)));
+      if (n.nodeType === 8) empty = true;
+      if (!empty) {
+        // the last block may itself end in <br>s or empty children
+        if (n.nodeType === 1 && /^(P|DIV|SECTION|ARTICLE)$/.test(n.tagName) && n.lastChild && n.querySelector('p,div,br')) { if (trimEnd(n)) ch = true; }
+        if (n.nodeType === 1 && /^(P|DIV)$/.test(n.tagName) && !n.querySelector('table,img')) {
+          var st = n.getAttribute('style') || '';
+          if (/margin-bottom\s*:\s*(\d{2,}|[3-9])/.test(st)) { n.setAttribute('style', st.replace(/margin-bottom\s*:[^;]*/i, 'margin-bottom:0')); ch = true; }
+        }
+        break;
+      }
+      n.parentNode.removeChild(n); ch = true; n = prev;
+    }
+    return ch;
+  }
+  // On a phone: justified lines open wide gaps between words in a narrow column, so text is set
+  // flush left; deep indents are reduced and empty lines are dropped.
+  function phone(d) {
+    var w = (W.innerWidth || (W.screen && W.screen.width) || 1024);
+    if (w >= 640) return false;
+    var ch = false;
+    [].slice.call(d.querySelectorAll('p,div,li,h1,h2,h3,h4,h5,h6,blockquote')).forEach(function (el) {
+      if (el.closest('table')) return;
+      var st = el.getAttribute('style') || '', o = st;
+      if (!el.getAttribute('data-rl-center') && /text-align\s*:\s*justify/i.test(st)) st = st.replace(/text-align\s*:\s*justify\s*(!\s*important)?/gi, 'text-align:left !important').replace(/text-align-last\s*:[^;]*/gi, 'text-align-last:auto !important');
+      st = st.replace(/(margin-left|padding-left|text-indent)\s*:\s*([\d.]+)(pt|px)/gi, function (all, k, v, u) {
+        var px = u.toLowerCase() === 'pt' ? +v * 4 / 3 : +v; return px > 18 ? k + ':' + (k.toLowerCase() === 'text-indent' ? 0 : 16) + 'px !important' : all;
+      });
+      st = st.replace(/!important\s*!important/gi, '!important');
+      if (st !== o) { el.setAttribute('style', st); ch = true; }
+      if (!el.querySelector('p,div,li,table,img,br,iframe') && !txt(el) && !/^(TD|TH)$/.test(el.tagName)) { el.remove(); ch = true; }
+    });
+    return ch;
   }
   // Headings set on a line of their own (SCHEDULE, DIRECTIONS, NOTIFICATION, Explanatory Note …) are
   // centred in the order; extraction often saves them justified or left.
@@ -1500,7 +1542,15 @@ if (typeof window !== 'undefined') window.RLPdfX = RLPdfX;
     });
     return out.join('\n').replace(/\n{3,}/g, '\n\n');
   }
-  W.RLPageClean = { html: html, text: text };
+  // Run last, on the finished post: each reader's own steps may set the text justified again.
+  function mobile(h) {
+    if (!h || typeof DOMParser === 'undefined' || (W.innerWidth || 1024) >= 640) return h;
+    var d; try { d = new DOMParser().parseFromString('<div id="rl-pm">' + h + '</div>', 'text/html').getElementById('rl-pm'); } catch (e) { return h; }
+    if (!d) return h;
+    var a = phone(d), b = trimEnd(d);
+    return a || b ? d.innerHTML : h;
+  }
+  W.RLPageClean = { html: html, text: text, mobile: mobile };
 })(window);
 window.RLDocFix = (function () {
   class DocFix {
@@ -3736,6 +3786,7 @@ window.RLDocFix = (function () {
     var out = sanitize(html);
     try { if (window.RLPageClean) out = window.RLPageClean.html(out); } catch (e) {}
     try { if (window.RLDocFix) out = window.RLDocFix.doc(out); } catch (e) {}
+    try { if (window.RLPageClean && window.RLPageClean.mobile) out = window.RLPageClean.mobile(out); } catch (e) {}
     return '<div class="docpaper" data-rl-doc="1" style="' + paperStyle() + '">' + out + '</div>';
   }
   // Text-only posts (most scans) are laid out the way the classic reader lays them out: headings, paragraphs, lists and tables.
@@ -3743,6 +3794,7 @@ window.RLDocFix = (function () {
     var html = '';
     try { if (window.RLPageClean) text = window.RLPageClean.text(text); } catch (e) {}
     try { if (window.RLDocFix) html = window.RLDocFix.text(text); } catch (e) {}
+    try { if (html && window.RLPageClean && window.RLPageClean.mobile) html = window.RLPageClean.mobile(html); } catch (e) {}
     if (html) return '<div class="docpaper" data-rl-doc="1" style="' + paperStyle() + '">' + sanitize(html) + '</div>';
     return '<div class="docpaper plain" data-rl-doc="1" style="' + paperStyle() + '">' + esc(text) + '</div>';
   }
