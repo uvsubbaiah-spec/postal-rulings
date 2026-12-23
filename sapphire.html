@@ -2815,6 +2815,170 @@ window.RLDocFix = (function () {
   });
 
 
+// DakSi reader (no AI): finds the sentences and table rows of a ruling that answer a question.
+// RLDkx.answer(question, [{ n, title, text, html }]) -> { answer, sections, quotes, score } or null.
+  (function (W) {
+  var STOP = ' a an the of to for in on at by is are was be been as or and with from what which who whom when where why how can may shall will would does do did any all this that these those there under about my me i we our it its into rule rules ruling rulings order orders om office memorandum please tell give explain regarding whether should employee employees government central per cent ';
+  var SYN = { auto: ['autorickshaw'], rickshaw: ['autorickshaw'], mileage: ['mileage', 'km'], ta: ['travelling'], da: ['dearness'], hra: ['house', 'rent'],
+    ccl: ['child', 'care', 'leave'], ltc: ['leave', 'travel', 'concession'], gds: ['gramin', 'dak', 'sevak'], cea: ['children', 'education'],
+    macp: ['macp'], dni: ['increment'], npa: ['non', 'practising'], cghs: ['cghs'], gpf: ['provident'], nps: ['pension'], km: ['km'],
+    kilometre: ['km'], kilometer: ['km'], salary: ['pay'], amount: [], rate: [], much: [] };
+  var RATEQ = /\b(rate|rates|amount|how much|mileage|allowance|limit|ceiling|entitle|entitlement|percent|%|per (km|day|month|annum)|fee|charges?|pay|salary|reimburse|ceiling|quantum|maximum|minimum)\b/i;
+  var HASNUM = /(rs\.?\s*\d|₹\s*\d|\d+\s*%|\d+\s*percent|per\s+(km|kilo|day|month|annum|hour)|\d[\d,]*\s*\/-)/i;
+  var BOILER = /undersigned is directed|sanction of the president|is hereby conveyed|copy (forwarded )?to|hindi version|yours faithfully|(deputy|under|joint) secretary|this issues with the (approval|concurrence)|ministry of|government of india|new delhi|office memorandum|^subject\s*:|^no\.\s*\d|guard file|nic\b|website/i;
+  function norm(s) {
+    return String(s || '').replace(/₹/g, ' rs ').replace(/auto[\s\-]*rick?shaws?/gi, 'autorickshaw').replace(/kilomet(re|er)s?/gi, 'km')
+      .toLowerCase();
+  }
+  function stem(w) {
+    if (w.length > 4 && /ies$/.test(w)) return w.slice(0, -3) + 'y';
+    if (w.length > 4 && /(ss)$/.test(w)) return w;
+    if (w.length > 3 && /s$/.test(w) && !/us$/.test(w)) w = w.slice(0, -1);
+    if (w.length > 6 && /ing$/.test(w)) return w.slice(0, -3);
+    if (w.length > 5 && /ed$/.test(w)) return w.slice(0, -2);
+    return w;
+  }
+  function toks(s) { return (norm(s).match(/[a-z0-9]+/g) || []).map(stem); }
+  // Each question word is one concept; its synonyms are alternatives (any one counts once).
+  function qTokens(q) {
+    var out = [], seen = {};
+    (norm(q).match(/[a-z0-9]+/g) || []).forEach(function (w) {
+      if (STOP.indexOf(' ' + w + ' ') >= 0) return;
+      var alts = (Object.prototype.hasOwnProperty.call(SYN, w) ? SYN[w] : (w.length > 1 ? [w] : [])).map(stem);
+      if (!alts.length) return;
+      var key = alts.join('|'); if (seen[key]) return; seen[key] = 1;
+      out.push(alts);
+    });
+    return out;
+  }
+  function has(tk, alts) { for (var i = 0; i < alts.length; i++) if (tk.indexOf(alts[i]) >= 0) return true; return false; }
+  function clean(s) { return String(s || '').replace(/\r/g, ' ').replace(/\u00a0/g, ' ').replace(/[ \t]+/g, ' ').replace(/\s*\n\s*/g, ' ').trim(); }
+  // Units: paragraphs (split into sentences when long) and table rows, each with its lead-in line.
+  function units(doc) {
+    var out = [], lastP = '';
+    function addPara(t) {
+      t = clean(t); if (t.length < 3) return;
+      var parts = t.length > 420 ? t.split(/(?<=[a-z0-9\)]\.)\s+(?=[A-Z\(])/) : [t];
+      var acc = '';
+      parts.forEach(function (p) { acc = acc ? acc + ' ' + p : p; if (acc.length > 60) { out.push({ t: acc, kind: 'p', ctx: '' }); acc = ''; } });
+      if (acc) out.push({ t: acc, kind: 'p', ctx: '' });
+      lastP = t;
+    }
+    if (doc.html && W.DOMParser) {
+      var dd = new DOMParser().parseFromString('<div>' + doc.html + '</div>', 'text/html');
+      var walk = function (el) {
+        for (var c = el.firstElementChild; c; c = c.nextElementSibling) {
+          var tag = c.tagName;
+          if (tag === 'TABLE') {
+            var rows = [].slice.call(c.querySelectorAll('tr')), head = null, lead = lastP.length < 300 ? lastP : lastP.slice(0, 300);
+            rows.forEach(function (tr, ri) {
+              var cells = [].slice.call(tr.children).map(function (td) { return clean(td.textContent); });
+              if (!cells.join('').trim()) return;
+              var allTh = [].every.call(tr.children, function (td) { return td.tagName === 'TH'; });
+              var numeric = cells.some(function (x) { return /\d/.test(x); });
+              if (ri === 0 && allTh && !numeric) { head = cells; return; }
+              var txt = cells.map(function (x, k) { return head && head[k] && head[k] !== x ? head[k] + ': ' + x : x; }).filter(Boolean).join(' — ');
+              out.push({ t: txt, kind: 'row', ctx: lead });
+            });
+          } else if (/^(P|H[1-6]|LI|BLOCKQUOTE)$/.test(tag) || (tag === 'DIV' && !c.querySelector('p,div,table,li'))) {
+            addPara(c.textContent);
+          } else walk(c);
+        }
+      };
+      walk(dd.body.firstElementChild);
+    }
+    if (!out.length) String(doc.text || '').split(/\n\s*\n|\n(?=\s*(?:\(?[ivx]+\)|\(?\d+\)|\(?[a-z]\)|\d+\.)\s)/).forEach(function (b) {
+      var lines = b.split('\n').map(clean).filter(Boolean);
+      if (lines.length > 1 && lines.every(function (l) { return l.length < 140; })) {
+        for (var i = 0; i < lines.length; i += 2) out.push({ t: lines[i] + (lines[i + 1] ? ' — ' + lines[i + 1] : ''), kind: 'row', ctx: lastP.slice(0, 300) });
+      } else addPara(lines.join(' '));
+    });
+    out.forEach(function (u, i) { u.i = i; u.of = out.length; u.n = doc.n; u.tk = toks(u.t); u.ctk = toks(u.ctx); });
+    return out;
+  }
+  function answer(q, docs) {
+    var qc = qTokens(q); if (!qc.length) return null;
+    var all = [], scope = [];
+    (docs || []).forEach(function (d) {
+      if (!d || !(d.text || d.html)) return;
+      all = all.concat(units(d));
+      // Words of the title and the Subject line describe the whole order, not the answer.
+      var subj = (String(d.text || '').match(/subject\s*:?([^\n]{0,240})/i) || [])[1] || '';
+      scope = scope.concat(toks(String(d.title || '').replace(/\bta\b/gi, 'travelling allowance') + ' ' + subj));
+    });
+    if (!all.length) return null;
+    var N = all.length, rateQ = RATEQ.test(q), qn = norm(q);
+    var qNums = (qn.replace(/\b(19|20)\d\d\b/g, ' ').match(/\b\d{1,3}\b/g) || []).map(Number);
+    var howMany = /how (many|long)|after how|within how|period of|years? of service/i.test(q);
+    function numHit(t, x) {
+      var m, re = /(\d{1,3})\s*(?:to|-|–)\s*(\d{1,3})|(\d{1,3})\s*(?:and|&|or)\s*(above|below|more|less|higher|lower)|\b(\d{1,3})\b/gi;
+      while ((m = re.exec(t))) {
+        if (m[1] && +m[1] <= x && x <= +m[2]) return true;
+        if (m[3] && (/above|more|higher/i.test(m[4]) ? x >= +m[3] : x <= +m[3])) return true;
+        if (m[5] && +m[5] === x) return true;
+      }
+      return false;
+    }
+    var C = qc.map(function (alts) {
+      var df = 0; all.forEach(function (u) { if (has(u.tk, alts)) df++; });
+      var sc = has(scope, alts);
+      return { alts: alts, df: df, idf: df ? Math.pow(Math.log(1 + N / df), 2) * (sc ? 0.25 : 1) : 0, scope: sc };
+    }).filter(function (c) { return c.df; });
+    if (!C.length) return null;
+    var core = C.filter(function (c) { return !c.scope; }); if (!core.length) core = C;
+    var coreW = core.reduce(function (a, c) { return a + c.idf; }, 0) || 1;
+    all.forEach(function (u) {
+      var s = 0, cw = 0;
+      C.forEach(function (c) {
+        var inT = has(u.tk, c.alts), inC = !inT && has(u.ctk, c.alts);
+        if (inT) s += c.idf; else if (inC) s += c.idf * 0.5;
+        if (core.indexOf(c) >= 0) cw += inT ? c.idf : inC ? c.idf * 0.5 : 0;
+      });
+      u.cov = cw / coreW; u.s = s * (0.3 + u.cov);
+      if (qNums.length) { var nh = qNums.filter(function (x) { return numHit(u.t, x); }).length; u.s *= nh ? 1 + 0.9 * nh / qNums.length : 0.6; }
+      if (howMany) { var yrs = (u.t.match(/\d+\s*(?:,|and|&)?\s*(?=[\d\s,and&]*\s(?:years?|months?|days?)\b)/gi) || []).length; if (yrs) u.s *= 1 + Math.min(yrs, 3) * 0.35; }
+      // Main provisions come before illustrations, FAQs and annexures.
+      u.s *= 1.15 - 0.3 * (u.i / Math.max(1, u.of));
+      if (rateQ && HASNUM.test(u.t)) u.s *= 1.6;
+      if (BOILER.test(u.t)) u.s *= 0.25;
+      if (u.t.length < 18) u.s *= 0.4;
+      if (u.t.length > 700) u.s *= 0.8;
+      var w = (qn.match(/[a-z0-9]+/g) || []);
+      for (var k = 0; k + 1 < w.length; k++) if (STOP.indexOf(' ' + w[k] + ' ') < 0 && norm(u.t).indexOf(w[k] + ' ' + w[k + 1]) >= 0) { u.s *= 1.15; break; }
+    });
+    var ranked = all.filter(function (u) { return u.s > 0; }).sort(function (a, b) { return b.s - a.s; });
+    if (!ranked.length) return null;
+    var best = ranked[0];
+    if (best.cov < 0.3) return null;
+    var cut = best.s * 0.45, picked = [best];
+    ranked.slice(1).forEach(function (u) {
+      if (picked.length >= 5 || u.s < cut) return;
+      if (picked.some(function (p) { return p.t === u.t || (p.t.length > 40 && (p.t.indexOf(u.t) >= 0 || u.t.indexOf(p.t) >= 0)); })) return;
+      picked.push(u);
+    });
+    // The line right after the best one often carries its condition ("…will further rise by 25 percent…").
+    var nxt = all.filter(function (u) { return u.n === best.n && u.i === best.i + 1; })[0];
+    if (nxt && picked.indexOf(nxt) < 0 && !BOILER.test(nxt.t) && /\b(provided|subject to|further|however|but|except|in addition|whenever|only)\b/i.test(nxt.t)) picked.push(nxt);
+    function say(u) { var t = u.t.length > 600 ? u.t.slice(0, 597) + '…' : u.t; return u.kind === 'row' && u.ctx ? t + ' (' + u.ctx.replace(/[:\s]+$/, '') + ')' : t; }
+    var rest = picked.slice(1).sort(function (a, b) { return a.n - b.n || a.i - b.i; });
+    return {
+      score: best.s, cov: best.cov,
+      answer: say(best) + ' [' + best.n + ']',
+      sections: rest.length ? [{ heading: 'Also in the order', items: rest.map(function (u) { return say(u) + ' [' + u.n + ']'; }) }] : [],
+      quotes: []
+    };
+  }
+  // Editable text for the "Correct answer" box when teaching: lead, "## heading", "- bullets", "> quote".
+  function draftText(r, title) {
+    if (!r) return '';
+    var out = [r.answer.replace(/\s*\[\d+\]$/, '')];
+    (r.sections || []).forEach(function (s) { out.push('## ' + s.heading + '\n' + s.items.map(function (x) { return '- ' + x.replace(/\s*\[\d+\]$/, ''); }).join('\n')); });
+    if (title) out.push('## Reference\n- ' + title);
+    return out.join('\n\n');
+  }
+  W.RLDkx = { answer: answer, draftText: draftText, _units: units, _q: qTokens };
+})(window);
+
   // ---- DakSi: the same assistant and FAQ as the classic app, on the same backend ----
   var DK = { msgs: [], busy: false, faq: null, faqOpen: '' };
   try { DK.msgs = JSON.parse(localStorage.getItem('rl_daksi_chat_v2') || '[]') || []; } catch (e) {}
@@ -2889,6 +3053,22 @@ window.RLDocFix = (function () {
       return '<button class="dk-src" data-act="dk-src" data-key="p" data-n="' + esc(x.n) + '"><b>' + esc(x.n) + '. ' + esc(x.title || 'Ruling') + '</b><small>' + esc([x.date, x.orderNo, x.category].filter(Boolean).join(' · ')) + '</small>' + (x.summary ? '<small class="dk-sum">' + esc(x.summary) + (x.summary.length >= 220 ? '…' : '') + '</small>' : '') + '</button>';
     }).join('') + '</div>';
     return h + '</div>';
+  }
+  // When the server answers without AI (it pastes the first lines that share a word with the
+  // question), DakSi reads the matching orders on the device and answers from the lines that fit.
+  function dkImprove(q, d) {
+    if (!d || !d.ok || d.covered === false || !window.RLDkx || !C.loadText) return d;
+    if (!(d.busy || (d.ms && /no ai/i.test(String(d.ms.gem || ''))))) return d;
+    var srcs = (d.sources || []).filter(function (s) { return s && s.id && !s.web && !s.note && !s.cghs; }).slice(0, 3);
+    if (!srcs.length) return d;
+    var late = new Promise(function (r) { setTimeout(function () { r(null); }, 20000); });
+    return Promise.race([Promise.all(srcs.map(function (s) {
+      return C.loadText(s.id).then(function (t) { return { n: s.n, title: s.title, text: (t && t.text) || '', html: (t && t.html) || '' }; }, function () { return null; });
+    })), late]).then(function (docs) {
+      var r = docs && RLDkx.answer(q, docs.filter(Boolean));
+      if (r) { d.answer = r.answer; d.sections = r.sections; d.quotes = r.quotes; d.busy = false; d.local = true; }
+      return d;
+    }, function () { return d; });
   }
   function dkLoadFaq() {
     if (!DK.warm && ep()) { DK.warm = 1; try { fetch(ep(), { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ action: 'ask', question: '', history: [] }) }).catch(function () {}); } catch (eW) {} }
@@ -2981,7 +3161,8 @@ window.RLDocFix = (function () {
       return fetch(ep(), { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, signal: c ? c.signal : undefined, body: JSON.stringify({ action: 'ask', question: q, history: history }) })
         .then(function (r) { return r.text(); }).then(function (t) { return JSON.parse(t); });
     };
-    var p = (ep() ? once(40000).catch(function () { return new Promise(function (r) { setTimeout(r, 800); }).then(function () { return once(30000); }); }) : Promise.reject(new Error('no server'))).then(function (d) { return withBackup(d, null, q, history); }, function (e) { return withBackup(null, e, q, history); });
+    var p = (ep() ? once(40000).catch(function () { return new Promise(function (r) { setTimeout(r, 800); }).then(function () { return once(30000); }); }) : Promise.reject(new Error('no server'))).then(function (d) { return withBackup(d, null, q, history); }, function (e) { return withBackup(null, e, q, history); })
+      .then(function (d) { return dkImprove(q, d); });
     p.then(function (d) {
       if (!d || !d.ok) throw new Error((d && d.error) || 'Could not get an answer.');
       if (!prior.length && d.covered !== false && !d.busy && !d.backup) fetch(ep(), { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ action: 'faqLog', q: q, ms: Date.now() - t0, cached: !!d.cached }) }).catch(function () {});
