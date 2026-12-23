@@ -1663,6 +1663,723 @@ if (typeof window !== 'undefined') window.RLPdfX = RLPdfX;
   }
   W.RLCrux = { summary: summary, notSummary: notSummary };
 })(window);
+// Scanned posts (pictures of pages): read with Tesseract word positions and laid out like the source —
+// tables from the ruling lines, centred / right / two-sided lines, paragraphs, bold, underline, sizes.
+// Blue / violet ink (signatures, stamps, handwritten numbers) is left out.
+(function (W) {
+  if (W.RLScanX) return;
+  var FONT = "Calibri, Carlito, 'Segoe UI', Arial, sans-serif";
+  function med(a) { if (!a.length) return 0; var b = a.slice().sort(function (x, y) { return x - y; }); return b[b.length >> 1]; }
+  function pct(a, p) { if (!a.length) return 0; var b = a.slice().sort(function (x, y) { return x - y; }); return b[Math.min(b.length - 1, Math.max(0, Math.round((b.length - 1) * p)))]; }
+  function esc(s) { return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); }
+  function r2(x) { return Math.round(x * 100) / 100; }
+  var DEV = /[\u0900-\u097F]/, LAT = /[A-Za-z]/;
+
+  // ── Pixels: 1 = black ink, 2 = coloured picture ink, 3 = blue / violet pen or stamp ink.
+  function inkMap(pg) {
+    var w = pg.w, h = pg.h, d = pg.rgba, n = w * h, gray = new Uint8Array(n), hist = new Array(256).fill(0), i, k;
+    for (i = 0, k = 0; i < n; i++, k += 4) { var y = (d[k] * 299 + d[k + 1] * 587 + d[k + 2] * 114) / 1000 | 0; gray[i] = y; hist[y]++; }
+    // Otsu
+    var sum = 0, sumB = 0, wB = 0, best = 0, t = 128; for (i = 0; i < 256; i++) sum += i * hist[i];
+    for (i = 0; i < 256; i++) { wB += hist[i]; if (!wB) continue; var wF = n - wB; if (!wF) break; sumB += i * hist[i];
+      var mB = sumB / wB, mF = (sum - sumB) / wF, v = wB * wF * (mB - mF) * (mB - mF); if (v > best) { best = v; t = i; } }
+    t = Math.min(t, 175);
+    var ink = new Uint8Array(n), lite = new Uint8Array(n);
+    // colour cast of the scan (a bluish photocopy): measured on dark pixels and taken off
+    var br = [], bgv = []; for (i = 0, k = 0; i < n; i += 7, k += 28) if (gray[i] < t) { br.push(d[k + 2] - d[k]); bgv.push(d[k + 2] - d[k + 1]); }
+    var cBR = Math.max(-10, Math.min(10, med(br))), cBG = Math.max(-10, Math.min(10, med(bgv)));
+    for (i = 0, k = 0; i < n; i++, k += 4) {
+      var r = d[k], g = d[k + 1], b = d[k + 2], mx = Math.max(r, g, b), mn = Math.min(r, g, b), c = mx - mn;
+      // pen and stamp ink: blue or violet, even when greyish (85,99,134) or faint (105,100,130)
+      var pen = gray[i] < 228 && ((b - r - cBR >= 11 && b - g - cBG >= 7) || (r - g >= 25 && b - g >= 25));
+      if (pen) { ink[i] = 3; continue; }
+      if (c <= 55 && gray[i] < 224) lite[i] = 1;          // thin grey ruling lines are lighter than text
+      if (gray[i] >= t && !(c > 70 && gray[i] < 215)) continue;
+      if (c > 55) ink[i] = 2; else if (gray[i] < t) ink[i] = 1;
+    }
+    return { w: w, h: h, ink: ink, lite: lite, t: t };
+  }
+
+  // ── Ruling lines: long thin runs of black ink, with white on both sides (text rows are not).
+  function rules(m, horiz, minLen, maxThick) {
+    var w = m.w, h = m.h, ink = m.lite, A = horiz ? h : w, B = horiz ? w : h, runs = [];
+    function at(a, b) { return horiz ? ink[a * w + b] === 1 : ink[b * w + a] === 1; }
+    for (var a = 0; a < A; a++) {
+      var s = -1, last = -1;
+      for (var b = 0; b <= B; b++) {
+        var on = b < B && at(a, b);
+        if (on) { if (s < 0) s = b; last = b; }
+        else if (s >= 0 && b - last > 3) { if (last - s + 1 >= minLen) runs.push({ a: a, s: s, e: last }); s = -1; }
+      }
+    }
+    // join runs on neighbouring rows (columns) that overlap: one line, even when the scan is skewed
+    var par = runs.map(function (_, i) { return i; });
+    function f(i) { while (par[i] !== i) { par[i] = par[par[i]]; i = par[i]; } return i; }
+    var byA = {}; runs.forEach(function (r, i) { (byA[r.a] = byA[r.a] || []).push(i); });
+    runs.forEach(function (r, i) { for (var da = 1; da <= 2; da++) (byA[r.a + da] || []).forEach(function (j) { var q = runs[j]; if (q.s <= r.e + 4 && q.e >= r.s - 4) par[f(i)] = f(j); }); });
+    var comp = {};
+    runs.forEach(function (r, i) { var c = f(i), o = comp[c]; if (!o) comp[c] = o = { a0: r.a, a1: r.a, s: r.s, e: r.e, n: 0 }; o.a0 = Math.min(o.a0, r.a); o.a1 = Math.max(o.a1, r.a); o.s = Math.min(o.s, r.s); o.e = Math.max(o.e, r.e); o.n += r.e - r.s + 1; });
+    var out = [];
+    Object.keys(comp).forEach(function (k) {
+      var o = comp[k], len = o.e - o.s + 1, th = o.a1 - o.a0 + 1;
+      if (len < minLen || th > Math.max(maxThick, len * 0.035)) return;
+      if (o.n / len > maxThick * 1.6) return;               // a filled bar, not a line
+      // white beside the line for most of its length (a row through text is not)
+      var clear = 0, cA = 0, cB = 0, tot = 0, off = Math.max(3, Math.round(maxThick * 0.5));
+      for (var b = o.s; b <= o.e; b += 3) {
+        tot++;
+        var p1 = o.a0 - off, p2 = o.a1 + off, ok1 = p1 < 0 || !(horiz ? ink[p1 * w + b] : ink[b * w + p1]), ok2 = p2 >= A || !(horiz ? ink[p2 * w + b] : ink[b * w + p2]);
+        if (ok1 || ok2) clear++; if (ok1) cA++; if (ok2) cB++;
+      }
+      if (clear / tot < 0.75) return;
+      // solo: white on both sides — an underline or a rule, never the headline bar of Hindi words or a row of letter feet
+      var solo = cA / tot >= 0.6 && cB / tot >= 0.7;
+      out.push(horiz ? { x0: o.s, x1: o.e, y0: o.a0, y1: o.a1, y: (o.a0 + o.a1) / 2, solo: solo } : { y0: o.s, y1: o.e, x0: o.a0, x1: o.a1, x: (o.a0 + o.a1) / 2, solo: solo });
+    });
+    if (horiz) {
+      out.sort(function (a, b) { return a.y - b.y || a.x0 - b.x0; });
+      for (var i2 = 0; i2 < out.length; i2++) for (var j2 = i2 + 1; j2 < out.length; j2++) {
+        var p = out[i2], q = out[j2]; if (!p || !q) continue;
+        if (Math.abs(p.y - q.y) <= 4 && q.x0 - p.x1 <= 40 && q.x0 >= p.x0) { p.x1 = Math.max(p.x1, q.x1); p.y0 = Math.min(p.y0, q.y0); p.y1 = Math.max(p.y1, q.y1); p.solo = p.solo && q.solo; out[j2] = null; }
+      }
+      out = out.filter(Boolean);
+    }
+    return out;
+  }
+
+  function clusterVals(vals, tol) {
+    vals = vals.slice().sort(function (a, b) { return a - b; }); var out = [];
+    vals.forEach(function (v) { var l = out[out.length - 1]; if (l && v - l.v1 <= tol) { l.v1 = v; l.s += v; l.n++; } else out.push({ v0: v, v1: v, s: v, n: 1 }); });
+    return out.map(function (c) { return c.s / c.n; });
+  }
+
+  // ── Tables: horizontal and vertical rules that meet.
+  function tables(H, V, tol) {
+    var n = H.length + V.length, par = []; for (var i = 0; i < n; i++) par[i] = i;
+    function f(i) { while (par[i] !== i) { par[i] = par[par[i]]; i = par[i]; } return i; }
+    H.forEach(function (hh, i) { V.forEach(function (vv, j) {
+      if (hh.y >= vv.y0 - tol && hh.y <= vv.y1 + tol && vv.x >= hh.x0 - tol && vv.x <= hh.x1 + tol) par[f(i)] = f(H.length + j);
+    }); });
+    var g = {};
+    for (i = 0; i < n; i++) { var r = f(i); (g[r] = g[r] || { H: [], V: [] }); if (i < H.length) g[r].H.push(H[i]); else g[r].V.push(V[i - H.length]); }
+    var out = [];
+    Object.keys(g).forEach(function (k) {
+      var G = g[k]; if (G.H.length < 2 || G.V.length < 2) return;
+      var x0 = Math.min.apply(null, G.H.map(function (h) { return h.x0; }).concat(G.V.map(function (v) { return v.x; })));
+      var x1 = Math.max.apply(null, G.H.map(function (h) { return h.x1; }).concat(G.V.map(function (v) { return v.x; })));
+      var y0 = Math.min.apply(null, G.V.map(function (v) { return v.y0; }).concat(G.H.map(function (h) { return h.y; })));
+      var y1 = Math.max.apply(null, G.V.map(function (v) { return v.y1; }).concat(G.H.map(function (h) { return h.y; })));
+      var xs = clusterVals(G.V.map(function (v) { return v.x; }).concat([x0, x1]), tol * 1.5);
+      var ys = clusterVals(G.H.map(function (h) { return h.y; }).concat([y0, y1]), tol * 1.5);
+      if (xs.length < 2 || ys.length < 2) return;
+      out.push({ x0: x0, x1: x1, y0: y0, y1: y1, xs: xs, ys: ys, H: G.H, V: G.V });
+    });
+    return out;
+  }
+  // Merged cells: a boundary with no rule drawn along it joins the cells on both sides.
+  function cells(tb, tol) {
+    var R = tb.ys.length - 1, C = tb.xs.length - 1, id = [], r, c;
+    function vHas(x, ya, yb) { var need = (yb - ya) * 0.55, got = 0; tb.V.forEach(function (v) { if (Math.abs(v.x - x) <= tol) got += Math.max(0, Math.min(v.y1, yb) - Math.max(v.y0, ya)); }); return got >= need; }
+    function hHas(y, xa, xb) { var need = (xb - xa) * 0.55, got = 0; tb.H.forEach(function (h) { if (Math.abs(h.y - y) <= tol) got += Math.max(0, Math.min(h.x1, xb) - Math.max(h.x0, xa)); }); return got >= need; }
+    var par = []; for (var i = 0; i < R * C; i++) par[i] = i;
+    function f(i) { while (par[i] !== i) { par[i] = par[par[i]]; i = par[i]; } return i; }
+    for (r = 0; r < R; r++) for (c = 0; c < C; c++) {
+      if (c < C - 1 && !vHas(tb.xs[c + 1], tb.ys[r], tb.ys[r + 1])) par[f(r * C + c)] = f(r * C + c + 1);
+      if (r < R - 1 && !hHas(tb.ys[r + 1], tb.xs[c], tb.xs[c + 1])) par[f(r * C + c)] = f((r + 1) * C + c);
+    }
+    var box = {};
+    for (r = 0; r < R; r++) for (c = 0; c < C; c++) { var k = f(r * C + c), b = box[k]; if (!b) box[k] = b = { r0: r, r1: r, c0: c, c1: c, words: [] }; b.r0 = Math.min(b.r0, r); b.r1 = Math.max(b.r1, r); b.c0 = Math.min(b.c0, c); b.c1 = Math.max(b.c1, c); }
+    var list = Object.keys(box).map(function (k) { var b = box[k]; b.x0 = tb.xs[b.c0]; b.x1 = tb.xs[b.c1 + 1]; b.y0 = tb.ys[b.r0]; b.y1 = tb.ys[b.r1 + 1]; return b; });
+    tb.R = R; tb.C = C; tb.cells = list; return list;
+  }
+
+  // ── Pictures (emblem, logo, photo): inked shapes taller than any letter, with the small parts around them.
+  function pictures(m, words, textH, tbls, ruleMask) {
+    var w = m.w, h = m.h, ink = m.ink, lab = new Int32Array(w * h), comps = [], st = [], x, y;
+    for (y = 0; y < h; y++) for (x = 0; x < w; x++) {
+      var i0 = y * w + x, v0 = ink[i0]; if (!(v0 === 1 || v0 === 2) || ruleMask[i0] || lab[i0]) continue;
+      var id = comps.length + 1, o = { x0: x, y0: y, x1: x, y1: y, n: 0, col: 0 }; lab[i0] = id; st.length = 0; st.push(i0);
+      while (st.length) {
+        var p = st.pop(), px = p % w, py = (p - px) / w; o.n++; if (ink[p] === 2) o.col++;
+        if (px < o.x0) o.x0 = px; if (px > o.x1) o.x1 = px; if (py < o.y0) o.y0 = py; if (py > o.y1) o.y1 = py;
+        for (var dy = -1; dy <= 1; dy++) for (var dx = -1; dx <= 1; dx++) {
+          var qx = px + dx, qy = py + dy; if (qx < 0 || qy < 0 || qx >= w || qy >= h) continue;
+          var q = qy * w + qx, vq = ink[q]; if ((vq === 1 || vq === 2) && !ruleMask[q] && !lab[q]) { lab[q] = id; st.push(q); }
+        }
+      }
+      comps.push(o);
+    }
+    var big = comps.filter(function (o) {
+      var bw = o.x1 - o.x0 + 1, bh = o.y1 - o.y0 + 1;
+      if (bh < textH * 2.2 || bw < textH * 1.2) return false;
+      if (o.n / (bw * bh) > 0.85) return false;            // a solid bar or a scan edge
+      if (bw < textH * 0.5 || bh / bw > 12) return false;
+      return !tbls.some(function (t) { return o.x0 >= t.x0 - 4 && o.x1 <= t.x1 + 4 && o.y0 >= t.y0 - 4 && o.y1 <= t.y1 + 4; });
+    }).map(function (o) { return { x0: o.x0, y0: o.y0, x1: o.x1 + 1, y1: o.y1 + 1 }; });
+    // grow each picture over the nearby small parts, and join pictures that touch
+    var pad = textH * 1.3, changed = true;
+    while (changed) {
+      changed = false;
+      for (var a = 0; a < big.length; a++) for (var b = a + 1; b < big.length; b++) {
+        var A = big[a], B = big[b]; if (!A || !B) continue;
+        if (A.x0 - pad < B.x1 && A.x1 + pad > B.x0 && A.y0 - pad < B.y1 && A.y1 + pad > B.y0) {
+          A.x0 = Math.min(A.x0, B.x0); A.y0 = Math.min(A.y0, B.y0); A.x1 = Math.max(A.x1, B.x1); A.y1 = Math.max(A.y1, B.y1); big[b] = null; changed = true;
+        }
+      }
+      big = big.filter(Boolean);
+    }
+    comps.forEach(function (o) { big.forEach(function (B) { if (o.x0 >= B.x0 - pad && o.x1 <= B.x1 + pad && o.y0 >= B.y0 - pad && o.y1 <= B.y1 + pad) { B.x0 = Math.min(B.x0, o.x0); B.y0 = Math.min(B.y0, o.y0); B.x1 = Math.max(B.x1, o.x1 + 1); B.y1 = Math.max(B.y1, o.y1 + 1); } }); });
+    return big.filter(function (B) {
+      var bw = B.x1 - B.x0, bh = B.y1 - B.y0;
+      if (bh < textH * 2.5 || bw < textH * 1.5) return false;
+      // words read over it with confidence: a block of text, not a picture
+      var cov = 0; words.forEach(function (wd) { if (wd.c < 75 || wd.t.replace(/[^\p{L}\p{N}]/gu, '').length < 3) return; var ix = Math.max(0, Math.min(B.x1, wd.x1) - Math.max(B.x0, wd.x0)), iy = Math.max(0, Math.min(B.y1, wd.y1) - Math.max(B.y0, wd.y0)); cov += ix * iy; });
+      return cov / (bw * bh) < 0.25;
+    });
+  }
+
+  // ── Word features: stroke width (bold), height.
+  function strokeW(m, w) {
+    var area = 0, edge = 0, W0 = m.w, ink = m.ink;
+    for (var y = w.y0 + 1; y < w.y1 - 1; y++) for (var x = w.x0 + 1; x < w.x1 - 1; x++) {
+      var i = y * W0 + x; if (ink[i] !== 1) continue; area++;
+      if (ink[i - 1] !== 1 || ink[i + 1] !== 1 || ink[i - W0] !== 1 || ink[i + W0] !== 1) edge++;
+    }
+    return edge >= 12 ? 2 * area / edge : 0;             // mean stroke thickness
+  }
+  function blueShare(m, w) { var bl = 0, bk = 0, n = 0; for (var y = w.y0; y < w.y1; y++) for (var x = w.x0; x < w.x1; x++) { var v = m.ink[y * m.w + x]; n++; if (v === 3) bl++; else if (v === 1) bk++; } w.dens = bk / Math.max(1, n); return bl / Math.max(1, bl + bk); }
+
+  var JUNK = /^[|\[\]{}()<>=_~«»"'`^*•·,.;:!\u201c\u201d\u2018\u2019\u00ab\u00bb\u2014\u2013-]{1,3}$/;
+  var ITEM = /^(\(?\d{1,3}[.)]|\(?[a-zA-Z][.)]|\(?[ivxlcIVXLC]{1,6}[.)]|[•●▪◦])$/;
+
+  function layout(pg, blocks, opt) {
+    opt = opt || {};
+    var m = inkMap(pg), Wd = m.w;
+    var words = [];
+    var lnId = 0;
+    (blocks || []).forEach(function (b) { (b.paragraphs || []).forEach(function (p) { (p.lines || []).forEach(function (l) { lnId++; (l.words || []).forEach(function (w) {
+      var t = String(w.text || '').trim(); if (!t) return;
+      words.push({ t: t, c: w.confidence, ln: lnId, x0: Math.max(0, w.bbox.x0), y0: Math.max(0, w.bbox.y0), x1: Math.min(Wd, w.bbox.x1), y1: Math.min(m.h, w.bbox.y1) });
+    }); }); }); });
+    // Skew: the slope of words along each Tesseract line; word heights are measured straight.
+    var byLn = {}; words.forEach(function (w) { if (w.c > 60) (byLn[w.ln] = byLn[w.ln] || []).push(w); });
+    var slopes = [];
+    Object.keys(byLn).forEach(function (k) { var ws = byLn[k]; if (ws.length < 4) return;
+      var n = ws.length, sx = 0, sy = 0, sxx = 0, sxy = 0; ws.forEach(function (w) { var x = (w.x0 + w.x1) / 2, y = (w.y0 + w.y1) / 2; sx += x; sy += y; sxx += x * x; sxy += x * y; });
+      var dn = n * sxx - sx * sx; if (dn > 0) { var sl = (n * sxy - sx * sy) / dn; if (Math.abs(sl) < 0.05) slopes.push(sl); } });
+    var slope = slopes.length >= 3 ? med(slopes) : 0;
+    words.forEach(function (w) { var dy = slope * ((w.x0 + w.x1) / 2 - Wd / 2); w.Y0 = w.y0 - dy; w.Y1 = w.y1 - dy; });
+    var hs = words.filter(function (w) { return w.c > 70 && w.t.length >= 2; }).map(function (w) { return w.y1 - w.y0; });
+    var textH = med(hs) || 20;
+    var lnC = Object.keys(byLn).map(function (k) { return med(byLn[k].map(function (w) { return (w.Y0 + w.Y1) / 2; })); }).sort(function (a, b) { return a - b; });
+    var pd = []; for (var pi = 1; pi < lnC.length; pi++) { var dd = lnC[pi] - lnC[pi - 1]; if (dd > textH * 0.8 && dd < textH * 3) pd.push(dd); }
+    var pitchE = med(pd) || textH * 1.5;
+    // rules
+    var H = rules(m, true, Math.max(40, Wd * 0.05), 7), V = rules(m, false, Math.max(40, textH * 2.4), 7);
+    var tol = Math.max(6, textH * 0.45);
+    var tbls = tables(H, V, tol); tbls.forEach(function (t) { cells(t, tol); });
+    var ruleMask = new Uint8Array(m.w * m.h);
+    H.concat(V).forEach(function (r) { for (var y = Math.max(0, r.y0 - 2); y <= Math.min(m.h - 1, r.y1 + 2); y++) for (var x = Math.max(0, r.x0 - 2); x <= Math.min(m.w - 1, r.x1 + 2); x++) ruleMask[y * m.w + x] = 1; });
+    // clean words: pen / stamp ink, junk, low-confidence noise
+    function inBox(w, b, pad) { var cx = (w.x0 + w.x1) / 2, cy = (w.y0 + w.y1) / 2; pad = pad || 0; return cx >= b.x0 - pad && cx <= b.x1 + pad && cy >= b.y0 - pad && cy <= b.y1 + pad; }
+    var dropped = [];
+    words = words.filter(function (w) { var k = keep(w); if (!k && opt.debug) dropped.push(w.t + '(' + Math.round(w.c) + ',' + keep.why + ')'); return k; });
+    function keep(w) {
+      var punct = /^[:;\-\u2013\u2014]$/.test(w.t) && w.c >= 60;   // "Sub : Fresh", "Hyderabad – Reg."
+      keep.why = 'size'; if (!punct && (w.x1 - w.x0 < 2 || w.y1 - w.y0 < 4)) return false;
+      keep.why = 'junk'; if (!punct && JUNK.test(w.t)) return false;
+      if (punct) { w.dens = 0.1; return blueShare(m, w) < 0.3; }
+      var core = w.t.replace(/[^\p{L}\p{N}]/gu, '');
+      var bs = blueShare(m, w); keep.why = 'pen' + Math.round(bs * 100); if (bs > 0.45 || (bs > 0.2 && w.c < 70 && core.length <= 3) || (bs > 0.3 && w.c < 60)) return false;
+      var inT = tbls.some(function (t) { return inBox(w, t, 0); });
+      keep.why = 'sym'; if (!core) return /^[\/&%₹@#+–\u0964-]$/.test(w.t) && w.dens > 0.02;
+      keep.why = 'faint'; if (w.dens < 0.045) return false;                    // hardly any print in the box: a faint pen stroke
+      keep.why = 'low'; if (core.length <= 1 && w.c < 45) return false;
+      // unsure words stay only on a line read with confidence (Hindi often scores low even when right)
+      if (!inT && ((w.c < 45 && core.length <= 3) || (w.c < 30 && !(core.length >= 4 && /^[\p{L}\p{M}\p{N}.,\/()'’-]+$/u.test(w.t))))) w.weak = true;
+      else if (!inT && w.c < 30) w.weak = true;
+      keep.why = 'digit'; if (/^[\d\u0966-\u096F]$/.test(core) && w.c < 80 && !inT) return false;
+      keep.why = 'tall'; if (w.y1 - w.y0 > textH * 3) return false;
+      return true;
+    }
+    var pics = pictures(m, words, textH, tbls, ruleMask);
+    words = words.filter(function (w) { return !pics.some(function (p) { return inBox(w, p, 2); }); });
+    // features
+    words.forEach(function (w) { w.sw = strokeW(m, w); w.h = w.y1 - w.y0; w.dev = DEV.test(w.t); });
+    var swL = 1, swD = 1;
+    // underlines: short rules just below words, outside tables
+    var unders = H.filter(function (h) { return h.solo && !tbls.some(function (t) { return h.y >= t.y0 - tol && h.y <= t.y1 + tol && h.x0 >= t.x0 - tol && h.x1 <= t.x1 + tol; }); });
+    words.forEach(function (w) { unders.forEach(function (u) { if (u.y >= w.y1 - w.h * 0.25 && u.y <= w.y1 + w.h * 0.45 && Math.min(u.x1, w.x1) - Math.max(u.x0, w.x0) > (w.x1 - w.x0) * 0.6 && (u.x1 - u.x0) < Wd * 0.75) { w.u = true; u.used = true; } }); });
+    var hrs = unders.filter(function (u) { return !u.used && (u.x1 - u.x0) >= Wd * 0.45; });
+    // words into table cells / flow
+    var flow = [];
+    words.forEach(function (w) {
+      for (var i = 0; i < tbls.length; i++) { var t = tbls[i]; if (inBox(w, t, 0)) { for (var j = 0; j < t.cells.length; j++) if (inBox(w, t.cells[j], 0)) { t.cells[j].words.push(w); return; } return; } }
+      flow.push(w);
+    });
+    // margins
+    var allX0 = flow.map(function (w) { return w.x0; }), allX1 = flow.map(function (w) { return w.x1; });
+    tbls.forEach(function (t) { allX0.push(t.x0); allX1.push(t.x1); });
+    var L = pct(allX0, 0.01), R = pct(allX1, 0.99), TW = Math.max(100, R - L);
+    // lines
+    // Lines: words sit on one line when their middles are close (the line's own middle, not its growing box).
+    function toLines(ws) {
+      var ls = [];
+      ws.slice().sort(function (a, b) { return (a.Y0 + a.Y1) - (b.Y0 + b.Y1); }).forEach(function (w) {
+        var cy = (w.Y0 + w.Y1) / 2, best = null, bd = 1e9;
+        var dup = null;
+        ls.forEach(function (l) {
+          var d = Math.abs(cy - l.cy), lim = Math.min(0.62 * Math.max(w.h, l.h), 0.45 * pitchE);
+          if (d > lim || d >= bd) return;
+          var hit = null; l.ws.forEach(function (o) { var ov = Math.min(o.x1, w.x1) - Math.max(o.x0, w.x0); if (ov > 3) hit = { o: o, r: ov / Math.max(1, Math.max(o.x1 - o.x0, w.x1 - w.x0)) }; });
+          if (hit && Math.abs(((hit.o.Y0 + hit.o.Y1) / 2) - cy) >= 0.35 * Math.max(w.h, hit.o.h)) return;   // a word of another line
+          bd = d; best = l; dup = hit && hit.r > 0.6 ? hit.o : null;                                       // else the same line (or the same word twice)
+        });
+        if (dup) { if (w.c > dup.c) { var ix = best.ws.indexOf(dup); best.ws[ix] = w; } return; }   // the same word read twice
+        if (!best) { best = { ws: [], cys: [], hs: [] }; ls.push(best); }
+        best.ws.push(w); best.cys.push(cy); best.hs.push(w.h); best.cy = med(best.cys); best.h = med(best.hs);
+      });
+      ls.forEach(function (l) { l.ws.sort(function (a, b) { return a.x0 - b.x0; }); l.x0 = l.ws[0].x0; l.x1 = l.ws[l.ws.length - 1].x1;
+        var hl = l.ws.filter(function (w) { return !w.dev && w.t.replace(/[^A-Za-z0-9]/g, '').length >= 2; }).map(function (w) { return w.h; }), hd = l.ws.filter(function (w) { return w.dev; }).map(function (w) { return w.h; });
+        l.hL = med(hl); l.hD = med(hd);
+        l.y0 = med(l.ws.map(function (w) { return w.Y0; })); l.y1 = med(l.ws.map(function (w) { return w.Y1; })); });
+      return ls.sort(function (a, b) { return a.cy - b.cy; });
+    }
+    // Bold: stroke thickness against the line's height, compared with the page's usual print; short words follow their neighbours.
+    function boldMark(ls) {
+      ls.forEach(function (l) { l.ws.forEach(function (w) { w.z = w.sw > 0 ? w.sw / Math.max(8, l.h) : 0; }); });
+      return ls;
+    }
+    function boldDecide(all) {
+      function base(dev) { var a = []; all.forEach(function (l) { l.ws.forEach(function (w) { if (w.dev === dev && w.z > 0 && w.t.replace(/[^\p{L}\p{N}]/gu, '').length >= 3) a.push(w.z); }); }); return pct(a, 0.35); }
+      swL = base(false) || 1; swD = base(true) || 1;
+      all.forEach(function (l) {
+        l.ws.forEach(function (w) { var r = w.z / (w.dev ? swD : swL); w.zr = r; w.b0 = r >= 1.3 ? 2 : r >= 1.18 ? 1 : 0; });
+        l.ws.forEach(function (w, i) {
+          var core = w.t.replace(/[^\p{L}\p{N}]/gu, '').length, pv = l.ws[i - 1], nx = l.ws[i + 1];
+          var nb = (pv && pv.b0 >= 1 ? 1 : 0) + (nx && nx.b0 >= 1 ? 1 : 0);
+          w.b = core >= 4 ? (w.b0 === 2 || (w.b0 === 1 && nb >= 1)) : (w.b0 >= 1 && nb >= 1) || (!core && pv && nx && pv.b0 === 2 && nx.b0 === 2);
+        });
+        // a line is mostly bold or mostly not: follow the majority, keep clear outliers
+        var nB = l.ws.filter(function (w) { return w.b; }).length, n = l.ws.length;
+        if (n >= 3 && nB / n >= 0.6) l.ws.forEach(function (w) { if (w.zr >= 1.0 || !w.t.replace(/[^\p{L}\p{N}]/gu, '')) w.b = true; });
+        else if (n >= 3 && nB / n <= 0.25) l.ws.forEach(function (w) { if (w.zr < 1.42) w.b = false; });
+        if (l.ws.length) { var allB = l.ws.every(function (w) { return w.b; }); l.bold = allB; }
+      });
+    }
+    var lines = toLines(flow);
+    // handwriting beside print (taller, unsure) and lines made only of unsure scraps are not text
+    lines.forEach(function (l) { l.ws = l.ws.filter(function (w) { return !(w.c < 60 && w.h > l.h * 1.45); }); });
+    lines.forEach(function (l) { var strong = l.ws.filter(function (w) { return !w.weak && w.c >= 60; }).length, best = Math.max.apply(null, l.ws.map(function (w) { return w.weak ? 0 : w.c; })); if (strong < 2 && !(strong === 1 && best >= 85)) l.ws = l.ws.filter(function (w) { return !w.weak; }); });
+    lines = lines.filter(function (l) {
+      if (!l.ws.length) return false;
+      var core = l.ws.map(function (w) { return w.t; }).join('').replace(/[^\p{L}\p{N}]/gu, '');
+      return !(core.length <= 4 && l.ws.every(function (w) { return w.c < 72; }));
+    });
+    lines.forEach(function (l) { l.x0 = l.ws[0].x0; l.x1 = l.ws[l.ws.length - 1].x1; });
+    var cellLines = [];
+    tbls.forEach(function (t) { t.cells.forEach(function (cl) { cl.ls = toLines(cl.words); cellLines = cellLines.concat(cl.ls); }); });
+    boldDecide(boldMark(lines.concat(cellLines)));
+    var cw = med(flow.filter(function (w) { return w.t.length >= 3; }).map(function (w) { return (w.x1 - w.x0) / w.t.length; })) || 9;
+    var gapT = Math.max(cw * 4.5, TW * 0.05);
+    lines.forEach(function (l) {
+      var segs = [[l.ws[0]]];
+      for (var i = 1; i < l.ws.length; i++) { if (l.ws[i].x0 - l.ws[i - 1].x1 > gapT) segs.push([]); segs[segs.length - 1].push(l.ws[i]); }
+      // a lone scrap at either end (a stamp's leftover letter) is not part of the line
+      if (segs.length > 1) segs = segs.filter(function (sg) { var core = sg.map(function (w) { return w.t; }).join('').replace(/[^\p{L}\p{N}]/gu, ''); return !(core.length <= 2 && sg.every(function (w) { return w.c < 85; })); });
+      if (!segs.length) segs = [l.ws];
+      l.ws = [].concat.apply([], segs); l.x0 = l.ws[0].x0; l.x1 = l.ws[l.ws.length - 1].x1;
+      l.segs = segs.map(function (s) { return { ws: s, x0: s[0].x0, x1: s[s.length - 1].x1 }; });
+      var lm = l.x0 - L, rm = R - l.x1, wid = l.x1 - l.x0;
+      l.lm = lm; l.rm = rm;
+      if (l.segs.length >= 2) l.k = 'split';
+      else if (wid >= TW * 0.82) l.k = 'full';
+      else if (lm > TW * 0.05 && Math.abs(lm - rm) <= TW * 0.1) l.k = 'center';
+      else if (rm <= TW * 0.07 && lm >= TW * 0.25) l.k = 'right';
+      else l.k = 'left';
+      l.text = l.ws.map(function (w) { return w.t; }).join(' ');
+    });
+    var bodyH = med(lines.filter(function (l) { return l.k === 'full'; }).map(function (l) { return l.h; })) || textH;
+    var bodyL = med(lines.filter(function (l) { return l.hL; }).map(function (l) { return l.hL; })) || bodyH;
+    var bodyD = med(lines.filter(function (l) { return l.hD; }).map(function (l) { return l.hD; })) || bodyH * 1.25;
+    var fullL = med(lines.filter(function (l) { return l.k === 'full' && l.hL; }).map(function (l) { return l.hL; })) || bodyL;
+    var pitch = (function () { var g = []; for (var i = 1; i < lines.length; i++) if (lines[i].k === 'full' && lines[i - 1].k === 'full') g.push(lines[i].y0 - lines[i - 1].y0); return med(g) || bodyH * 1.45; })();
+    function normalGap(a, b) { return b.y0 - a.y1 <= Math.max(bodyH * 0.9, (pitch - bodyH) * 1.8); }
+    // inline HTML for words: bold / underline runs, superscript for small raised words
+    function runs(ws) {
+      var out = '', cur = null, buf = [];
+      function flush() { if (!buf.length) return; var s = buf.join(' '); if (cur.u) s = '<u>' + s + '</u>'; if (cur.b) s = '<b>' + s + '</b>'; out += (out ? ' ' : '') + s; buf = []; }
+      ws.forEach(function (w) {
+        var k = { b: w.b, u: w.u }, t = esc(w.t);
+        if (!cur || cur.b !== k.b || cur.u !== k.u) { flush(); cur = k; }
+        buf.push(t);
+      });
+      flush(); return out;
+    }
+    // blocks
+    var blocksOut = [], i = 0;
+    function pctTW(x) { return r2(Math.max(0, x) / TW * 100); }
+    while (i < lines.length) {
+      var l = lines[i], nx = lines[i + 1], blk = null;
+      var ft = l.ws[0].t;
+      var prevItem = blocksOut.length && blocksOut[blocksOut.length - 1].k === 'item';
+      if ((ITEM.test(ft) || (prevItem && /^\(?\d{1,3}$/.test(ft) && Math.abs(l.x0 - blocksOut[blocksOut.length - 1].x0) <= TW * 0.02)) && l.ws.length > 1 && (l.k === 'left' || l.k === 'full')) {
+        var hang = l.ws[1].x0, ls = [l], j = i + 1;
+        while (lines[j] && lines[j].k !== 'split' && Math.abs(lines[j].x0 - hang) <= TW * 0.02 && normalGap(lines[j - 1], lines[j]) && !ITEM.test(lines[j].ws[0].t)) { ls.push(lines[j]); j++; }
+        blk = { k: 'item', ls: ls, x0: l.x0, hang: hang - l.x0 }; i = j;
+      } else if (nx && l.k !== 'full' && l.k !== 'split' && nx.k !== 'split' && normalGap(l, nx) && l.ws.length > 1 &&
+          l.ws.slice(1).some(function (w) { return Math.abs(w.x0 - nx.x0) <= TW * 0.018; }) && Math.abs(nx.x0 - l.x0) > TW * 0.04) {
+        var hx = nx.x0, ls2 = [l], j2 = i + 1;
+        while (lines[j2] && Math.abs(lines[j2].x0 - hx) <= TW * 0.02 && normalGap(lines[j2 - 1], lines[j2]) && lines[j2].k !== 'split') { ls2.push(lines[j2]); j2++; }
+        blk = { k: 'hang', ls: ls2, x0: l.x0, hang: hx - l.x0, wide: ls2.some(function (q) { return q.k === 'full'; }) }; i = j2;
+      } else if ((l.k === 'full' || l.k === 'left') && nx && nx.k === 'full' && normalGap(l, nx) && nx.x0 <= l.x0 + TW * 0.01 && (l.k === 'full' || l.x1 >= R - TW * 0.08)) {
+        var ls3 = [l], j3 = i + 1, base = nx.x0;
+        while (lines[j3] && (lines[j3].k === 'full' || lines[j3].k === 'left') && Math.abs(lines[j3].x0 - base) <= TW * 0.02 && normalGap(lines[j3 - 1], lines[j3])) {
+          ls3.push(lines[j3]); j3++;
+          if (lines[j3 - 1].k !== 'full') break;            // a short line ends the paragraph
+        }
+        blk = { k: 'para', ls: ls3, x0: base, ind: l.x0 - base }; i = j3;
+      } else if (l.k === 'left' || l.k === 'right') {
+        var ls4 = [l], j4 = i + 1, key = l.k === 'left' ? 'x0' : 'x1';
+        while (lines[j4] && lines[j4].k === l.k && Math.abs(lines[j4][key] - l[key]) <= TW * 0.02 && normalGap(lines[j4 - 1], lines[j4]) && !ITEM.test(lines[j4].ws[0].t)) { ls4.push(lines[j4]); j4++; }
+        blk = { k: l.k === 'left' ? 'lines' : 'right', ls: ls4, x0: l.x0 }; i = j4;
+      } else { blk = { k: l.k, ls: [l], x0: l.x0 }; i++; }
+      blk.y0 = blk.ls[0].y0; blk.y1 = blk.ls[blk.ls.length - 1].y1; blk.h = med(blk.ls.map(function (q) { return q.h; }));
+      // size from Latin letters when the block has them (Devanagari boxes are taller), against the body text
+      var hL2 = med(blk.ls.filter(function (q) { return q.hL; }).map(function (q) { return q.hL; })), hD2 = med(blk.ls.filter(function (q) { return q.hD; }).map(function (q) { return q.hD; }));
+      blk.rel = hL2 ? hL2 / fullL : hD2 ? hD2 / bodyD : 1;
+      blocksOut.push(blk);
+    }
+    // a run of numbered items (or of short lines) keeps one size
+    for (var ri = 0; ri < blocksOut.length; ri++) {
+      var rj = ri; while (blocksOut[rj + 1] && blocksOut[rj + 1].k === blocksOut[ri].k && (blocksOut[ri].k === 'item' || blocksOut[ri].k === 'center')) rj++;
+      if (rj > ri) { var rs = med(blocksOut.slice(ri, rj + 1).map(function (q) { return q.rel; })); for (var rk = ri; rk <= rj; rk++) blocksOut[rk].rel = rs; ri = rj; }
+    }
+    // tables and horizontal rules join the flow by position
+    tbls.forEach(function (t) { blocksOut.push({ k: 'table', t: t, y0: t.y0, y1: t.y1, h: bodyH }); });
+    hrs.forEach(function (h) { blocksOut.push({ k: 'hr', y0: h.y0, y1: h.y1, h: bodyH }); });
+    pics.forEach(function (p) { blocksOut.push({ k: 'pic', p: p, y0: p.y0, y1: p.y1, h: bodyH }); });
+    blocksOut.sort(function (a, b) { return a.y0 - b.y0 || (a.k === 'pic' ? -1 : 0); });
+    // pictures beside lines (a letterhead): one band — picture, lines, picture
+    var merged = [];
+    for (var bi = 0; bi < blocksOut.length; bi++) {
+      var B = blocksOut[bi];
+      if (B.k === 'pic') {
+        var band = { k: 'band', pics: [B], mid: [], y0: B.y0, y1: B.y1, h: bodyH };
+        var bj = bi + 1;
+        while (blocksOut[bj] && blocksOut[bj].y0 < band.y1 - bodyH * 0.3) {
+          var nb = blocksOut[bj];
+          if (nb.k === 'pic') { band.pics.push(nb); band.y1 = Math.max(band.y1, nb.y1); }
+          else if (nb.k !== 'table' && nb.k !== 'hr') band.mid.push(nb);
+          else break;
+          bj++;
+        }
+        // lines that started just above the picture belong to the band too
+        while (merged.length && merged[merged.length - 1].k !== 'table' && merged[merged.length - 1].k !== 'hr' && merged[merged.length - 1].k !== 'split' && merged[merged.length - 1].y1 > B.y0 - bodyH * 0.2) band.mid.unshift(merged.pop());
+        band.y0 = Math.min.apply(null, [band.y0].concat(band.mid.map(function (q) { return q.y0; })));
+        merged.push(band); bi = bj - 1;
+      } else merged.push(B);
+    }
+    // sizes and spacing
+    var FS = opt.fontPt || 11.5;
+    function sizeOf(rel) { var s = Math.round(FS * (rel || 1) * 2) / 2; s = Math.max(8, Math.min(18, s)); return Math.abs(s - FS) >= 1 ? s : 0; }
+    var html = '', text = [], prevY1 = null, picN = 0;
+    function lineHtml(q) { return runs(q.ws); }
+    function blockHtml(B, inBand) {
+      var st = '', inner = '', fs = sizeOf(B.rel);
+      var pad = '';
+      if (!inBand && prevY1 !== null) { var gap = B.y0 - prevY1, e = (gap - bodyH * 0.55) / bodyH; if (e > 0.35) pad = 'padding-top: ' + Math.min(3, r2(e * 0.8)) + 'em; '; }
+      var al = function (a) { return 'text-align: ' + a + ' !important; text-align-last: ' + (a === 'justify' ? 'left' : a) + ' !important; '; };
+      var fsS = fs ? 'font-size: ' + fs + 'pt; ' : '';
+      var ml = function (x) { var p = pctTW(x - L); return p >= 2.5 ? 'margin-left: ' + p + '% !important; ' : ''; };
+      if (B.k === 'para') {
+        inner = B.ls.map(lineHtml).join(' ');
+        st = al('justify') + ml(B.x0) + (B.ind > TW * 0.02 ? 'text-indent: ' + pctTW(B.ind) + '%; ' : '');
+        text.push(B.ls.map(function (q) { return q.text; }).join(' '));
+        return '<p style="margin: 0 !important; ' + pad + st + fsS + '">' + inner + '</p>';
+      }
+      if (B.k === 'item' || B.k === 'hang') {
+        inner = B.ls.map(lineHtml).join(B.k === 'hang' && !B.wide ? '<br>' : ' ');
+        var hp = pctTW(B.hang);
+        st = al(B.wide || B.k === 'item' && B.ls.length > 1 ? 'justify' : 'left') + ml(B.x0) + 'padding-left: ' + hp + '%; text-indent: -' + hp + '%; ';
+        text.push(B.ls.map(function (q) { return q.text; }).join(' '));
+        return '<p style="margin: 0 !important; ' + pad + st + fsS + '">' + inner + '</p>';
+      }
+      if (B.k === 'lines' || B.k === 'left') {
+        inner = B.ls.map(lineHtml).join('<br>');
+        text.push(B.ls.map(function (q) { return q.text; }).join('\n'));
+        return '<p style="margin: 0 !important; ' + pad + al('left') + ml(B.x0) + fsS + '">' + inner + '</p>';
+      }
+      if (B.k === 'right') {
+        inner = B.ls.map(lineHtml).join('<br>');
+        text.push(B.ls.map(function (q) { return q.text; }).join('\n'));
+        return '<p style="margin: 0 !important; ' + pad + al('right') + fsS + '">' + inner + '</p>';
+      }
+      if (B.k === 'center' || B.k === 'full') {
+        var q0 = B.ls[0]; inner = lineHtml(q0); text.push(q0.text);
+        return '<p style="margin: 0 !important; ' + pad + al(B.k === 'center' ? 'center' : 'justify') + fsS + '">' + inner + '</p>';
+      }
+      if (B.k === 'split') {
+        var q1 = B.ls[0];
+        text.push(q1.segs.map(function (s) { return s.ws.map(function (w) { return w.t; }).join(' '); }).join('    '));
+        return '<div style="display: flex; justify-content: space-between; flex-wrap: wrap; gap: 4px 14px; margin: 0 !important; ' + pad + ml(q1.x0) + fsS + '">' +
+          q1.segs.map(function (s) { return '<span style="text-align: left !important; text-align-last: left !important;">' + runs(s.ws) + '</span>'; }).join('') + '</div>';
+      }
+      if (B.k === 'hr') return '<hr style="border: 0; border-top: 1px solid #888; margin: 0 !important; ' + (pad ? pad.replace('padding-top', 'padding-top') : '') + 'padding-bottom: 6px;">';
+      if (B.k === 'pic') return picHtml(B.p, 'display: block; margin: 0 auto;');
+      if (B.k === 'table') return tableHtml(B.t, pad);
+      if (B.k === 'band') {
+        var pics2 = B.pics.slice().sort(function (a, b) { return a.p.x0 - b.p.x0; });
+        var left = pics2.filter(function (p) { return (p.p.x0 + p.p.x1) / 2 < L + TW / 2; }), right = pics2.filter(function (p) { return (p.p.x0 + p.p.x1) / 2 >= L + TW / 2; });
+        var mid = B.mid.map(function (q) { return blockHtml(q, true); }).join('');
+        var side = function (ps) { var wp = Math.max.apply(null, ps.map(function (p) { return (p.p.x1 - p.p.x0) / TW * 100; })); return '<div style="flex: 0 0 ' + r2(Math.min(30, wp)) + '%; max-width: ' + Math.round(Math.max.apply(null, ps.map(function (p) { return p.p.x1 - p.p.x0; })) * 0.6) + 'px;">' + ps.map(function (p) { return picHtml(p.p, 'display: block; width: 100%;'); }).join('') + '</div>'; };
+        return '<div style="display: flex; align-items: center; gap: 10px; margin: 0 !important; ' + pad + '">' + (left.length ? side(left) : '') +
+          '<div style="flex: 1 1 auto; min-width: 0;">' + mid + '</div>' + (right.length ? side(right) : '') + '</div>';
+      }
+      return '';
+    }
+    function picHtml(p, css) {
+      var src = opt.crop ? opt.crop(p) : '';
+      if (!src) return '';
+      picN++;
+      var wpct = r2((p.x1 - p.x0) / TW * 100);
+      return '<img src="' + src + '" alt="Picture from the scanned page" style="' + (css.indexOf('width') >= 0 ? css : css + ' width: ' + Math.min(60, wpct) + '%;') + ' max-width: 100%; height: auto;">';
+    }
+    function tableHtml(t, pad) {
+      var rows = [], r, c, h = '';
+      for (r = 0; r < t.R; r++) rows.push([]);
+      t.cells.sort(function (a, b) { return a.r0 - b.r0 || a.c0 - b.c0; }).forEach(function (cl) { rows[cl.r0].push(cl); });
+      var widths = []; for (c = 0; c < t.C; c++) widths.push(r2((t.xs[c + 1] - t.xs[c]) / (t.x1 - t.x0) * 100));
+      var tt = [];
+      h += '<table data-rl-scan="1" style="width: 100%; border-collapse: collapse; margin: 0 !important; ' + (pad || '') + '"><tbody>';
+      rows.forEach(function (row, ri) {
+        h += '<tr>';
+        var rt = [];
+        row.forEach(function (cl) {
+          var tag = ri === 0 && t.R > 1 ? 'th' : 'td', ls = cl.ls || [], cwid = cl.x1 - cl.x0;
+          var parts = [];
+          ls.forEach(function (q, qi) {
+            var hard = false, nq = ls[qi + 1];
+            if (nq) {
+              var room = cl.x1 - q.x1, firstW = nq.ws[0].x1 - nq.ws[0].x0;
+              hard = room > firstW + cw * 1.5 || (DEV.test(q.ws[q.ws.length - 1].t) && LAT.test(nq.ws[0].t) && !DEV.test(nq.ws[0].t));
+            }
+            parts.push(runs(q.ws) + (nq ? (hard ? '<br>' : ' ') : ''));
+          });
+          var lmc = ls.length ? Math.min.apply(null, ls.map(function (q) { return q.x0; })) - cl.x0 : 0, rmc = ls.length ? cl.x1 - Math.max.apply(null, ls.map(function (q) { return q.x1; })) : 0;
+          var cen = ls.length && lmc > cwid * 0.12 && Math.abs(lmc - rmc) < cwid * 0.18;
+          var span = (cl.c1 > cl.c0 ? ' colspan="' + (cl.c1 - cl.c0 + 1) + '"' : '') + (cl.r1 > cl.r0 ? ' rowspan="' + (cl.r1 - cl.r0 + 1) + '"' : '');
+          var wst = ri === 0 && cl.c1 === cl.c0 ? ' width: ' + widths[cl.c0] + '%;' : '';
+          h += '<' + tag + span + ' style="vertical-align: top; text-align: ' + (cen ? 'center' : 'left') + ';' + wst + '">' + parts.join('') + '</' + tag + '>';
+          rt.push(ls.map(function (q) { return q.text; }).join(' '));
+        });
+        h += '</tr>'; tt.push(rt.join('\t'));
+      });
+      text.push(tt.join('\n'));
+      return h + '</tbody></table>';
+    }
+    merged.forEach(function (B) { html += blockHtml(B, false); prevY1 = B.y1; });
+    return {
+      html: '<div data-rl-keepfmt="1" data-rl-scan="1" style="font-family: ' + FONT + ' !important; font-size: ' + FS + 'pt; line-height: 1.45;">' + html + '</div>',
+      text: text.join('\n\n'), tables: tbls.length, pictures: picN, words: words.length,
+      debug: opt.debug ? { tbls: tbls.map(function (t) { return { xs: t.xs.map(Math.round), ys: t.ys.map(Math.round), cells: t.cells.map(function (c) { return [c.r0, c.c0, c.words.map(function (w) { return w.t; }).join(' ').slice(0, 40)]; }) }; }),
+        bold: words.map(function (w) { return w.t + ':' + r2(w.zr || 0) + (w.b ? '*' : ''); }).join(' '),
+        unders: unders.map(function (u) { return [Math.round(u.x0), Math.round(u.x1), Math.round(u.y), u.y1 - u.y0 + 1, u.used ? 'U' : '']; }),
+        dropped: dropped.join(' '), slope: slope, blocks: merged.map(function (B) { return B.k + (B.ls ? ':' + B.ls.length : '') + (B.mid ? ':' + B.mid.map(function (q) { return q.k; }).join(',') : ''); }).join(' '), pics: pics, L: L, R: R, textH: textH, bodyH: bodyH, H: H.length, V: V.length, lines: lines.map(function (q) { return [q.k, Math.round(q.x0), Math.round(q.x1), Math.round(q.y0), q.text.slice(0, 60)]; }) } : null
+    };
+  }
+
+  // ── In the browser: Tesseract (English + Hindi), pages drawn on a canvas.
+  var TESS = 'https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js', wk = null, tessP = null;
+  function loadTess() {
+    if (W.Tesseract) return Promise.resolve(W.Tesseract);
+    if (tessP) return tessP;
+    tessP = new Promise(function (res, rej) { var s = W.document.createElement('script'); s.src = TESS; s.onload = function () { res(W.Tesseract); }; s.onerror = function () { tessP = null; rej(new Error('Could not load the text reader (Tesseract).')); }; W.document.head.appendChild(s); });
+    return tessP;
+  }
+  function worker(onp) {
+    if (wk) return wk;
+    wk = loadTess().then(function (T) { return T.createWorker('eng+hin', 1, { logger: function (m) { if (onp && m && m.status) onp(m.status, m.progress || 0); } }); });
+    wk.catch(function () { wk = null; });
+    return wk;
+  }
+  function canvasPage(cv) {
+    var id = cv.getContext('2d').getImageData(0, 0, cv.width, cv.height);
+    return { w: cv.width, h: cv.height, rgba: id.data };
+  }
+  function cropper(cv) {
+    return function (b) {
+      var c = W.document.createElement('canvas'), x0 = Math.max(0, b.x0 - 4), y0 = Math.max(0, b.y0 - 4), w = Math.min(cv.width, b.x1 + 4) - x0, h = Math.min(cv.height, b.y1 + 4) - y0;
+      var k = Math.min(1, 520 / Math.max(w, h)); c.width = Math.round(w * k); c.height = Math.round(h * k);
+      c.getContext('2d').drawImage(cv, x0, y0, w, h, 0, 0, c.width, c.height);
+      var png = c.toDataURL('image/png'), jpg = c.toDataURL('image/jpeg', 0.9); return png.length <= jpg.length * 1.3 ? png : jpg;
+    };
+  }
+  // Signatures, stamps and handwritten numbers (blue / violet ink) are painted out before reading, so the print
+  // under them reads cleanly. Not done when the page itself is printed in blue.
+  function erasePen(cv) {
+    var cx = cv.getContext('2d'), id = cx.getImageData(0, 0, cv.width, cv.height), d = id.data, n = cv.width * cv.height, i, k;
+    var br = [], bg = [], dark = 0;
+    for (i = 0, k = 0; i < n; i += 9, k += 36) { var y = (d[k] * 299 + d[k + 1] * 587 + d[k + 2] * 114) / 1000; if (y < 150) { dark++; br.push(d[k + 2] - d[k]); bg.push(d[k + 2] - d[k + 1]); } }
+    var cBR = Math.max(-10, Math.min(10, med(br))), cBG = Math.max(-10, Math.min(10, med(bg)));
+    var pen = new Uint8Array(n), np = 0, ink = 0;
+    for (i = 0, k = 0; i < n; i++, k += 4) {
+      var r = d[k], g = d[k + 1], b = d[k + 2], gy = (r * 299 + g * 587 + b * 114) / 1000;
+      if (gy >= 228) continue; ink++;
+      if ((b - r - cBR >= 11 && b - g - cBG >= 7) || (r - g >= 25 && b - g >= 25)) { pen[i] = 1; np++; }
+    }
+    if (!np || np > ink * 0.35) return 0;
+    for (i = 0, k = 0; i < n; i++, k += 4) if (pen[i]) { d[k] = d[k + 1] = d[k + 2] = 255; }
+    cx.putImageData(id, 0, 0);
+    return np;
+  }
+  function readCanvas(cv, onp) {
+    var crop = cropper(cv.__orig || cv);
+    return worker(onp).then(function (w) { return w.recognize(cv, {}, { blocks: true, text: true }); }).then(function (r) {
+      return layout(canvasPage(cv), r.data.blocks || [], { crop: crop, debug: !!W.RLScanX_DEBUG });
+    });
+  }
+  function prep(cv) {
+    // the pictures are cut from the untouched page; the page read is the cleaned copy
+    var orig = W.document.createElement('canvas'); orig.width = cv.width; orig.height = cv.height; orig.getContext('2d').drawImage(cv, 0, 0);
+    erasePen(cv); cv.__orig = orig; return cv;
+  }
+  function scaleTo(srcW) { return Math.max(1, Math.min(2.4, 2200 / Math.max(1, srcW))); }
+  // An image (Blob / URL) → { html, text, pages }
+  function readImage(src, onp) {
+    var get = typeof src === 'string' ? fetch(src).then(function (r) { if (!r.ok) throw new Error('The picture could not be fetched (' + r.status + ').'); return r.blob(); }) : Promise.resolve(src);
+    return get.then(function (bl) { return createImageBitmap(bl); }).then(function (bmp) {
+      var k = scaleTo(bmp.width), cv = W.document.createElement('canvas'); cv.width = Math.round(bmp.width * k); cv.height = Math.round(bmp.height * k);
+      var cx = cv.getContext('2d'); cx.fillStyle = '#fff'; cx.fillRect(0, 0, cv.width, cv.height); cx.imageSmoothingQuality = 'high'; cx.drawImage(bmp, 0, 0, cv.width, cv.height);
+      return readCanvas(prep(cv), onp).then(function (r) { r.pages = 1; return r; });
+    });
+  }
+  // A scanned PDF (bytes) → every page read the same way.
+  function readPdf(bytes, onp) {
+    var lib = W.pdfjsLib ? Promise.resolve(W.pdfjsLib) : new Promise(function (res, rej) {
+      var base = (W.RLPdfX && W.RLPdfX.base) || 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/';
+      var s = W.document.createElement('script'); s.src = base + 'pdf.min.js';
+      s.onload = function () { try { W.pdfjsLib.GlobalWorkerOptions.workerSrc = base + 'pdf.worker.min.js'; res(W.pdfjsLib); } catch (e) { rej(e); } };
+      s.onerror = function () { rej(new Error('Could not load the PDF reader.')); }; W.document.head.appendChild(s);
+    });
+    return lib.then(function (pdfjs) { return pdfjs.getDocument({ data: bytes, isEvalSupported: false }).promise; }).then(function (pdf) {
+      var outH = [], outT = [], tb = 0, pics = 0, p = Promise.resolve();
+      for (var n = 1; n <= pdf.numPages; n++) (function (n) {
+        p = p.then(function () { return pdf.getPage(n); }).then(function (page) {
+          var vp0 = page.getViewport({ scale: 1 }), k = Math.max(1, Math.min(4, 2200 / vp0.width)), vp = page.getViewport({ scale: k });
+          var cv = W.document.createElement('canvas'); cv.width = Math.round(vp.width); cv.height = Math.round(vp.height);
+          var cx = cv.getContext('2d'); cx.fillStyle = '#fff'; cx.fillRect(0, 0, cv.width, cv.height);
+          if (onp) onp('Page ' + n + ' of ' + pdf.numPages, 0);
+          return page.render({ canvasContext: cx, viewport: vp }).promise.then(function () { return readCanvas(prep(cv), onp); });
+        }).then(function (r) {
+          outH.push(r.html.replace(/^<div[^>]*>|<\/div>$/g, '')); outT.push(r.text); tb += r.tables; pics += r.pictures;
+        });
+      })(n);
+      return p.then(function () {
+        try { pdf.destroy(); } catch (e) {}
+        return { html: '<div data-rl-keepfmt="1" data-rl-scan="1" style="font-family: ' + FONT + ' !important; font-size: 11.5pt; line-height: 1.45;">' + outH.join('<hr style="border: 0; border-top: 1px dashed #bbb; margin: 0 !important; padding-bottom: 10px;">') + '</div>',
+          text: outT.join('\n\n'), pages: pdf.numPages, tables: tb, pictures: pics };
+      });
+    });
+  }
+  function done() { if (wk) { wk.then(function (w) { try { w.terminate(); } catch (e) {} }); wk = null; } }
+  function imageUrl(id) { return 'https://lh3.googleusercontent.com/d/' + encodeURIComponent(id) + '=w2400'; }
+  function isImage(it) { return /^image\//i.test(it.mime || it.mimeType || '') || /\.(jpe?g|png|webp|gif|bmp|tiff?)$/i.test(it.name || ''); }
+  function post(ep, body) { return fetch(ep, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(body) }).then(function (r) { return r.json(); }); }
+  function getJ(ep, q) { return fetch(ep + (ep.indexOf('?') < 0 ? '?' : '&') + q).then(function (r) { return r.json(); }); }
+  function b64u8(b64) { var bin = atob(b64), u8 = new Uint8Array(bin.length); for (var i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i); return u8; }
+  // One post's own file, read and laid out. A PDF with a text layer is read by the PDF reader instead (exact text).
+  function readPost(o, onp) {
+    if (isImage(o)) return readImage(imageUrl(o.id), onp).then(function (r) { r.kind = 'scan'; return r; });
+    return post(o.endpoint, { action: 'pdfFile', pin: o.pin, id: o.id }).then(function (d) {
+      if (!d || !d.ok || !d.b64) throw new Error((d && d.error) || 'The file could not be fetched.');
+      var u8 = b64u8(d.b64);
+      var first = W.RLPdfX ? W.RLPdfX.extractBase64(d.b64).catch(function () { return { scanned: true }; }) : Promise.resolve({ scanned: true });
+      return first.then(function (r) { if (r && !r.scanned) { r.kind = 'pdf'; return r; } return readPdf(u8, onp).then(function (q) { q.kind = 'scan'; return q; }); });
+    });
+  }
+  // Is the saved text the plain automatic one (safe to replace)? Hand-formatted or table-repaired text is kept.
+  function plainSaved(html) { return !/data-rl-(keepfmt|scan|design)|<table/i.test(String(html || '')); }
+  function savePost(o, res) {
+    return getJ(o.endpoint, 'ov=' + encodeURIComponent(o.id)).then(function (d) {
+      var srv = (d && d.override) || {};
+      if ((srv.html || '').replace(/<[^>]+>/g, '').trim() || (srv.text || '').trim()) {
+        var out = {}; Object.keys(srv).forEach(function (k) { out[k] = srv[k]; });
+        out.html = res.html; out.text = res.text; out.baseAt = srv.editedAt || ''; out.editedAt = new Date().toISOString(); delete out._lean;
+        return post(o.endpoint, { action: 'saveOverride', pin: o.pin, id: o.id, override: out });
+      }
+      return post(o.endpoint, { action: 'putDoc', pin: o.pin, id: o.id, html: res.html, text: res.text });
+    });
+  }
+
+  // ── Every scanned post, one after another, in this browser (admin). Stop and continue at any time;
+  //    later runs take only posts not done yet, so new scans are laid out too.
+  var RUNK = 'rl_scanx_run', run = null, host = null, box = null;
+  function stGet() { try { return JSON.parse(W.localStorage.getItem(RUNK) || 'null') || { done: {}, saved: 0, kept: 0, failed: 0 }; } catch (e) { return { done: {}, saved: 0, kept: 0, failed: 0 }; } }
+  function stPut(s) { try { W.localStorage.setItem(RUNK, JSON.stringify(s)); } catch (e) {} }
+  function paint() {
+    if (!box) return;
+    var s = run || stGet(), items = (host && host.items()) || [], left = items.filter(function (x) { return !s.done[x.id]; }).length, on = !!(run && run.on);
+    box.querySelector('[data-k="stats"]').innerHTML = '<b>' + (items.length - left) + '</b> of ' + items.length + ' posts looked at · <b>' + s.saved + '</b> laid out from the scan · <b>' + (s.kept + s.failed) + '</b> left as they were';
+    box.querySelector('[data-k="now"]').textContent = s.now || s.last || '';
+    var b = box.querySelector('[data-k="go"]'); b.textContent = on ? 'Stop' : (items.length - left ? 'Continue' : 'Start');
+    box.querySelector('[data-k="reset"]').style.display = on || !(items.length - left) ? 'none' : '';
+  }
+  function step() {
+    var s = run; if (!s || !s.on || !host) return;
+    var items = host.items(), x = null;
+    for (var i = 0; i < items.length; i++) if (!s.done[items[i].id]) { x = items[i]; break; }
+    if (!x) { s.on = false; s.now = ''; s.last = 'Finished. New scanned posts are taken the next time you press Continue.'; stPut(s); paint(); done(); return; }
+    var ep = host.endpoint(), pin = host.pin(), name = String(x.title || x.name || x.id).slice(0, 70);
+    var next = function (what, how) { s[what] = (s[what] || 0) + 1; s.done[x.id] = what; s.now = ''; s.last = name + ': ' + how; stPut(s); paint(); setTimeout(step, 400); };
+    s.now = name + ': checking…'; paint();
+    var scanned = isImage(x) ? Promise.resolve(true) : (s.marks && s.marks[x.id] === 'done') ? Promise.resolve(false) : (s.marks && s.marks[x.id] === 'scanned') ? Promise.resolve(true)
+      : getJ(ep, 'text=' + encodeURIComponent(x.id)).then(function (d) { return !!(d && d.ocr); }).catch(function () { return false; });
+    scanned.then(function (isScan) {
+      if (!isScan) return next('kept', 'has a text layer, not a scan');
+      return getJ(ep, 'ov=' + encodeURIComponent(x.id)).then(function (d) {
+        var o = (d && d.override) || {};
+        if (!plainSaved(o.html)) return next('kept', 'already formatted (by hand or earlier), left alone');
+        return getJ(ep, 'text=' + encodeURIComponent(x.id)).catch(function () { return {}; }).then(function (t) {
+          if (!plainSaved(t && t.html) && !(o.html)) return next('kept', 'already laid out');
+          var o2 = { id: x.id, name: x.name, mime: x.mime || x.mimeType, endpoint: ep, pin: pin };
+          return readPost(o2, function (st, pr) { s.now = name + ': ' + (/recogni/i.test(st) ? 'reading ' + Math.round((pr || 0) * 100) + '%' : st); paint(); }).then(function (res) {
+            if (!run || !run.on) return;
+            var words = String(res.text || '').replace(/\s+/g, ' ').trim().length;
+            if (words < 40) return next('kept', 'too little text found on the scan');
+            return savePost(o2, res).then(function (r) {
+              if (r && r.ok) { try { if (host.saved) host.saved(x.id, res, r.override); } catch (e) {} next('saved', 'laid out (' + res.tables + ' table' + (res.tables === 1 ? '' : 's') + ', ' + (res.pictures || 0) + ' picture' + (res.pictures === 1 ? '' : 's') + ')'); }
+              else next('failed', 'not saved: ' + ((r && r.error) || 'no reply'));
+            });
+          });
+        });
+      });
+    }).catch(function (e) { next('failed', String((e && e.message) || e).slice(0, 90)); });
+  }
+  function toggle() {
+    if (run && run.on) { run.on = false; run.now = ''; stPut(run); paint(); return; }
+    run = stGet(); run.on = true; run.now = 'Starting…'; paint();
+    post(host.endpoint(), { action: 'pdfxDone', pin: host.pin() }).then(function (r) { run.marks = (r && r.done) || {}; }).catch(function () { run.marks = {}; }).then(step);
+  }
+  // h: { endpoint(), pin(), items() -> [{ id, name, mime, title }], saved(id, res, override) }
+  function panel(h) {
+    host = h;
+    if (box && box.isConnected) { paint(); return; }
+    box = W.document.createElement('div');
+    box.setAttribute('role', 'dialog'); box.setAttribute('aria-label', 'Lay out scanned posts');
+    box.style.cssText = 'position:fixed;right:16px;bottom:16px;z-index:2147482000;width:min(440px,calc(100vw - 32px));background:#fff;color:#1f1a15;border-radius:16px;box-shadow:0 18px 50px rgba(0,0,0,.28);padding:16px 18px;font:14px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif;';
+    box.innerHTML = '<div style="display:flex;align-items:center;gap:8px;margin-bottom:6px"><b style="font-size:15px;flex:1">Lay out scanned posts (no AI)</b><button type="button" data-k="x" aria-label="Close" style="border:0;background:none;font-size:20px;cursor:pointer;line-height:1">×</button></div>' +
+      '<div style="font-size:12.5px;color:#5a514a;margin-bottom:10px">Reads each scanned post (pictures of pages) in this browser and lays it out like the original: tables, centred and right-aligned lines, bold, underlines and the letterhead pictures. Stamps, signatures and handwriting are left out. Text you formatted by hand is left alone. About half a minute per page; keep this page open. You can stop and continue later, and Continue also takes new scanned posts.</div>' +
+      '<div data-k="stats" style="font-size:13px;margin-bottom:6px"></div><div data-k="now" style="font-size:12.5px;color:#5a514a;min-height:18px;margin-bottom:10px"></div>' +
+      '<div style="display:flex;gap:8px"><button type="button" data-k="go" style="height:38px;padding:0 16px;border:0;border-radius:10px;background:#b30000;color:#fff;font-weight:700;cursor:pointer"></button><button type="button" data-k="reset" style="height:38px;padding:0 14px;border:1px solid #ddd;border-radius:10px;background:#fff;font-weight:600;cursor:pointer">Start again</button></div>';
+    W.document.body.appendChild(box);
+    box.querySelector('[data-k="x"]').onclick = function () { box.remove(); box = null; };
+    box.querySelector('[data-k="go"]').onclick = toggle;
+    box.querySelector('[data-k="reset"]').onclick = function () { if (!W.confirm('Look at every post again from the start? Posts already laid out are skipped quickly.')) return; run = { done: {}, saved: 0, kept: 0, failed: 0 }; stPut(run); paint(); };
+    paint();
+  }
+  W.RLScanX = { layout: layout, readImage: readImage, readPdf: readPdf, readPost: readPost, savePost: savePost, plainSaved: plainSaved, panel: panel, done: done, imageUrl: imageUrl, isImage: isImage };
+})(typeof window !== 'undefined' ? window : globalThis);
 // Laptop / desktop: Classic fills the screen, and every design can show its phone layout in a phone frame.
 (function (W) {
   if (W.RLView) return;
@@ -4115,6 +4832,7 @@ window.RLDocFix = (function () {
       '<label class="sr" for="admQ">Find a ruling</label><input id="admQ" class="search" type="search" data-act="adm-q" placeholder="Title, OM No. or department" value="' + esc(ADM.q) + '">' +
       (q ? '<div class="srows">' + (hits.length ? hits.map(function (x) { var v = C.view(x); return '<article class="srow" data-act="open" data-id="' + esc(x.id) + '" role="button" tabindex="0"><div class="srow-title">' + esc(v.title) + '</div><div class="srow-meta">' + esc([v.omNo, v.depts.join(', ')].filter(Boolean).join(' · ')) + '</div></article>'; }).join('') : '<p class="muted">No ruling matches.</p>') + '</div>' : '') + '</section>';
     h += pxRunCard();
+    h += scanRunCard();
     // Table repair
     var tf = ADM.tf;
     h += '<section class="pcard adm"><h2 class="rsec-h">Fix tables with AI (all posts)</h2><p class="muted small">Gemini reads each post\'s PDF where a table was flattened into loose lines, and puts the real table back. It runs on the server in the background.</p>' +
@@ -4235,12 +4953,40 @@ window.RLDocFix = (function () {
       '<p class="muted small" id="pxMsg" role="status"></p><div class="px-body">' + docPaper(res.html) + '</div></div>';
     document.body.appendChild(wrap);
   }
+  // A post whose file is a picture (a scanned letter saved as an image): OCR with layout.
+  function admScan(id) {
+    if (!window.RLScanX) { admNote(id, 'The scan reader did not load. Reload the page and try again.'); return; }
+    var x = C.state.byId[id] || {}; ADM.busy = 'px'; admNote(id, 'Reading the scan in this browser (about half a minute)…');
+    window.RLScanX.readPost({ id: id, name: x.name, mime: x.mime || x.mimeType, endpoint: ep(), pin: admPin() }, function (st, pr) { admNote(id, /recogni/i.test(st) ? 'Reading the scan… ' + Math.round((pr || 0) * 100) + '%' : 'Reading the scan… ' + st); })
+      .then(function (r) { ADM.busy = ''; r.images = r.pictures || r.images || 0; PX.prev = { id: id, res: r }; admNote(id, ''); pxPreview(id, r); })
+      .catch(function (e) { ADM.busy = ''; admNote(id, 'Could not read the scan: ' + String(e.message || e).slice(0, 100)); });
+  }
+  function scanPanel() {
+    if (!window.RLScanX) return;
+    window.RLScanX.panel({ endpoint: ep, pin: admPin,
+      items: function () { return C.state.items.map(function (x) { return { id: x.id, name: x.name, mime: x.mime || x.mimeType, title: C.view(x).title }; }); },
+      saved: function (id, res, ov) { if (ov) { C.state.ovFull = C.state.ovFull || {}; C.state.ovFull[id] = ov; } C.state.text[id] = { html: res.html, text: res.text }; } });
+  }
+  function scanRunCard() {
+    return '<section class="pcard adm"><h2 class="rsec-h">Lay out scanned posts (OCR, no AI)</h2>' +
+      '<p class="muted small">Scanned letters (pictures of pages) are read in this browser and laid out like the original: tables, centred and right-aligned lines, bold, underlines and the letterhead pictures. Stamps, signatures and handwriting are left out, and text you formatted by hand is left alone. Run it once for the existing posts; Continue later takes the new scanned posts.</p>' +
+      '<div class="pbtns"><button class="pdf" data-act="adm-scan-run">Open</button></div></section>';
+  }
   function admPdfx(id) {
+    var xx = C.state.byId[id] || {};
+    if (window.RLScanX && window.RLScanX.isImage({ name: xx.name, mime: xx.mime || xx.mimeType })) { admScan(id); return; }
     if (!window.RLPdfX) { admNote(id, 'The PDF reader did not load. Reload the page and try again.'); return; }
     ADM.busy = 'px'; admNote(id, 'Reading the PDF in this browser…');
     pxLoadPdf(id).then(function (res) {
       ADM.busy = '';
-      if (res.scanned) { admNote(id, 'This PDF is scanned (pictures of pages, no text layer), so it cannot be read without OCR. Use Fix tables (AI) or Full editor → Extract with layout.'); return; }
+      if (res.scanned) {
+        // A scan: read it with OCR in this browser and lay it out like the original (no AI).
+        if (!window.RLScanX) { admNote(id, 'This PDF is scanned and the scan reader did not load. Reload the page and try again.'); return; }
+        ADM.busy = 'px'; admNote(id, 'This PDF is scanned: reading it with OCR in this browser (about half a minute a page)…');
+        return window.RLScanX.readPost({ id: id, name: (C.state.byId[id] || {}).name, mime: 'application/pdf', endpoint: ep(), pin: admPin() }, function (st, pr) { admNote(id, /recogni/i.test(st) ? 'Reading the scan… ' + Math.round((pr || 0) * 100) + '%' : 'Reading the scan… ' + st); }).then(function (r2) {
+          ADM.busy = ''; r2.images = r2.pictures || 0; PX.prev = { id: id, res: r2 }; admNote(id, ''); pxPreview(id, r2);
+        });
+      }
       PX.prev = { id: id, res: res }; admNote(id, ''); pxPreview(id, res);
     }).catch(function (e) { ADM.busy = ''; admNote(id, 'Could not read the PDF: ' + String(e.message || e).slice(0, 100)); });
   }
@@ -4316,6 +5062,7 @@ window.RLDocFix = (function () {
     if (act === 'adm-px-save') { pxDoSave(); return true; }
     if (act === 'adm-px-close') { var w2 = document.querySelector('.sheet-wrap'); if (w2) w2.remove(); PX.prev = null; return true; }
     if (act === 'adm-px-run') { pxRunToggle(); return true; }
+    if (act === 'adm-scan-run') { scanPanel(); return true; }
     if (act === 'adm-px-reset') { if (window.confirm('Look at every post again from the first one?')) { pxRunPut({ i: 0, saved: 0, scanned: 0, kept: 0, failed: 0 }); PX.run = null; render(); } return true; }
     if (act === 'adm-tf' || act === 'adm-tf-restart') {
       if (act === 'adm-tf-restart' && !window.confirm('Check every post again from the first one?')) return true;
