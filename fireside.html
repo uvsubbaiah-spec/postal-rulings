@@ -1408,6 +1408,181 @@ if (typeof window !== 'undefined') window.RLPdfX = RLPdfX;
   }
   W.RLPageClean = { html: html, text: text, mobile: mobile };
 })(window);
+// The crux of a post for its Summary (no AI): what the order does, the key rates from its tables,
+// the other operative conditions and the date it takes effect.
+(function (W) {
+  var KW = /\b(shall|hereby|decided|sanction\w*|revis\w*|refix\w*|fix(?:ed|es)?|enhanc\w*|increas\w*|reduc\w*|with effect|w\.?e\.?f\.?|effective|come into force|admissible|entitled|allowed|permitted|rates?|charges?|fares?|ceiling|limit\w*|per cent|maximum|minimum|extended|withdrawn|supersed\w*|amended|clarified|directions?)\b|%|\u20b9|\bRs\.?\s?\d/gi;
+  var PRE = /^(and\s+)?whereas\b|^reference is (invited|made)|^the undersigned is directed to (refer|invite)|^i am directed to refer|^please refer|^with reference to|^in continuation of|^sir\b|^madam\b/i;
+  var INTRO = /(as follows|namely|the following( directions| orders| instructions)?)\s*[:\-–]*\s*$/i;
+  var OPER = /^(now,?\s+therefore|order|orders|directions?|it (is|has been) (hereby )?decided|the president is pleased|sanction (of the president )?is (hereby )?accorded)/i;
+  var AMT = /(\u20b9|\bRs\.?)\s?[\d,]+(\.\d+)?|\b\d[\d,]*(\.\d+)?\s*(%|per\s?cent|\/-)|\b\d+(\.\d+)?\s*(per\s+(km|kilomet\w+|hour|day|month|annum|session)|km\b)/i;
+  function clean(s) { return String(s || '').replace(/[\u00a0\u200b]/g, ' ').replace(/\s+/g, ' ').trim(); }
+  function sentences(t) {
+    var p = t.replace(/\b(No|Nos|Rs|Dr|Sh|Smt|Shri|Dt|dtd|Ref|Sl|Vol|Para|Art|Sec|Govt|Dept|Ltd|etc|viz|St|i\.e|e\.g|a\.m|p\.m)\./gi, '$1\u0001')
+      .replace(/(\d)\.(\d)/g, '$1\u0001$2').replace(/\b([A-Z])\.(?=\s?[A-Z0-9(])/g, '$1\u0001');
+    return p.replace(/([.!?])\s+(?=[A-Z(\u20b9"'])/g, '$1\n').split('\n').map(function (x) { return clean(x.replace(/\u0001/g, '.')); }).filter(Boolean);
+  }
+  function cut(s, n) {
+    n = n || 300; if (s.length <= n) return s;
+    var k = Math.max(s.lastIndexOf(';', n - 20), s.lastIndexOf(',', n - 20));
+    return (k > n * 0.5 ? s.slice(0, k) : s.slice(0, n - 10).replace(/\s\S*$/, '')) + '…';
+  }
+  function end(s) { s = s.replace(/[;,\s]+$/, ''); return /[.!?…:]$/.test(s) ? s : s + '.'; }
+  function notSummary(s) {
+    var t = clean(String(s || '').replace(/<[^>]+>/g, ' '));
+    return !!t && (t.length > 1400 || /<table/i.test(s || '') || PRE.test(t) || /^schedule\b/i.test(t));
+  }
+  function summary(html, text, title) {
+    var paras = [], tables = [];
+    if (html && typeof DOMParser !== 'undefined') {
+      try { if (W.RLPageClean) html = W.RLPageClean.html(html); } catch (e) {}
+      var d = new DOMParser().parseFromString('<div id="rl-cx">' + html + '</div>', 'text/html').getElementById('rl-cx');
+      if (d) {
+        [].slice.call(d.querySelectorAll('table')).forEach(function (tb) { if (!tb.parentElement.closest('table')) tables.push(tb); });
+        [].slice.call(d.querySelectorAll('p,div,li,h1,h2,h3,h4,h5,h6')).forEach(function (el) {
+          if (el.closest('table') || el.querySelector('p,div,li,table,h1,h2,h3,h4,h5,h6')) return;
+          var t = clean(el.textContent); if (t) paras.push(t);
+        });
+      }
+    }
+    if (!paras.length && text) {
+      var tx = String(text); try { if (W.RLPageClean) tx = W.RLPageClean.text(tx); } catch (e) {}
+      tx.split(/\n\s*\n/).forEach(function (b) { var t = clean(b); if (t) paras.push(t); });
+    }
+    if (!paras.length && !tables.length) return '';
+    // Subject: the "Subject:" line, else the post's title.
+    var subject = '';
+    for (var i = 0; i < paras.length && !subject; i++) { var m = /^sub(?:ject)?\s*[:.\-\u2013]\s*(.{8,300})/i.exec(paras[i]); if (m) subject = m[1]; }
+    if (!subject && title) subject = clean(String(title).replace(/\.(pdf|docx?)$/i, '').replace(/^\d{1,2}[.\/-]\d{1,2}[.\/-]\d{2,4}\s*[-–.:]?\s*/, ''));
+    subject = subject.replace(/[.;,\s]+$/, '');
+    // Operative part: from "NOW, THEREFORE" / "ORDER" / "DIRECTIONS" / "it has been decided" on, if the order has one.
+    var from = 0; for (i = 0; i < paras.length; i++) if (OPER.test(paras[i])) { from = i; break; }
+    var cands = [];
+    paras.forEach(function (p, pi) {
+      if (p.length < 40) return;
+      sentences(p).forEach(function (s, si) {
+        if (s.length < 40 || PRE.test(s) || /^(government of|ministry of|department of|no\.\s|f\.?\s?no|copy to|to\b)/i.test(s)) return;
+        var sc = (s.match(KW) || []).length + (AMT.test(s) ? 1.5 : 0) + (pi >= from && from > 0 ? 1.5 : 0) - (INTRO.test(s) ? 3 : 0) - (/^(now,?\s+therefore,?\s+)?in exercise of the powers/i.test(s) && INTRO.test(s) ? 2 : 0);
+        if (sc >= 2) cands.push({ s: s, sc: sc, k: pi * 100 + si });
+      });
+    });
+    cands.sort(function (a, b) { return b.sc - a.sc || a.k - b.k; });
+    var seen = {}, oper = [], extra = [];
+    cands.forEach(function (c) {
+      var key = c.s.toLowerCase().replace(/[^a-z0-9]/g, '').slice(0, 60); if (seen[key]) return; seen[key] = 1;
+      if (oper.length < 2 && !AMT.test(c.s)) oper.push(c);
+      else if (AMT.test(c.s) && extra.length < 3) extra.push(c);
+      else if (oper.length < 2) oper.push(c);
+    });
+    // Rates from the tables: each row's category and its amount.
+    var rows = [], lastCap = '';
+    tables.forEach(function (tb) {
+      var trs = [].slice.call(tb.rows || []), cap = '';
+      trs.forEach(function (tr) {
+        var cells = [].slice.call(tr.cells).map(function (c) { return clean(c.textContent); });
+        var filled = cells.filter(Boolean);
+        if (!filled.length) return;
+        if (filled.every(function (c) { return /^\(?\d{1,2}\)?$/.test(c); })) return;                       // (1) (2) (3)
+        if (filled.length === 1 && !AMT.test(filled[0]) && filled[0].length < 60) { cap = filled[0]; return; } // "Hire Charges"
+        var amtI = -1; cells.forEach(function (c, k) { if (amtI < 0 && AMT.test(c)) amtI = k; });
+        if (amtI < 0) return;
+        var label = ''; for (var k = 0; k < amtI; k++) if (/[A-Za-z]{3}/.test(cells[k])) label = cells[k];
+        label = label.replace(/\s*\((including|excluding)[^)]*\)/i, '').replace(/[.:;,\s]+$/, '');
+        var pre = cap && cap !== lastCap ? cap + ' — ' : ''; lastCap = cap;
+        rows.push(cut(pre + (label ? label + ': ' : '') + cells.slice(amtI).filter(Boolean).join('; '), 210));
+      });
+    });
+    var flat = paras.join(' ');
+    var eff = /(?:with effect (?:on and )?from|w\.?e\.?f\.?|effective from|come into force (?:on|from)(?: the)?)\s+(?:00\.00 hours on (?:the )?)?((?:\d{1,2}[.\/-]\d{1,2}[.\/-]\d{2,4})|(?:\d{1,2}(?:st|nd|rd|th)?\s+(?:day of\s+)?[A-Z][a-z]+,?\s+\d{4})|(?:[A-Z][a-z]+\s+\d{1,2},?\s+\d{4})|(?:the date of (?:issue|this (?:order|notification|O\.?M\.?))))/i.exec(flat);
+    var out = [];
+    var first = subject ? end(subject.charAt(0).toUpperCase() + subject.slice(1)) : (oper.length ? end(cut(oper.shift().s)) : '');
+    if (!first) return '';
+    out.push(first);
+    var EFF = /\b(effective|come into force|with effect)\b/i;
+    oper.sort(function (a, b) { return (EFF.test(a.s) && !AMT.test(a.s) ? 1 : 0) - (EFF.test(b.s) && !AMT.test(b.s) ? 1 : 0) || a.k - b.k; });
+    var late = oper.filter(function (c) { return EFF.test(c.s) && !AMT.test(c.s) && c.s.length < 120; });
+    oper.filter(function (c) { return late.indexOf(c) < 0; }).forEach(function (c) { out.push('- ' + end(cut(c.s))); });
+    rows.slice(0, 6).forEach(function (r) { out.push('- ' + end(r)); });
+    if (rows.length > 6) out.push('- ' + (rows.length - 6) + ' more rate(s) in the Schedule below.');
+    extra.sort(function (a, b) { return a.k - b.k; }).forEach(function (c) { if (out.join(' ').indexOf(c.s.slice(0, 50)) < 0) out.push('- ' + end(cut(c.s))); });
+    late.forEach(function (c) { out.push('- ' + end(cut(c.s))); });
+    var body = out.join(' ').toLowerCase();
+    if (eff && body.indexOf(eff[1].toLowerCase()) < 0) out.push('- Effective from ' + eff[1].replace(/\s+/g, ' ') + '.');
+    return out.length > 1 ? out.slice(0, 12).join('\n') : '';
+  }
+  W.RLCrux = { summary: summary, notSummary: notSummary };
+})(window);
+// Laptop / desktop: Classic fills the screen, and every design can show its phone layout in a phone frame.
+(function (W) {
+  if (W.RLView) return;
+  var D = W.document, framed = false;
+  try { framed = W.self !== W.top; } catch (e) { framed = true; }
+  var SIZES = [['Phone', 390, 844], ['Large phone', 430, 932], ['Tablet', 768, 1024]];
+  function css() {
+    if (D.getElementById('rl-view-css')) return;
+    var s = D.createElement('style'); s.id = 'rl-view-css';
+    s.textContent =
+      '@media (min-width:900px){' +
+        '[data-rl-app]{max-width:none!important;width:100%!important;box-shadow:none!important}' +
+        '[data-rl-fab]{right:24px!important}' +
+        'body[data-rl-split] [data-rl-fab]{right:calc(50vw + 24px)!important}' +
+      '}' +
+      '#rl-view-btn{position:fixed;left:14px;bottom:18px;z-index:9998;display:none;align-items:center;gap:7px;height:36px;padding:0 14px 0 11px;border:1px solid rgba(0,0,0,.12);border-radius:999px;background:rgba(255,255,255,.94);color:#1f1a15;font:600 13px/1 system-ui,-apple-system,"Segoe UI",sans-serif;box-shadow:0 6px 18px rgba(0,0,0,.18);cursor:pointer;opacity:.82;transition:opacity .15s,transform .15s}' +
+      '#rl-view-btn:hover{opacity:1;transform:translateY(-1px)}' +
+      '@media (min-width:900px) and (hover:hover){#rl-view-btn{display:inline-flex}}' +
+      '#rl-view-ov{position:fixed;inset:0;z-index:2147483000;background:rgba(12,14,22,.78);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:16px}' +
+      '#rl-view-ov .rv-bar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;justify-content:center}' +
+      '#rl-view-ov .rv-bar button{height:34px;padding:0 14px;border-radius:999px;border:1px solid rgba(255,255,255,.35);background:transparent;color:#fff;font:600 13px/1 system-ui,-apple-system,"Segoe UI",sans-serif;cursor:pointer}' +
+      '#rl-view-ov .rv-bar button[aria-pressed="true"]{background:#fff;color:#111;border-color:#fff}' +
+      '#rl-view-ov .rv-bar .rv-close{background:#fff;color:#111;border-color:#fff;margin-left:8px}' +
+      '#rl-view-ov .rv-dev{background:#0d0d10;border-radius:38px;padding:12px;box-shadow:0 30px 80px rgba(0,0,0,.55),inset 0 0 0 2px #2a2a30;transition:width .2s,height .2s}' +
+      '#rl-view-ov iframe{display:block;width:100%;height:100%;border:0;border-radius:27px;background:#fff}' +
+      '#rl-view-ov .rv-note{color:rgba(255,255,255,.7);font:12px/1.4 system-ui,sans-serif}';
+    (D.head || D.documentElement).appendChild(s);
+  }
+  function fit(dev, w, h) {
+    var maxH = W.innerHeight - 120, maxW = W.innerWidth - 40, k = Math.min(1, maxH / (h + 24), maxW / (w + 24));
+    dev.style.width = Math.round((w + 24) * Math.min(1, maxW / (w + 24))) + 'px';
+    dev.style.height = Math.round((h + 24) * k) + 'px';
+  }
+  function open() {
+    if (D.getElementById('rl-view-ov')) return;
+    var ov = D.createElement('div'); ov.id = 'rl-view-ov'; ov.setAttribute('role', 'dialog'); ov.setAttribute('aria-label', 'Mobile view');
+    var bar = D.createElement('div'); bar.className = 'rv-bar';
+    var dev = D.createElement('div'); dev.className = 'rv-dev';
+    var fr = D.createElement('iframe'); fr.title = 'Mobile view of the app'; fr.src = W.location.href;
+    dev.appendChild(fr);
+    var cur = 0;
+    try { cur = Math.max(0, Math.min(SIZES.length - 1, parseInt(W.localStorage.getItem('rl_view_size') || '0', 10) || 0)); } catch (e) {}
+    var btns = SIZES.map(function (z, i) {
+      var b = D.createElement('button'); b.type = 'button'; b.textContent = z[0];
+      b.onclick = function () { cur = i; try { W.localStorage.setItem('rl_view_size', String(i)); } catch (e) {} paint(); };
+      bar.appendChild(b); return b;
+    });
+    var close = D.createElement('button'); close.type = 'button'; close.className = 'rv-close'; close.textContent = 'Back to full screen';
+    close.onclick = shut; bar.appendChild(close);
+    var note = D.createElement('div'); note.className = 'rv-note'; note.textContent = 'This is how the app looks on a phone. Press Esc to return.';
+    function paint() { btns.forEach(function (b, i) { b.setAttribute('aria-pressed', i === cur ? 'true' : 'false'); }); fit(dev, SIZES[cur][1], SIZES[cur][2]); }
+    function onKey(e) { if (e.key === 'Escape') shut(); }
+    function onResize() { paint(); }
+    function shut() { W.removeEventListener('keydown', onKey); W.removeEventListener('resize', onResize); if (ov.parentNode) ov.parentNode.removeChild(ov); D.documentElement.style.overflow = ''; }
+    ov.onclick = function (e) { if (e.target === ov) shut(); };
+    ov.appendChild(bar); ov.appendChild(dev); ov.appendChild(note);
+    D.body.appendChild(ov); D.documentElement.style.overflow = 'hidden';
+    W.addEventListener('keydown', onKey); W.addEventListener('resize', onResize); paint();
+    try { close.focus(); } catch (e) {}
+  }
+  function button() {
+    if (framed || D.getElementById('rl-view-btn') || !D.body) return;
+    var b = D.createElement('button'); b.id = 'rl-view-btn'; b.type = 'button'; b.title = 'See how the app looks on a phone';
+    b.innerHTML = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="6" y="2" width="12" height="20" rx="2.5"/><line x1="11" y1="18" x2="13" y2="18"/></svg><span>Mobile view</span>';
+    b.onclick = open; D.body.appendChild(b);
+  }
+  css();
+  if (D.body) button(); else D.addEventListener('DOMContentLoaded', button);
+  W.RLView = { open: open };
+})(window);
+// end RL shared blocks
 window.RLDocFix = (function () {
   class DocFix {
 
@@ -3575,6 +3750,10 @@ window.RLDocFix = (function () {
     h += '<div class="admwrap">' + admBar(id) + '</div>';
     h += metaGrid(v);
     var sum = ov && ov.summaryHtml ? fixSum(ov.summaryHtml) : (v.summary ? esc(v.summary) : '');
+    // A saved "summary" that is really the order itself (a pasted schedule, the preamble) gives way to the crux.
+    if (sum && window.RLCrux) { try { if (window.RLCrux.notSummary((ov && ov.summaryHtml) || v.summary)) { var txs = C.state.text && C.state.text[id];
+      var cxs = window.RLCrux.summary(BLOGDOC[id] || (txs && txs.html) || (ov && ov.html) || '', (ov && ov.text) || (txs && txs.text) || '', v.title);
+      if (cxs) { sum = ''; C.state.sums = C.state.sums || {}; C.state.sums[id] = { text: cxs, label: 'Auto-generated' }; } } } catch (eCx) {} }
     var cachedSum = !sum && C.state.sums && C.state.sums[id];
     h += '<section class="rsec"><h2 class="rsec-h">Summary <span class="sumlabel" id="sumlabel">' + (sum ? 'Edited' : cachedSum ? esc(cachedSum.label) : '') + '</span></h2><div id="sumbody" data-id="' + esc(id) + '" data-edited="' + (sum ? '1' : '') + '">' +
       (sum ? '<div class="sumbox sumpaper" data-rl-doc="1">' + sum + '</div>' : cachedSum ? sumHtml(cachedSum.text) : '<p class="muted">Preparing a summary…</p>') + '</div></section>';
@@ -3623,7 +3802,11 @@ window.RLDocFix = (function () {
     if (!b || b.getAttribute('data-edited') === '1') return;
     if (C.state.sums && C.state.sums[id]) return;
     var local = '';
-    try { local = localSummary(plain); } catch (e) {}
+    // The crux from the post's own layout (tables included), else from its text.
+    try { if (window.RLCrux) { var tq = C.state.text && C.state.text[id], oq = (C.state.ovFull && C.state.ovFull[id]) || {}, vt = '';
+      try { vt = C.view(C.state.byId[id]).title; } catch (eV) {}
+      local = window.RLCrux.summary(BLOGDOC[id] || (tq && tq.html) || oq.html || '', plain, vt); } } catch (e) {}
+    if (!local) { try { local = localSummary(plain); } catch (e) {} }
     if (local) { setSummary(id, local, 'Auto-generated'); return; }
     var ep = (window.RL_CONFIG && window.RL_CONFIG.endpoint) || '';
     var none = function () { var bb = document.getElementById('sumbody'); if (bb && bb.getAttribute('data-id') === id && !(C.state.sums && C.state.sums[id])) bb.innerHTML = '<p class="muted">No summary is available for this ruling yet.</p>'; };
