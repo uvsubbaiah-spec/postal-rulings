@@ -2759,6 +2759,13 @@ window.RLDocFix = (function () {
       scope = scope.concat(toks(String(d.title || '').replace(/\bta\b/gi, 'travelling allowance') + ' ' + subj));
     });
     if (!all.length) return null;
+    // When several orders match, the latest one governs (e.g. 7th CPC rates over 6th CPC rates).
+    var dn = {}, dl = (docs || []).filter(function (d) { return d && (d.text || d.html); }).map(function (d) {
+      var m = /(\d{1,2})[.\/-](\d{1,2})[.\/-](\d{4})/.exec(String(d.date || '') + ' ' + String(d.title || '')) || /(\d{4})-(\d{2})-(\d{2})/.exec(String(d.date || ''));
+      var v = !m ? 0 : m[1].length === 4 ? +(m[1] + m[2] + m[3]) : +(m[3] + ('0' + m[2]).slice(-2) + ('0' + m[1]).slice(-2));
+      return { n: d.n, v: v };
+    }).filter(function (x) { return x.v; }).sort(function (a, b) { return a.v - b.v; });
+    dl.forEach(function (x, k) { dn[x.n] = dl.length > 1 ? k / (dl.length - 1) : 1; });
     var N = all.length, rateQ = RATEQ.test(q), qn = norm(q);
     var qNums = (qn.replace(/\b(19|20)\d\d\b/g, ' ').match(/\b\d{1,3}\b/g) || []).map(Number);
     var howMany = /how (many|long)|after how|within how|period of|years? of service/i.test(q);
@@ -2791,6 +2798,7 @@ window.RLDocFix = (function () {
       if (howMany) { var yrs = (u.t.match(/\d+\s*(?:,|and|&)?\s*(?=[\d\s,and&]*\s(?:years?|months?|days?)\b)/gi) || []).length; if (yrs) u.s *= 1 + Math.min(yrs, 3) * 0.35; }
       // Main provisions come before illustrations, FAQs and annexures.
       u.s *= 1.15 - 0.3 * (u.i / Math.max(1, u.of));
+      if (dn[u.n] !== undefined) u.s *= 1 + 0.35 * dn[u.n];
       if (rateQ && HASNUM.test(u.t)) u.s *= 1.6;
       if (BOILER.test(u.t)) u.s *= 0.25;
       if (u.t.length < 18) u.s *= 0.4;
@@ -2816,7 +2824,7 @@ window.RLDocFix = (function () {
     return {
       score: best.s, cov: best.cov,
       answer: say(best) + ' [' + best.n + ']',
-      sections: rest.length ? [{ heading: 'Also in the order', items: rest.map(function (u) { return say(u) + ' [' + u.n + ']'; }) }] : [],
+      sections: rest.length ? [{ heading: rest.some(function (u) { return u.n !== best.n; }) ? 'Also in the matching orders (older orders are superseded where the latest one differs)' : 'Also in the order', items: rest.map(function (u) { return say(u) + ' [' + u.n + ']'; }) }] : [],
       quotes: []
     };
   }
@@ -2913,10 +2921,11 @@ window.RLDocFix = (function () {
     if (!(d.busy || (d.ms && /no ai/i.test(String(d.ms.gem || ''))))) return d;
     var srcs = (d.sources || []).filter(function (s) { return s && s.id && !s.web && !s.note && !s.cghs; }).slice(0, 3);
     if (!srcs.length) return d;
-    var late = new Promise(function (r) { setTimeout(function () { r(null); }, 20000); });
-    return Promise.race([Promise.all(srcs.map(function (s) {
-      return C.loadText(s.id).then(function (t) { return { n: s.n, title: s.title, text: (t && t.text) || '', html: (t && t.html) || '' }; }, function () { return null; });
-    })), late]).then(function (docs) {
+    // Each order gets 12 s; the ones that arrive in time are used.
+    return Promise.all(srcs.map(function (s) {
+      return Promise.race([C.loadText(s.id).then(function (t) { return { n: s.n, title: s.title, date: s.date, text: (t && t.text) || '', html: (t && t.html) || '' }; }, function () { return null; }),
+        new Promise(function (r) { setTimeout(function () { r(null); }, 12000); })]);
+    })).then(function (docs) {
       var r = docs && RLDkx.answer(q, docs.filter(Boolean));
       if (r) { d.answer = r.answer; d.sections = r.sections; d.quotes = r.quotes; d.busy = false; d.local = true; }
       return d;
