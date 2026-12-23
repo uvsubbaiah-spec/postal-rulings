@@ -1390,7 +1390,88 @@ if (typeof window !== 'undefined') window.RLPdfX = RLPdfX;
         }
       }
     }
+    if (fixHeadings(d)) changed = true;
+    if (tableCopies(d)) changed = true;
     return changed ? d.innerHTML : h;
+  }
+  // Headings set on a line of their own (SCHEDULE, DIRECTIONS, NOTIFICATION, Explanatory Note …) are
+  // centred in the order; extraction often saves them justified or left.
+  var HEADS = /^(schedule|directions?|notification|explanatory note|office memorandum|memorandum|order|orders|annexure(\s*[-–—]?\s*[ivx\d]+)?|appendix(\s*[-–—]?\s*[ivx\d]+)?|proforma|preamble|corrigendum|addendum|circular|minutes|statement of objects and reasons)\.?$/i;
+  function isHeading(t) {
+    if (!t || t.length > 45 || /\d/.test(t) || /[:,;]$/.test(t)) return false;
+    if (HEADS.test(t)) return true;
+    var letters = t.replace(/[^A-Za-z]/g, ''); if (letters.length < 4) return false;
+    if (/^(to|from|subject|sub|ref|copy|dated?|encl|note|sir|madam|no)\b/i.test(t)) return false;
+    return letters.replace(/[^A-Z]/g, '').length / letters.length >= 0.9;
+  }
+  function fixHeadings(d) {
+    var ch = false;
+    [].slice.call(d.querySelectorAll('p,div,h1,h2,h3,h4,h5,h6')).forEach(function (el) {
+      if (el.closest('table,li') || el.querySelector('p,div,table,img')) return;
+      var t = txt(el); if (!isHeading(t)) return;
+      var st = (el.getAttribute('style') || '').replace(/text-align(-last)?\s*:[^;]*;?/gi, '').replace(/margin-left\s*:[^;]*;?/gi, '').replace(/;\s*$/, '');
+      el.setAttribute('style', (st ? st + '; ' : '') + 'text-align:center !important; text-align-last:center !important');
+      el.setAttribute('data-rl-center', '1'); ch = true;
+    });
+    return ch;
+  }
+  // A table that extraction first flattened into short lines (and then saved again as a real table, often
+  // at the end of the post): the short lines go and the table takes their place.
+  function words(t) { return (String(t || '').toLowerCase().replace(/₹/g, ' ').match(/[a-z]{2,}|\d+(?:\.\d+)?/g) || []).map(function (w) { return w === 'si' ? 'sl' : w; }); }
+  function tableCopies(d) {
+    var tables = [].slice.call(d.querySelectorAll('table')).filter(function (t) { return !t.parentElement.closest('table'); });
+    if (!tables.length) return false;
+    var tw = tables.map(function (t) { var s = {}; [].forEach.call(t.querySelectorAll('td,th'), function (c) { words(c.textContent).forEach(function (w) { s[w] = 1; }); }); return s; });
+    var blocks = [].slice.call(d.querySelectorAll('p,div,h1,h2,h3,h4,h5,h6,li,table')).filter(function (el) {
+      return !(el.tagName !== 'TABLE' && el.closest('table')) && !(el.tagName === 'TABLE' && el.parentElement.closest('table')) &&
+        (el.tagName === 'TABLE' || !el.querySelector('p,div,h1,h2,h3,h4,h5,h6,li,table'));
+    });
+    var ch = false, used = [];
+    var i = 0;
+    while (i < blocks.length) {
+      var el = blocks[i], t = txt(el);
+      if (el.tagName === 'TABLE' || !t || t.length > 160 || isHeading(t) || !el.isConnected) { i++; continue; }
+      var j = i, run = [];
+      while (j < blocks.length && blocks[j].tagName !== 'TABLE' && blocks[j].isConnected) {
+        var tj = txt(blocks[j]); if (tj && (tj.length > 160 || isHeading(tj))) break;
+        if (tj) run.push(blocks[j]); j++;
+      }
+      // For each table, the run's lines are taken while each line's words are in that table.
+      var bestT = -1, bestC = 0, bestRun = null;
+      tw.forEach(function (set, k) {
+        if (used[k]) return;
+        var part = [], rw = [];
+        for (var q = 0; q < run.length; q++) {
+          var w = words(txt(run[q])); if (!w.length) { part.push(run[q]); continue; }
+          var c = w.filter(function (x) { return set[x]; }).length / w.length;
+          if (c < 0.6) break;
+          part.push(run[q]); rw = rw.concat(w);
+        }
+        while (part.length && !words(txt(part[part.length - 1])).length) part.pop();
+        var avg = part.length ? part.reduce(function (a, b) { return a + txt(b).length; }, 0) / part.length : 999;
+        if (part.length < 4 || rw.length < 8 || avg >= 70) return;
+        var hit = rw.filter(function (w) { return set[w]; }).length / rw.length;
+        var nums = rw.filter(function (w) { return /^\d/.test(w); }), nh = nums.length ? nums.filter(function (w) { return set[w]; }).length / nums.length : 1;
+        if (hit >= 0.85 && nh >= 0.7 && (hit * part.length) > bestC) { bestC = hit * part.length; bestT = k; bestRun = part; }
+      });
+      if (bestRun) run = bestRun;
+      {
+        if (bestT >= 0) {
+          var tb = tables[bestT], box = tb.parentElement && tb.parentElement !== d && tb.parentElement.children.length === 1 ? tb.parentElement : tb;
+          // The heading saved just above the moved table ("SCHEDULE" a second time) goes with it.
+          var prev = box.previousElementSibling;
+          var after = run[run.length - 1].nextElementSibling === box || (run[run.length - 1].nextElementSibling && !txt(run[run.length - 1].nextElementSibling) && run[run.length - 1].nextElementSibling.nextElementSibling === box);
+          if (!after) {
+            if (prev && isHeading(txt(prev)) && blocks.slice(Math.max(0, i - 2), i).some(function (b) { return txt(b).toLowerCase() === txt(prev).toLowerCase(); })) prev.remove();
+            run[0].parentNode.insertBefore(box, run[0]);
+          }
+          run.forEach(function (b) { b.remove(); });
+          used[bestT] = 1; ch = true;
+        }
+      }
+      i = Math.max(j, i + 1);
+    }
+    return ch;
   }
   function text(raw) {
     if (!raw) return raw;
@@ -2942,7 +3023,7 @@ window.RLDocFix = (function () {
 // DakSi reader (no AI): finds the sentences and table rows of a ruling that answer a question.
 // RLDkx.answer(question, [{ n, title, text, html }]) -> { answer, sections, quotes, score } or null.
   (function (W) {
-  var STOP = ' a an the of to for in on at by is are was be been as or and with from what which who whom when where why how can may shall will would does do did any all this that these those there under about my me i we our it its into rule rules ruling rulings order orders om office memorandum please tell give explain regarding whether should employee employees government central per cent ';
+  var STOP = ' a an the of to for in on at by is are was be been as or and with from what which who whom when where why how can may shall will would does do did any all this that these those there under about my me i we our it its into rule rules ruling rulings order orders om office memorandum please tell give explain regarding whether should employee employees government central per cent instruction instructions provision provisions guideline guidelines detail details latest current present admissible applicable ';
   var SYN = { auto: ['autorickshaw'], rickshaw: ['autorickshaw'], mileage: ['mileage', 'km'], ta: ['travelling'], da: ['dearness'], hra: ['house', 'rent'],
     ccl: ['child', 'care', 'leave'], ltc: ['leave', 'travel', 'concession'], gds: ['gramin', 'dak', 'sevak'], cea: ['children', 'education'],
     macp: ['macp'], dni: ['increment'], npa: ['non', 'practising'], cghs: ['cghs'], gpf: ['provident'], nps: ['pension'], km: ['km'],
@@ -3022,7 +3103,7 @@ window.RLDocFix = (function () {
   }
   function answer(q, docs) {
     var qc = qTokens(q); if (!qc.length) return null;
-    var all = [], scope = [];
+    var all = [], scope = [], scopeOf = {}, docN = [];
     (docs || []).forEach(function (d) {
       if (!d || !(d.text || d.html)) return;
       // Footers, page numbers and page-break gaps are not part of the order.
@@ -3030,7 +3111,8 @@ window.RLDocFix = (function () {
       all = all.concat(units(d));
       // Words of the title and the Subject line describe the whole order, not the answer.
       var subj = (String(d.text || '').match(/subject\s*:?([^\n]{0,240})/i) || [])[1] || '';
-      scope = scope.concat(toks(String(d.title || '').replace(/\bta\b/gi, 'travelling allowance') + ' ' + subj));
+      var sc0 = toks(String(d.title || '').replace(/\bta\b/gi, 'travelling allowance') + ' ' + subj);
+      scope = scope.concat(sc0); scopeOf[d.n] = sc0; docN.push(d.n);
     });
     if (!all.length) return null;
     // When several orders match, the latest one governs (e.g. 7th CPC rates over 6th CPC rates).
@@ -3054,10 +3136,33 @@ window.RLDocFix = (function () {
     }
     var C = qc.map(function (alts) {
       var df = 0; all.forEach(function (u) { if (has(u.tk, alts)) df++; });
-      var sc = has(scope, alts);
-      return { alts: alts, df: df, idf: df ? Math.pow(Math.log(1 + N / df), 2) * (sc ? 0.25 : 1) : 0, scope: sc };
+      var sc = has(scope, alts), raw = df ? Math.pow(Math.log(1 + N / df), 2) : 0;
+      return { alts: alts, df: df, raw: raw, idf: raw * (sc ? 0.25 : 1), scope: sc };
     }).filter(function (c) { return c.df; });
     if (!C.length) return null;
+    // A question that only names the order's subject ("honorarium for guest faculty") asks what the
+    // order provides: answer with all its operative lines, not the few that repeat the subject words.
+    var rawAll = C.reduce(function (a, c) { return a + c.raw; }, 0) || 1;
+    var rawScope = C.filter(function (c) { return c.scope; }).reduce(function (a, c) { return a + c.raw; }, 0);
+    if (C.every(function (c) { return c.scope; }) && rawScope / rawAll >= 0.99) { var tp = topic(); if (tp) return tp; }
+    function topic() {
+      var best = null, bestK = -1;
+      docN.forEach(function (n) {
+        var k = C.filter(function (c) { return has(scopeOf[n] || [], c.alts); }).length + (dn[n] || 0) * 0.5;
+        if (k > bestK) { bestK = k; best = n; }
+      });
+      var us = all.filter(function (u) { return u.n === best; });
+      var SKIP = /hindi version|^(to|copy( forwarded)? to)\b|all ministries|^\(?[ivx]+\.?\)?$|^\d+\.?$|issued? (in|after) consultation|consultation with (the )?(ministry|controller|department)|^\(.*\)\s*(director|secretary|under|deputy)|\btel\.?\s*\d|^(sd\/?-?|yours faithfully)/i;
+      var first = -1;
+      us.forEach(function (u, k) { if (first < 0 && u.t.length >= 60 && !BOILER.test(u.t) && !/^subject\s*:/i.test(u.t)) first = k; });
+      if (first < 0) return null;
+      var body = us.slice(first).filter(function (u) { return !BOILER.test(u.t) && !SKIP.test(u.t.trim()) && (u.t.length >= 25 || HASNUM.test(u.t)); });
+      if (body.length < 2) return null;
+      var say = function (u) { var t = u.t.length > 450 ? u.t.slice(0, 447) + '…' : u.t; return u.kind === 'row' && u.ctx ? t + ' (' + u.ctx.replace(/[:\s]+$/, '') + ')' : t; };
+      var lead = body[0], items = body.slice(1, 13);
+      return { score: 1, cov: 1, topic: true, answer: say(lead) + ' [' + best + ']',
+        sections: items.length ? [{ heading: 'What the order provides', items: items.map(function (u) { return say(u) + ' [' + best + ']'; }) }] : [], quotes: [] };
+    }
     var core = C.filter(function (c) { return !c.scope; }); if (!core.length) core = C;
     var coreW = core.reduce(function (a, c) { return a + c.idf; }, 0) || 1;
     all.forEach(function (u) {
