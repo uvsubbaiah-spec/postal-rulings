@@ -2096,9 +2096,12 @@ if (typeof window !== 'undefined') window.RLPdfX = RLPdfX;
     tessP = new Promise(function (res, rej) { var s = W.document.createElement('script'); s.src = TESS; s.onload = function () { res(W.Tesseract); }; s.onerror = function () { tessP = null; rej(new Error('Could not load the text reader (Tesseract).')); }; W.document.head.appendChild(s); });
     return tessP;
   }
+  // The reader reports to the post being read right now (a worker can outlive one page, so it must not keep an old callback).
+  var tessNow = null;
   function worker(onp) {
+    tessNow = onp || null;
     if (wk) return wk;
-    wk = loadTess().then(function (T) { return T.createWorker('eng+hin', 1, { logger: function (m) { if (onp && m && m.status) onp(m.status, m.progress || 0); } }); });
+    wk = loadTess().then(function (T) { return T.createWorker('eng+hin', 1, { logger: function (m) { if (tessNow && m && m.status) tessNow(m.status, m.progress || 0); } }); });
     wk.catch(function () { wk = null; });
     return wk;
   }
@@ -2224,14 +2227,27 @@ if (typeof window !== 'undefined') window.RLPdfX = RLPdfX;
     var b = box.querySelector('[data-k="go"]'); b.textContent = on ? 'Stop' : (items.length - left ? 'Continue' : 'Start');
     box.querySelector('[data-k="reset"]').style.display = on || !(items.length - left) ? 'none' : '';
   }
+  // A post that goes quiet for this long (the reader hangs on a big or odd scan, or a download stalls) is given up,
+  // so the run moves on instead of sitting at one percentage for ever. Each post also gets a fresh reader.
+  var STALL_MS = 180000, stepTok = 0;
   function step() {
     var s = run; if (!s || !s.on || !host) return;
+    var tok = ++stepTok;
     var items = host.items(), x = null;
     for (var i = 0; i < items.length; i++) if (!s.done[items[i].id]) { x = items[i]; break; }
     if (!x) { s.on = false; s.now = ''; s.last = 'Finished. New scanned posts are taken the next time you press Continue.'; stPut(s); paint(); done(); return; }
     var ep = host.endpoint(), pin = host.pin(), name = String(x.title || x.name || x.id).slice(0, 70);
-    var next = function (what, how) { s[what] = (s[what] || 0) + 1; s.done[x.id] = what; s.now = ''; s.last = name + ': ' + how; stPut(s); paint(); setTimeout(step, 400); };
-    s.now = name + ': checking…'; paint();
+    // Whichever comes first settles this post: its result, or the watchdog. Anything arriving later is ignored.
+    var settled = false, watch = null;
+    var current = function () { return !settled && tok === stepTok && !!run && run.on; };
+    var beat = function () { clearTimeout(watch); watch = setTimeout(function () { if (!current()) return; done(); next('failed', 'no news for 3 minutes, left as it was'); }, STALL_MS); };
+    var next = function (what, how) {
+      if (settled || tok !== stepTok) return;
+      settled = true; clearTimeout(watch);
+      s[what] = (s[what] || 0) + 1; s.done[x.id] = what; s.now = ''; s.last = name + ': ' + how; stPut(s); paint(); done();
+      setTimeout(step, 400);
+    };
+    s.now = name + ': checking…'; paint(); beat();
     var scanned = isImage(x) ? Promise.resolve(true) : (s.marks && s.marks[x.id] === 'done') ? Promise.resolve(false) : (s.marks && s.marks[x.id] === 'scanned') ? Promise.resolve(true)
       : getJ(ep, 'text=' + encodeURIComponent(x.id)).then(function (d) { return !!(d && d.ocr); }).catch(function () { return false; });
     scanned.then(function (isScan) {
@@ -2242,8 +2258,13 @@ if (typeof window !== 'undefined') window.RLPdfX = RLPdfX;
         return getJ(ep, 'text=' + encodeURIComponent(x.id)).catch(function () { return {}; }).then(function (t) {
           if (!plainSaved(t && t.html) && !(o.html)) return next('kept', 'already laid out');
           var o2 = { id: x.id, name: x.name, mime: x.mime || x.mimeType, endpoint: ep, pin: pin };
-          return readPost(o2, function (st, pr) { s.now = name + ': ' + (/recogni/i.test(st) ? 'reading ' + Math.round((pr || 0) * 100) + '%' : st); paint(); }).then(function (res) {
-            if (!run || !run.on) return;
+          return readPost(o2, function (st, pr) {
+            if (!current()) return;
+            beat();
+            s.now = name + ': ' + (/recogni/i.test(st) ? 'reading ' + Math.round((pr || 0) * 100) + '%' : st); paint();
+          }).then(function (res) {
+            if (!current()) return;
+            beat();
             var words = String(res.text || '').replace(/\s+/g, ' ').trim().length;
             if (words < 40) return next('kept', 'too little text found on the scan');
             return savePost(o2, res).then(function (r) {
