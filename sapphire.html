@@ -2473,7 +2473,7 @@ if (typeof window !== 'undefined') window.RLPdfX = RLPdfX;
   }
   css();
   if (D.body) button(); else D.addEventListener('DOMContentLoaded', button);
-  W.RLView = { open: open };
+  var rvBell = null, rvTries = 0; function rvPlace() { var b = D.getElementById('rl-view-btn'); if (!b) return; if (!rvBell || !rvBell.isConnected) { rvBell = null; var ps = D.querySelectorAll('svg path'); for (var i = 0; i < ps.length; i++) { if ((ps[i].getAttribute('d') || '').indexOf('M6 8a6 6 0 0 1 12 0') === 0) { rvBell = ps[i].closest('svg').parentElement; break; } } } if (!rvBell) return; var r = rvBell.getBoundingClientRect(); if (!r.width) return; b.style.position = 'absolute'; b.style.bottom = 'auto'; b.style.left = (r.right + W.scrollX + 8) + 'px'; b.style.top = (r.top + W.scrollY + (r.height - 36) / 2) + 'px'; } var rvT = setInterval(function () { rvPlace(); if (++rvTries > 40) clearInterval(rvT); }, 500); W.addEventListener('resize', rvPlace); W.RLView = { open: open };
 })(window);
 // end RL shared blocks
 window.RLDocFix = (function () {
