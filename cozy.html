@@ -2324,7 +2324,8 @@ if (typeof window !== 'undefined') window.RLPdfX = RLPdfX;
         'body[data-rl-split] [data-rl-fab]{right:calc(50vw + 24px)!important}' +
       '}' +
       '#rl-view-btn{position:fixed;left:14px;bottom:calc(72px + env(safe-area-inset-bottom,0px));z-index:9998;display:none;align-items:center;gap:7px;height:36px;padding:0 14px 0 11px;border:1px solid rgba(0,0,0,.12);border-radius:999px;background:rgba(255,255,255,.94);color:#1f1a15;font:600 13px/1 system-ui,-apple-system,"Segoe UI",sans-serif;box-shadow:0 6px 18px rgba(0,0,0,.18);cursor:pointer;opacity:.82;transition:opacity .15s,transform .15s}' +
-      '#rl-view-btn:hover{opacity:1;transform:translateY(-1px)}' +'#rl-view-btn{width:36px;padding:0;justify-content:center}#rl-view-btn span{display:none}' +'body:has(.dlbar) #rl-view-btn{bottom:calc(160px + env(safe-area-inset-bottom,0px))}' +
+      '#rl-view-btn:hover{opacity:1;transform:translateY(-1px)}' +'#rl-view-btn{width:36px;padding:0;justify-content:center}#rl-view-btn span{display:none}' +
+      '#rl-view-btn.rv-flat{background:none;border-color:transparent;box-shadow:none;opacity:1}#rl-view-btn.rv-flat:hover{background:rgba(128,128,128,.16);transform:none}#rl-view-btn.rv-flat svg{width:19px;height:19px}' +'body:has(.dlbar) #rl-view-btn{bottom:calc(160px + env(safe-area-inset-bottom,0px))}' +
       '@media (min-width:900px) and (hover:hover){#rl-view-btn{display:inline-flex}}' +
       '#rl-view-ov{position:fixed;inset:0;z-index:2147483000;background:rgba(12,14,22,.78);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:16px}' +
       '#rl-view-ov .rv-bar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;justify-content:center}' +
@@ -2376,7 +2377,61 @@ if (typeof window !== 'undefined') window.RLPdfX = RLPdfX;
   }
   css();
   if (D.body) button(); else D.addEventListener('DOMContentLoaded', button);
-  var rvBell = null, rvTries = 0; function rvFind() { if (rvBell && rvBell.isConnected) return rvBell; var ps = D.querySelectorAll('svg path'); for (var i = 0; i < ps.length; i++) { if ((ps[i].getAttribute('d') || '').indexOf('M6 8a6 6 0 0 1 12 0') === 0) { rvBell = ps[i].closest('svg').parentElement; return rvBell; } } return null; } function rvPlace() { var b = D.getElementById('rl-view-btn'), bl = rvFind(); if (!b || !bl) return false; var r = bl.getBoundingClientRect(); if (!r.width) return false; b.style.position = 'absolute'; b.style.bottom = 'auto'; b.style.left = (r.right + W.scrollX + 8) + 'px'; b.style.top = (r.top + W.scrollY + (r.height - 36) / 2) + 'px'; return true; } var rvRaf = 0; function rvSoon() { if (!rvRaf) rvRaf = requestAnimationFrame(function () { rvRaf = 0; rvPlace(); }); } if (D.body) { new MutationObserver(rvSoon).observe(D.body, { childList: true, subtree: true }); } W.addEventListener('load', rvSoon); W.addEventListener('resize', rvSoon); rvSoon(); W.RLView = { open: open };
+  // The button sits inside a bar, never loose on the page: beside the Alerts bell in the top bar; where that bar has
+  // no bell (an open post, the CGHS pages), just before its right-hand icons; in the other designs, at the end of the
+  // bottom menu. Where there is no bar it is not shown.
+  function rvRect(e) { var r = e ? e.getBoundingClientRect() : null; return r && r.width && r.height ? r : null; }
+  function rvSpot() {
+    var links = D.querySelectorAll('nav.nav > a'), last = links[links.length - 1], r = rvRect(last), i, s, p;
+    if (r) return { x: Math.min(r.right + 6, D.documentElement.clientWidth - 42), y: r.top + r.height / 2, flat: W.getComputedStyle(last).color };
+    var app = D.querySelector('[data-rl-app]'), bar = null, cells = [];
+    if (!app) return null;
+    var svgs = app.querySelectorAll('svg'), top = [];
+    for (i = 0; i < svgs.length; i++) { r = rvRect(svgs[i]); if (r && r.bottom > 0 && r.top < 110) top.push(svgs[i]); }
+    for (i = 0; i < top.length; i++) {
+      p = top[i].querySelector('path');
+      if (p && (p.getAttribute('d') || '').indexOf('M6 8a6 6 0 0 1 12 0') === 0) { r = rvRect(top[i].parentElement) || rvRect(top[i]); return { x: r.right + 8, y: r.top + r.height / 2, flat: '' }; }
+    }
+    if (!top.length) return null;
+    for (bar = top[0]; bar.parentElement && bar.parentElement !== app && bar.parentElement.getBoundingClientRect().height <= 130; ) bar = bar.parentElement;
+    var br = rvRect(bar); if (!br || br.width < 300) return null;
+    for (i = 0; i < top.length; i++) {
+      if (!bar.contains(top[i]) || top[i].closest('[data-rl-arrow]')) continue;
+      r = rvRect(top[i]);
+      // The icon's own box, not the bare drawing (a wrapper without a size of its own is stepped over). Taken from the
+      // middle outwards, so an icon that is spinning does not nudge the button.
+      for (s = top[i].parentElement; s && s !== bar; s = s.parentElement) {
+        p = rvRect(s); if (p && p.width >= 160) break;
+        if (p) { var hw = (s.offsetWidth || p.width) / 2, mx = (p.left + p.right) / 2; r = { left: mx - hw, right: mx + hw, top: p.top, height: p.height }; }
+      }
+      cells.push({ l: r.left, r: r.right, y: r.top + r.height / 2, c: W.getComputedStyle(top[i]).stroke });
+    }
+    // The widest free stretch of the bar; the button goes at its right end, next to the icons there. No room: not shown.
+    cells.sort(function (m, n) { return m.l - n.l; });
+    if (!cells.length) return null;
+    var end = cells[cells.length - 1], best = null, gap = 0, till = br.left; cells.push({ l: br.right - 7, y: end.y });
+    cells.forEach(function (c) { if (c.l - till > gap) { gap = c.l - till; best = c; } till = Math.max(till, c.r || 0); });
+    return gap < 46 ? null : { x: best.l - 41, y: best.y, flat: end.c };
+  }
+  function rvPlace() {
+    var b = D.getElementById('rl-view-btn'), at = null; if (!b) return;
+    try { at = rvSpot(); } catch (e) {}
+    var st = at ? 'position:fixed;bottom:auto;left:' + Math.round(at.x) + 'px;top:' + Math.round(at.y - 18) + 'px;z-index:51' + (at.flat ? ';color:' + at.flat : '') : 'display:none';
+    if (b.getAttribute('style') !== st) b.setAttribute('style', st);
+    b.className = at && at.flat ? 'rv-flat' : '';
+  }
+  var rvRaf = 0, rvLate = 0;
+  // At once, and again when the page has settled (a slow page can still be laying itself out the first time).
+  function rvSoon() {
+    if (!rvRaf) rvRaf = requestAnimationFrame(function () { rvRaf = 0; rvPlace(); });
+    clearTimeout(rvLate); rvLate = setTimeout(rvPlace, 350);
+  }
+  function rvWatch() { new MutationObserver(rvSoon).observe(D.body, { childList: true, subtree: true }); rvSoon(); }
+  if (D.body) rvWatch(); else D.addEventListener('DOMContentLoaded', rvWatch);
+  W.addEventListener('load', rvSoon); W.addEventListener('resize', rvSoon);
+  W.addEventListener('scroll', function (e) { if (e.target.getAttribute && e.target.getAttribute('data-rl-row')) rvSoon(); }, true);
+  try { D.fonts.ready.then(rvSoon); } catch (e) {}
+  W.RLView = { open: open };
 })(window);
 // end RL shared blocks
 window.RLDocFix = (function () {
