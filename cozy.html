@@ -2171,7 +2171,7 @@ if (typeof window !== 'undefined') window.RLPdfX = RLPdfX;
           var vp0 = page.getViewport({ scale: 1 }), k = Math.max(1, Math.min(4, 2200 / vp0.width)), vp = page.getViewport({ scale: k });
           var cv = W.document.createElement('canvas'); cv.width = Math.round(vp.width); cv.height = Math.round(vp.height);
           var cx = cv.getContext('2d'); cx.fillStyle = '#fff'; cx.fillRect(0, 0, cv.width, cv.height);
-          if (onp) onp('Page ' + n + ' of ' + pdf.numPages, 0);
+          if (onp && onp('Page ' + n + ' of ' + pdf.numPages, 0) === false) throw new Error('stopped');
           return page.render({ canvasContext: cx, viewport: vp }).promise.then(function () { return readCanvas(prep(cv), onp); });
         }).then(function (r) {
           outH.push(r.html.replace(/^<div[^>]*>|<\/div>$/g, '')); outT.push(r.text); tb += r.tables; pics += r.pictures;
@@ -2260,11 +2260,15 @@ if (typeof window !== 'undefined') window.RLPdfX = RLPdfX;
         return getJ(ep, 'text=' + encodeURIComponent(x.id)).catch(function () { return {}; }).then(function (t) {
           if (!plainSaved(t && t.html) && !(o.html)) return next('kept', 'already laid out');
           var o2 = { id: x.id, name: x.name, mime: x.mime || x.mimeType, endpoint: ep, pin: pin };
-          var pageNow = '';
+          var pageNow = '', t1 = 0;
           return readPost(o2, function (st, pr) {
-            if (!current()) return;
+            if (!current()) return false;
             beat();
-            if (/^Page /.test(st)) pageNow = st + ' · ';
+            // After three pages the speed is known: a scan that cannot finish in time is left at once, not after the full wait.
+            var pg = /^Page (\d+) of (\d+)$/.exec(st);
+            if (pg && +pg[1] === 1) t1 = Date.now();
+            if (pg && t1 && +pg[1] > 3 && (Date.now() - t1) / (pg[1] - 1) * pg[2] > POST_MAX_MS * 1.5) { next('failed', pg[2] + ' pages, too long to read here, left as it was'); return false; }
+            if (pg) pageNow = st + ' · ';
             s.now = name + ': ' + (/recogni/i.test(st) ? pageNow + 'reading ' + Math.round((pr || 0) * 100) + '%' : st); paint();
           }).then(function (res) {
             if (!current()) return;
