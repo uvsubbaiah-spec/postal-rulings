@@ -2484,7 +2484,11 @@ window.RLDocFix = (function () {
       tb.setAttribute('data-rl-styled', '4');
       const keepTw = sized ? (tb.style.width || '') : '', keepTl = sized ? (tb.style.tableLayout || '') : '';
       tb.setAttribute('style', T.tbl + (sized ? (keepTw ? 'width:' + keepTw + ';min-width:0;' : '') + (keepTl ? 'table-layout:' + keepTl + ';' : '') : ''));
-      if (!sized) { tb.querySelectorAll('colgroup').forEach(x => x.remove()); tb.removeAttribute('width'); }
+      // A table copied cell for cell from its source keeps that source's header rows,
+      // alignment and column widths.
+      const src = tb.getAttribute('data-rl-src');
+      const own = (c) => src && c.style ? 'text-align:' + (c.style.textAlign || 'left') + ';vertical-align:' + (c.style.verticalAlign || 'top') + ';padding:' + (c.tagName === 'TH' ? '8px' : '7px 9px') + ';line-height:1.45;' : '';
+      if (!sized && !src) { tb.querySelectorAll('colgroup').forEach(x => x.remove()); tb.removeAttribute('width'); }
       const rows = Array.from(tb.rows);
       // A header that spans two Excel-style rows (a top cell with rowSpan=2
       // sitting beside its own sub-column headers on row 2) is still all
@@ -2492,10 +2496,11 @@ window.RLDocFix = (function () {
       // A table made without a header (To table with the header box off, or
       // No header) keeps its first row as a normal row.
       const noHead = tb.getAttribute('data-rl-nohead') === '1' && !(rows[0] && rows[0].querySelector('th'));
-      const headRows = noHead ? 0 : (rows[0] ? Math.max(1, ...Array.from(rows[0].cells).map(c => c.rowSpan || 1)) : 1);
+      const headRows = noHead ? 0 : src ? Math.min(+src || 0, rows.length) : (rows[0] ? Math.max(1, ...Array.from(rows[0].cells).map(c => c.rowSpan || 1)) : 1);
+      const merged = !!src || rows.slice(headRows).some(r => Array.from(r.cells).some(c => c.rowSpan > 1));
       rows.forEach((tr, i) => {
         const isHead = i < headRows;
-        tr.setAttribute('style', isHead ? T.headTr : ((i % 2 === (noHead ? 1 : 0)) ? T.zebra : ''));
+        tr.setAttribute('style', isHead ? T.headTr : ((!merged && (i - headRows) % 2 === (tb.getAttribute('data-rl-zebra-first') && noHead ? 0 : 1)) ? T.zebra : ''));
         Array.from(tr.cells).forEach((cell, j) => {
           if (isHead) {
             const th = document.createElement('th');
@@ -2504,10 +2509,11 @@ window.RLDocFix = (function () {
             // without them silently undid every header merge on save.
             if (cell.colSpan > 1) th.colSpan = cell.colSpan;
             if (cell.rowSpan > 1) th.rowSpan = cell.rowSpan;
+            if (cell.getAttribute('data-rl-open')) th.setAttribute('data-rl-open', cell.getAttribute('data-rl-open'));
             // The header band is always the India Post red with white type: a
             // background the conversion guessed at is conversion noise, and
             // honouring it left the header white-on-white.
-            th.setAttribute('style', T.th + (sized && cell.style && cell.style.width ? 'width:' + cell.style.width + ';' : '') + (sized && cell.style && cell.style.whiteSpace ? 'white-space:' + cell.style.whiteSpace + ';' : ''));
+            th.setAttribute('style', T.th + own(cell) + (sized && cell.style && cell.style.width ? 'width:' + cell.style.width + ';' : '') + (sized && cell.style && cell.style.whiteSpace ? 'white-space:' + cell.style.whiteSpace + ';' : ''));
             // OCR / pasted headers often carry a white highlight background and
             // dark text, which is illegible on the red band — strip both.
             th.querySelectorAll('*').forEach(k => {
@@ -2521,7 +2527,7 @@ window.RLDocFix = (function () {
             const keepW = sized && cell.style && cell.style.width ? 'width:' + cell.style.width + ';' : '';
             const keepWs = sized && cell.style && cell.style.whiteSpace ? 'white-space:' + cell.style.whiteSpace + ';overflow-wrap:anywhere;' : '';
             cell.removeAttribute('width');
-            cell.setAttribute('style', T.td + (j === 0 ? T.first : '') + (j > 0 && this.isNumCell(txt) && !keepWs ? T.num : '') + own2 + keepW + keepWs);
+            cell.setAttribute('style', T.td + (src ? own(cell) : (j === 0 ? T.first : '') + (j > 0 && this.isNumCell(txt) && !keepWs ? T.num : '')) + own2 + keepW + keepWs);
           }
         });
       });
@@ -2541,7 +2547,7 @@ window.RLDocFix = (function () {
       // width:max-content is what gives the wrapper something to scroll: at
       // width:100% the columns squash and the text is clipped instead.
       tbl: 'width:100%;min-width:100%;border-collapse:collapse;font-size:13px;',
-      th: 'background:transparent;color:#fff;font-weight:700;font-size:var(--rl-th-fs,10.5px);letter-spacing:var(--rl-th-ls,.06em);text-transform:var(--rl-th-tt,uppercase);padding:10px 12px;text-align:left;line-height:1.35;border:1px solid var(--rl-th-bd,#8F0000);border-bottom:2px solid var(--rl-th-ul,#FFCB05);-webkit-text-fill-color:#fff;overflow-wrap:break-word;',
+      th: 'background:transparent;color:#fff;font-weight:700;font-size:var(--rl-th-fs,10.5px);letter-spacing:var(--rl-th-ls,.06em);text-transform:var(--rl-th-tt,uppercase);padding:10px 12px;text-align:left;line-height:1.35;border:1px solid var(--rl-th-bd,rgba(255,255,255,.55));border-bottom:2px solid var(--rl-th-ul,#FFCB05);-webkit-text-fill-color:#fff;overflow-wrap:break-word;',
       headTr: 'background:var(--rl-grad,#B30000);',
       td: 'padding:11px 14px;border:1px solid var(--rl-chip-line,#EFE2C8);vertical-align:top;line-height:1.55;color:#000;overflow-wrap:break-word;',
       first: 'font-weight:700;color:#6e0000;',
@@ -2799,6 +2805,56 @@ window.RLDocFix = (function () {
       .replace(/\u0000NL(\d+)\u0000/g, (m, i) => keep[+i] || '');
   }
 
+  // Every table shows its grid: light lines between header cells, darker lines between
+  // body cells, the frame around it. The tint on alternate rows is left out of a table
+  // whose rows are merged, where it ran unevenly behind the merged cells. A side listed in
+  // data-rl-open has no line in the source document either.
+  tblLook_(d) {
+    const HEAD = '1px solid var(--rl-th-line,rgba(255,255,255,.6))', END = '2px solid var(--rl-th-ul,#FFCB05)', GRID = '1px solid var(--rl-td-line,rgba(112,88,54,.45))';
+    d.querySelectorAll('table').forEach(tb => {
+      if (tb.hasAttribute('data-rl-design')) return;
+      const R = Array.from(tb.rows), src = tb.hasAttribute('data-rl-src'), own = tb.getAttribute('data-rl-keepfmt') === '1';
+      const box = tb.parentElement && tb.parentElement.getAttribute('data-rl-tblwrap') ? tb.parentElement : null;
+      const at0 = Array.from(tb.querySelectorAll('td'));
+      const band = R.map(r => r.cells.length > 0 && /rl-grad|b30000/i.test(r.getAttribute('style') || ''));
+      // a few unlined cells with no heading are a layout (names, form lines), not a grid
+      if (!src && R.length < 4 && !band.some(Boolean) && at0.length && at0.every(c => /border/i.test(c.getAttribute('style') || '') && !/solid|dotted|dashed|double/i.test(c.getAttribute('style')))) return;
+      // a table set narrower than its frame closes itself on the right
+      const short = box && /px$/.test(tb.style.width) && tb.style.minWidth !== '100%';
+      if (box && !own && tb.hasAttribute('border')) tb.style.setProperty('border', '0');
+      const used = [], at = []; let wide = 0;
+      R.forEach((r, i) => {
+        let j = 0; used[i] = used[i] || [];
+        Array.from(r.cells).forEach(c => {
+          while (used[i][j]) j++;
+          for (let a = i; a < Math.min(R.length, i + c.rowSpan); a++) { used[a] = used[a] || []; for (let b = j; b < j + c.colSpan; b++) used[a][b] = 1; }
+          at.push([c, i, j]); j += c.colSpan; if (j > wide) wide = j;
+        });
+      });
+      at.forEach(([c, i, j]) => {
+        const st = c.getAttribute('style') || '', open = c.getAttribute('data-rl-open') || '', dn = i + c.rowSpan;
+        if (!band[i] && (own || !/border/i.test(st) || /border(?:-width)?:\s*(?:none|0(?!\.))/i.test(st))) return;
+        const L = band[i] ? HEAD : GRID;
+        const set = (side, k, inside, line) => c.style.setProperty('border-' + side, open.indexOf(k) >= 0 ? 'none' : (inside || (!box && !band[i])) ? line : '0');
+        set('top', 't', i > 0 && (band[i] || !band[i - 1]), L);
+        set('left', 'l', j > 0, L);
+        set('right', 'r', j + c.colSpan < wide || short, L);
+        if (band[i] && !band[dn] && open.indexOf('b') < 0) c.style.setProperty('border-bottom', END);
+        else set('bottom', 'b', dn < R.length, L);
+        if (!band[i]) return;
+        if (src) { c.style.setProperty('text-transform', 'none'); c.style.setProperty('letter-spacing', '0'); c.style.setProperty('font-size', '13px'); }
+        else if (c.colSpan > 1 && !/right|center/.test(c.style.textAlign)) c.style.setProperty('text-align', 'center');
+      });
+      if (own) return;
+      if (box && /border/i.test(box.getAttribute('style') || '')) box.style.setProperty('border', GRID);
+      const body = R.filter((r, i) => !band[i]);
+      if (!src && !body.some(r => Array.from(r.cells).some(c => c.rowSpan > 1))) return;
+      body.forEach(r => [r].concat(Array.from(r.cells)).forEach(n => {
+        if (/background[^;]*(rl-zebra|fff3d1|255,\s*243,\s*209|rl-chip-bg|fcfaf6|252,\s*250,\s*246)/i.test(n.getAttribute('style') || '')) { n.style.removeProperty('background'); n.style.removeProperty('background-color'); }
+      }));
+    });
+  }
+
   normalizeShortLines_(html) {
     if (!html) return html;
     let d;
@@ -2814,13 +2870,14 @@ window.RLDocFix = (function () {
       const band = (c) => c.tagName === 'TH' || /background[^;]*(b30000|179,\s*0,\s*0|rl-grad)/i.test(c.getAttribute('style') || '');
       if (cs.every(band)) {
         tr.style.background = 'var(--rl-grad,#B30000)';
-        cs.forEach(c => { c.style.background = 'transparent'; c.style.setProperty('color', '#fff'); c.style.setProperty('-webkit-text-fill-color', '#fff'); c.style.setProperty('text-transform', 'var(--rl-th-tt,uppercase)'); c.style.setProperty('font-size', 'var(--rl-th-fs,10.5px)'); c.style.setProperty('letter-spacing', 'var(--rl-th-ls,.06em)'); c.style.setProperty('border-color', 'var(--rl-th-bd,#8F0000)'); c.style.setProperty('border-bottom-color', 'var(--rl-th-ul,#FFCB05)'); });
+        cs.forEach(c => { c.style.background = 'transparent'; c.style.setProperty('color', '#fff'); c.style.setProperty('-webkit-text-fill-color', '#fff'); c.style.setProperty('text-transform', 'var(--rl-th-tt,uppercase)'); c.style.setProperty('font-size', 'var(--rl-th-fs,10.5px)'); c.style.setProperty('letter-spacing', 'var(--rl-th-ls,.06em)'); c.style.setProperty('border-color', 'var(--rl-th-bd,rgba(255,255,255,.55))'); c.style.setProperty('border-bottom-color', 'var(--rl-th-ul,#FFCB05)'); });
       } else {
         const bg = tr.style.backgroundColor;
         if (bg === 'rgb(252, 250, 246)') tr.style.background = 'var(--rl-chip-bg,#fcfaf6)';
         cs.forEach(c => { if (c.style.backgroundColor === 'rgb(252, 250, 246)') c.style.background = 'var(--rl-chip-bg,#fcfaf6)'; });
       }
     });
+    try { this.tblLook_(d); } catch (e) {}
     // Grey text left over from the source document reads black.
     d.querySelectorAll('[style*="color"], font[color]').forEach(el => {
       const c = el.style.color || el.getAttribute('color') || ''; if (!c) return;
@@ -2831,7 +2888,7 @@ window.RLDocFix = (function () {
       if (Math.max(r, g, b) - Math.min(r, g, b) <= 40 && Math.max(r, g, b) < 225) { el.style.color = '#000'; el.removeAttribute('color'); }
     });
     d.querySelectorAll('p, div').forEach(el => {
-      if (el.querySelector('table, p, div, ul, ol, img')) return;
+      if (el.querySelector('table, p, div, ul, ol, img') || el.closest('table[data-rl-src]')) return;
       const custom = el.style.getPropertyPriority('line-height') === 'important' && el.style.getPropertyPriority('margin') === 'important';
       if (custom) return;
       const t = (el.textContent || '').replace(/\u00a0/g, ' ').trim();
@@ -2964,7 +3021,7 @@ window.RLDocFix = (function () {
     // its own row) carries a data-table's full cell padding per line — same
     // fix as short paragraphs, applied to short table cells instead.
     d.querySelectorAll('td, th').forEach(el => {
-      if (el.closest('table[data-rl-design]')) return;
+      if (el.closest('table[data-rl-design],table[data-rl-src]')) return;
       const t = (el.textContent || '').replace(/\u00a0/g, ' ').trim();
       if (t && t.length < 60) { el.style.setProperty('padding', '1px 9px', 'important'); el.style.setProperty('line-height', '1.4', 'important'); }
     });
@@ -3061,13 +3118,13 @@ window.RLDocFix = (function () {
     var on = false, gaps = [], headEl = null, topBlock = true, addrEls = [], lastMk = false, sinceHead = 0;
     var dateA = /^(?:(?:new\s+delhi|delhi)\s*[,\-]?\s*)?(?:the\s+)?(?:dated?\b|dt\.|\u0926\u093f\u0928\u093e\u0902\u0915)|^new\s+delhi\s*[,\-]?\s*(?:the\s+)?\d{1,2}/i;
     Array.prototype.filter.call(root.querySelectorAll('p,div,h1,h2,h3,h4,td'), function (el) {
-      if (el.closest('li,[data-rl-jump]')) return false;
+      if (el.closest('li,[data-rl-jump],table[data-rl-src]')) return false;
       if (el.tagName === 'TD') return !el.querySelector('p,div,table,ul,ol');
       if (el.closest('td,th')) return !el.querySelector('p,div,table,ul,ol');
       return !el.querySelector('p,div,table,ul,ol');
     }).forEach(function (el) {
       var lines = (el.innerHTML || '').split(/<br\s*\/?>/i).map(txtA).filter(Boolean);
-      if (!lines.length) { if (on && !el.querySelector('img')) gaps.push(el); return; }
+      if (!lines.length) { if (on && el.tagName !== 'TD' && !el.querySelector('img')) gaps.push(el); return; }
       if (head.test(lines[0]) && lines[0].length < 60) { on = true; gaps = []; sinceHead = 0; if (/^to\b/i.test(lines[0])) headEl = el; else topBlock = false; tightA(el); lastMk = lines.some(function (l) { return markT.test(l); }); if (lines.length > 1) { bulletize(el); addrEls.push(el); } return; }
       if (!on) return;
       sinceHead++;
