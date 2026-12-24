@@ -3272,7 +3272,7 @@ ANNEXURE FORM ‘A’
 
 CONTINGENCY FUND OF INDIA
 
-Amount of the Fund Rs........................................................
+Amount of the Fund Rs........................................................
 
 SI. No.	Date of transaction	Number and name of Grant of appropriation	Number and date of the application for advance	Number and date of the order making the advance	Amount of advance resumed	Supplementary Appropriation act providing for the Additional Expenditure	Amount of advance resumed	Balance after each transaction	Initials of Officer-in-charge	Remarks	
 (1)	(2)	(3)	(4)	(5)	(6)	(7)	(8)	(9)	(10)	(11)	
@@ -4256,7 +4256,7 @@ STATEMENT OF PROPOSALS FOR PRE-BUDGET DISCUSSION
 
 Demand No.
 
-STATEMENT OF BUDGET ESTIMATES (in crores of Rupees)
+STATEMENT OF BUDGET ESTIMATES (in crores of Rupees)
 
 Sl.
 No.	Description as
@@ -4274,11 +4274,11 @@ For the last two
 Preceding years	
 1	2	3     4	5	6	7	8	
 
-APPENDIX I Expenditure SBE
+ APPENDIX I Expenditure SBE
 
 (See Paragraph3.5)
 
-Ministry/ Department Demand No.
+Ministry/ Department Demand No.
 
 (Rs.in crore)
 
@@ -4326,7 +4326,7 @@ FORM GFR 5
 
 REGISTER SHOWING EXPENSES BY HEADS OF ACCOUNT
 
-Office of ................................................. Head of Account....................................
+Office of ................................................. Head of Account....................................
 
 Major Head.................................................
 
@@ -4642,11 +4642,11 @@ Date:
 
 Place:
 
-Signature: Signature:
+Signature: Signature:
 
-Name.......................................................... Name.......................................................
+Name.......................................................... Name.......................................................
 
-Chief Finance Officer Head of the Organisation
+Chief Finance Officer Head of the Organisation
 
 (Head of the Finance)
 
@@ -4664,13 +4664,10 @@ FORM OF UTILIZATION CERTIFICATE
 
 Kinds of checks exercised
 
-1.
-
-2.
-
-3.
-
-4.
+​1.
+​2.
+​3.
+​4.
 
 Signature…….….…………………….
 
@@ -4698,15 +4695,11 @@ year........................................
 
 Kinds of checks exercised
 
-1.
-
-2.
-
-3.
-
-4.
-
-5.
+​1.
+​2.
+​3.
+​4.
+​5.
 
 Signature………………………………………
 
@@ -4723,7 +4716,7 @@ FORM GFR 13
 STATEMENT OF AGGREGATE BALANCE OF LOAN(S) OUTSTANDING AS
 ON 31ST MARCH, 20… AND DETAILS OF DEFAULTS
 
-PAO / Pr. AO Ministry of ………………………………………Major Head………………………
+PAO / Pr. AO Ministry of ………………………………………Major Head………………………
 
 SI.
 No.	Sub-Major
@@ -4836,7 +4829,17 @@ CERTIFICATE OF TRANSFER OF CHARGE
 
 Certified that I /we have in the forenoon / afternoon of this day respectively made over and received charge of the Office………………………… in pursuance of Order No…………………......dated ………..……………....……...
 
-Received Officer ………………………… Relieving Officer ………………………… Signature ………………………………… Signature ………………………………… (Name in Block Letters) (Name in Block Letters) Designation……………………………… Designation………………………………… Station …………………………………… Station ……………………………………… Date ……………………………………… Date …………………………………………
+Received Officer ………………………… Relieving Officer …………………………
+
+Signature ………………………………… Signature …………………………………
+
+(Name in Block Letters) (Name in Block Letters)
+
+Designation……………………………… Designation…………………………………
+
+Station …………………………………… Station ………………………………………
+
+Date ……………………………………… Date …………………………………………
 
 (For use in Audit Office / PAO only)
 
@@ -4903,9 +4906,9 @@ THE FIRST SCHEDULE
 
 N a m e
 
-The Employer Business THE PRESIDENT OF INDIA
+The Employer Business THE PRESIDENT OF INDIA
 
-The Employed: Address through
+The Employed: Address through
 
 The amount of Guarantee Rs.
 
@@ -4913,17 +4916,19 @@ Occupation and duties:
 
 The first premium Rs.
 
-The renewal date The ………day of ……… in each year.
+The renewal date The ………day of ……… in each year.
 
 The currency of this insurance: The period or periods from the date written against the respective names of the Employed to the then next renewal date and any year thereafter in respect to which the Corporation shall agree to accept and Employer or Employed shall pay the annual premium specified in the Second Schedule hereto.
 
 THE SECOND SCHEDULE
 
-Period of Name Occupation Amount of Annual Actual
-
-Risk and duties Guarantee Premium Premium
-
-Rs. Rs. P. Rs. P.
+Period of
+Risk	Name	Occupation
+and duties	Amount of
+Guarantee	Annual
+Premium	Actual
+Premium	
+Rs.	Rs.	P.	Rs.	P.	
 
 In witness whereof this Bond has been signed at …………......…… this day of ……………………20.........
 
@@ -5007,7 +5012,7 @@ According to the terms of the loan of Rs………………………….sanctione
 
 (vi) The head of the account indicated below, to which the amounts will be adjusted in Government accounts, should be included in the challan:
 
-(i) Instalment of Principal. Head of Account
+ (i) Instalment of Principal. Head of Account
 
 (ii) Interest.
 
@@ -5025,77 +5030,24 @@ FORM GFR 20
 
 REGISTER OF POLICY HOLDER
 
-1
-
-2
-
-3
-
-4
-
-5
-
-6
-
-7
-
-8
-
-9
-
-10
-
-11
-
-12
-
-13
-
-14
-
-15
-
-16
-
-17
-
-18 Sl. No
-
-Policy No.
-
-Name of Policy Holder
-
-Designation
-
-Monthly Premium rate
-
-April
-
-May
-
-June
-
-July
-
-Amount August
-
-actually September
-
-October
-
-recovered
-
-November
-
-December
-
-January
-
-February
-
-March
-
-Remarks
+1	Sl. No	
+2	Policy No.	
+3	Name of Policy Holder	Amount actually recovered	
+4	Designation	
+5	Monthly Premium rate	
+6	April	
+7	May	
+8	June	
+9	July	
+10	August	
+11	September	
+12	October	
+13	November	
+14	December	
+15	January	
+16	February	
+17	March	
+18	Remarks	
 
 FORM GFR 21
 
@@ -5155,7 +5107,7 @@ FORM GFR 23
 STOCK REGISTER OF CONSUMABLES SUCH AS STATIONERY,
 CHEMICALS, SPARE PARTS ETC.
 
-Name of Article............................................ Unit of Accounts .........................................
+ Name of Article............................................ Unit of Accounts .........................................
 
 Date	Particulars	Suppliers
 Invoice No.
@@ -5198,7 +5150,7 @@ GOVERNMENT GUARANTEES
 
 Name of Ministry /
 
-Department [Rs. In crore]
+Department [Rs. In crore]
 
 SI. No.	Beneficiary [Name of the PSU etc in whose favour guarantee is given]	Loan Holder / Entity giving Loan	Authority for Guarantee [MoF approval No. & Date]	Period of validity [ MOF ID No., & date through which the guarantee was last extended]	Purpose of Loan	Class	Sector	Details of Reschedule	Details of Securities pledged	Amount of Loan	
 1	2	3	4	5	6	7	8	9	10	11	
