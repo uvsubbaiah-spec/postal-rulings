@@ -2970,7 +2970,8 @@ Object Heads	Reporting Limit	Prior Approval of Parliament
 3. Building and Structure;
 4. Infrastructural Assets;
 5. Arms and Ammunitions; and
-6. Land	Above ₹ 50 crore but not exceeding ₹ 100 crore, subject to savings within same section of the Grant	Above ₹ 100 crore, subject to savings within same section of the Grant	
+6. Land
+	Above ₹ 50 crore but not exceeding ₹ 100 crore, subject to savings within same section of the Grant	Above ₹ 100 crore, subject to savings within same section of the Grant	
 
 New Instrument of Service (NIS)
 
@@ -2989,8 +2990,16 @@ Object Heads	Reporting Limit	Prior Approval of Parliament
 9. Land;
 10. GIA Capex;
 11. GIA General;
-12. GIA Salary	upto 20% of the original appropriation* OR upto ₹ 100 crore whichever is higher [subject to savings within same section of the Grant]	Above 20% of the original appropriation (15-digit line item) OR Above ₹ 100 crore, whichever is higher [subject to savings within same section of the Grant]	
-All other Object Heads	Each case to be decided on merits (see para 2 & 3 of the OM No. 1(22)-B(AC)/2022 dated 23.02.2024)	
+12. GIA Salary
+	upto 20% of the original appropriation*
+OR
+upto ₹ 100 crore whichever is higher [subject to savings within same section of the Grant]
+	Above 20% of the original appropriation (15-digit line item)
+OR
+Above ₹ 100 crore, whichever is higher [subject to savings within same section of the Grant]
+
+All other Object Heads	Each case to be decided on merits
+(see para 2 & 3 of the OM No. 1(22)-B(AC)/2022 dated 23.02.2024)	
 
 * refers to the 15-digit numeric code in respect of civil Ministries or final unit of appropriation available in the Detailed Demand for Grants in respect of non-civil Ministries
 
@@ -3466,11 +3475,8 @@ FORM 2
 
 PART-II-CASH ACCOUNT
 
-RECEIPTS EXPENDITURE
-
-Date	Particulars	Amount	
-
-Date	Particulars	Amount	
+RECEIPTS	EXPENDITURE	
+Date	Particulars	Amount	Date	Particulars	Amount	
 
 NOTE. To be closed annually to balance. The transactions will not be numerous. A few pages of the ledger (rule only for the Cash Account) may be left for each account, so that the account may be carried on for several years without opening a fresh Ledger Account.
 
@@ -3478,21 +3484,41 @@ FORM 3
 
 STOCK DISPOSAL REGISTER
 
-SI. No.	Date of entry	Name of the Fund or Trust	No. of entries in Stock Register	Amounts disposed of	How disposed of	GO’s initials	Official Designation of Officer	
+SI.
+No.	Date of
+entry	Name of the
+Fund or Trust	No. of entries in
+Stock Register	Amounts
+disposed of	How
+disposed of	GO’s
+initials	Official
+Designation of
+Officer	
 
 FORM 4
 
 BALANCE SHEET OF SECURITIES HELD UNDER ACT VI OF 1890
 
-Particulars	3 ½ per cent Loan of 1865	(A pair of columns for each different kind of security held)	Total	
+Particulars	3 ½ per cent Loan
+of 1865	(A pair of columns for each
+different kind of security
+held)	Total	
 No.	Value	No.	Value	
-Opening Balance (from last year) ...........Securities received..................
+Opening Balance (from last year)
+...........Securities received..................
 ...........Stock Certificates received .....
 ....................
-GRAND TOTAL Deduct - Sent to the PDO Reserve Bank of India for conversion into stock...........
-BALANCE Deduct - Returned or sold...............................
-BALANCE Add - Sent for conversion out of which stock certificates have not been received ..............................
-CLOSING BALANCE	 	 	 	 	 	
+GRAND TOTAL
+Deduct -
+Sent to the PDO Reserve Bank of India for conversion into stock...........
+BALANCE
+Deduct -
+Returned or sold...............................
+BALANCE
+Add -
+Sent for conversion out of which stock certificates have not been received
+..............................
+CLOSING BALANCE
 
 Certified that the above closing balance has been compared with the Securities in Treasurer’s possession and has been found to be agree both as to number and value.
 
@@ -3501,12 +3527,23 @@ FORM 5
 REGISTER OF PROPERTIES OTHER THAN SECURITIES
 HELD UNDER ACT VI OF 1890
 
-SI. No.	Particulars of vesting order	Name of endowment	Administrators of property	Property held	
-No.	Date	Description	Value	Annual income if known	
+SI.
+No.	Particulars of vesting order	Name of
+endowment	Administrators of
+property	Property held	
+No.	Date	Description	Value	Annual
+income if
+known	
 1	2	3	4	5	6	7	8	
 
-Description	Title Deeds held	Initials of Treasurer or Assistant-in-Charge	Remarks	
-Date of receipt	Where deposited	Date of return	To whom returned	Authority for return	
+Description	Title Deeds held	Initials of Treasurer or
+Assistant-in-Charge	Remarks	
+Date of
+receipt	Where
+deposited	Date of
+return	To whom
+returned	Authority for
+return	
 9	10	11	12	13	14	15	16	
 
 FORM 6
@@ -3515,8 +3552,13 @@ PROPERTIES HELD UNDER ACT VI OF 1890
 
 PART - I - LIST OF PROPERTIES, OTHER THAN SECURITIES
 
-SI. No.	Particulars of vesting order	Name of endowment	Administrators of property	Property held	Remarks	
-No.	Date	Description	Value	Annual income if known	
+SI.
+No.	Particulars of vesting order	Name of
+endowment	Administrators of
+property	Property held	Remarks	
+No.	Date	Description	Value	Annual
+income
+if known	
 1	2	3	4	5	6	7	8	9	
 
 LISTOFABSTRACTPARTACCOUNT-II-OFSECURITIES
@@ -3533,9 +3575,24 @@ TREASURER’S STOCK REGISTER OF
 
 per cent loan of
 
-No. of Case in Form No.	Serial No.	Date of entry	To what fund or trust the investment belongs	To whom interest is to be remitted	Amount of investment	Amount of half-yearly interest	(Pair of columns for noting interest payment order	Remarks	
+No. of
+Case in
+Form No.	Serial No.	Date of
+entry	To what fund
+or trust the
+investment
+belongs	To whom
+interest is
+to be
+remitted	Amount of
+investment	Amount of
+half-yearly
+interest	(Pair of
+columns for
+noting interest
+payment order	Remarks	
 1	2	3	4	5	6	7	8	9	
- 	 	 	 	 	Rs. P.	Rs. P.	Rs. P.	 	
+ 	 	 	 	 	Rs.  P.	Rs.  P.	Rs.  P.	 	
 
 FORM 8
 
@@ -3543,7 +3600,14 @@ REGISTER OF CLEAN GOVERNMENT PROMISSORY NOTES AND
 STOCK CERTIFICATES HELD BY THE TREASURER
 OF CHARITABLE ENDOWMENTS FOR INDIA
 
-SI. No.	Date of entry	In conversion of	Particulars	A pair of columns for noting interest for half-year ending	Remarks	
+SI.
+No.	Date of
+entry	In conversion
+of	Particulars	A pair of
+columns for
+noting interest
+for half-year
+ending	Remarks	
 Receipts	Disposals	
 No.	Amounts	No.	Amounts	
 1	2	3	4	5	6	7	8	9	
@@ -3576,8 +3640,10 @@ The destruction of records (including correspondence) connected with accounts sh
 Sl. No.	Main-Head	Sub-Head	Retention Period	Remarks	
 (1)	(2)	(3)	(4)	(5)	
 1.	Payments and recoveries.	(I)Expenditure Sanctions not covered by Paragraph 1 above (including sanctions Relating to grants-in-aid)	2 years, or one year after completion of audit, whichever is later.	Subject to:
-(a)Original nomination being placed in Vol. II of the Service Book of Group ‘D’ Government servants; and
-(b)Nomination in original or an authenticated copy thereof being placed in Vol. II of the Service Book/Personal File in case of other Government servants. Subject to an authenticated copy of the sanction being placed on the personal file.	
+(a)Original nomination being placed in Vol. II of the Service Book of Group ‘D’ Government servants;
+and
+(b)Nomination in original or an authenticated copy thereof being placed in Vol. II of the Service Book/Personal File in case of other Government servants. Subject to an authenticated copy of the sanction being placed on the personal file.
+
 (ii)Cash Books maintained by the Drawing and Disbursing Officers under Central Government Account (Receipts and Payments) Rules,1983.	10years.	
 (iii)Contingent expenditure.	3 years, or one year after completion of audit, Whichever is later.	
 (iv)Arrear claims (including sanction for investigation, Where necessary).	3 years, or 1 year after completion of audit, Whichever is later.	
@@ -3595,14 +3661,18 @@ Sl. No.	Main-Head	Sub-Head	Retention Period	Remarks
  	 	(x)T.A./Transfer T.A. claims	3 years, or one year after completion of audit, whichever is later.	 	
 2.	Budget Estimates / Revised Estimates.	 	3 years.	The retention period here related to the Budget / Revised Estimates as compiled by the Budget / Accounts Section for the Department as a whole.	
 3.	Service Books of:
-(a) Officials entitled to retirement / terminal benefits.	 	3 years after issue of final pension/ gratuity payment order.	 	
+(a) Officials entitled to retirement / terminal benefits.
+	 	3 years after issue of final pension/ gratuity payment order.	 	
 (b) Other employees.	 	3 years after they have ceased to be in service.	 	
 4.	Leave Account
-(a) Officials entitled to retirement / terminal benefits.	of:	3 years after issue of final pension/ gratuity payment order.	 	
+(a) Officials entitled to retirement / terminal benefits.
+	of:	3 years after issue of final pension/ gratuity payment order.	 	
 (b) Other employees.	 	3 years after they have ceased to be in service.	 	
 5.	Service records	(a) Nomination relating to family pension in and DCR gratuity.	1 year - after settlement of benefits.	Subject to the nomination in original or an authenticated copy thereof (where original kept with the audit) as the may be being placed in Vol. II of the Service Book/ Personal File.	
 (b) Civil List Gradation/ Seniority list-
-(i) in the case of Departments preparing bringing out the compilation.	3 years. .	 	
+(i) in the case of Departments preparing bringing out the compilation.
+	3 years.
+.	 	
 (ii) In the case of other Departments (i.e., those supplying information for such compilation)	1 year after issue of relevant compilation.	 	
 
  	 	Description of records	 	 	
@@ -3626,10 +3696,14 @@ Sl. No.	Main-Head	Sub-Head	Retention Period	Remarks
 Sl. No.	Main-Head	Sub-Head	Retention Period	Remarks	
 (1)	(2)	(3)	(4)	(5)	
 9.	Muster Rolls.	 	Such period as may be prescribed in this behalf in the departmental regulations subject to a minimum of three financial years of payment excluding the financial year of payment	 	
-10.	Bill Register Maintained in FormTR-28-A	 	5 years.	 	
+10.	Bill Register
+Maintained in FormTR-28-A
+	 	5 years.	 	
 11.	Paid cheques Returned by the Bank to the Audit/ Accounts Office.	 	5 years	The counter foils of paid cheques should be preserved for the same period as prescribed for preservation of paid cheques, viz., 5 years. However, in cases where the counter foils are required to be preserved in connection with settlement of some enquiry, etc., these should not be destroyed unless otherwise advised by the authorities conducting the enquiry. The other instructions contained in this Appendix will continue to be applicable in this case before the counterfoils which are more than five years old are actually destroyed.	
 12.	Files, papers and Documents Relating to contracts, agreements, etc.	 	5 years after the contract/ agreement is fulfilled or terminated. In cases where audit objections have been raised, however, the relevant files and documents shall not, under any circumstances, be allowed to be destroyed till such time as the objections have been cleared to the satisfaction of the audit authorities or have been reviewed by the Public Accounts Committee.	 	
-13.	Sub-vouchers Relating to the Secret Service Expenditure.	 	3 years after the expiry of the financial year in which the expenditure was incurred, subject to completion of administrative audit and issue of audit certificate by the nominated Controlling Officer.	 	
+13.	Sub-vouchers
+Relating to the Secret Service Expenditure.
+	 	3 years after the expiry of the financial year in which the expenditure was incurred, subject to completion of administrative audit and issue of audit certificate by the nominated Controlling Officer.	 	
 
 INSTRUCTIONS
 
@@ -3658,7 +3732,8 @@ ANNEXURETOAPPENDIX–9
 Destruction of records referred to in Para. 1(iii)of this Appendix
 
 Description of records	 	 	
-Sl. No.	Main-Head	Sub-Head	Retention Period	Remarks	
+Sl.
+No.	Main-Head	Sub-Head	Retention Period	Remarks	
 (1)	(2)	(3)	(4)	(5)	
 1.	Creation & Classification of posts.	(I) Continuance / revival of posts.	1 year	Subject to particulars of sanction being noted in Establishment/ Sanction Register.	
 (ii) Conversion of temporary posts.	10 years	– do –	
@@ -3668,10 +3743,11 @@ Sl. No.	Main-Head	Sub-Head	Retention Period	Remarks
 2.	Review for determining suitability of employees for continuance in service.	Establishment / Sanction Register.	Permanent.	Where, for any reason the register is re-written, the old volume will be kept for 3 years.	
 3.	Arbitration and litigation cases.	 	3 years	Subject to:
 (a) the file not being closed until the award/ judgment become final in all respects by limitation or final decision in appeal/ revision; and
-(b) cases involving important issues or containing material of a high precedent / reference value being retained for an appropriately longer period either initially or at the time of review.	
+(b) cases involving important issues or containing material of a high precedent / reference value being retained for an appropriately longer period either initially or at the time of review.
 
 Description of Records	 	 	
-Sl. No.	Main-Head	Sub-Head	Retention Period	Remarks	
+Sl.
+No.	Main-Head	Sub-Head	Retention Period	Remarks	
 (1)	(2)	(3)	(4)	(5)	
 4.	Notices under Section 80 of Civil Procedure Code.	 	1year	If such a notice is followed up by a civil suit, it would become arbitration/ litigation case and would, therefore, need to be retained for 3 years.	
 5.	Recruitment.	Condonation of break in service.	5years	Subject to a suitable entry being made in the appropriate service record and an authenticated copy of the order being kept in Vol. II of Service Book Personal File.	
@@ -3685,32 +3761,40 @@ Sl. No.	Main-Head	Sub-Head	Retention Period	Remarks
 (viii) Pay Advance Rules
 (ix) T. A. Advance Rules
 (x) Travel Concession Rules
-(xi) Other Advance Rules	Permanent in the case of Departments issuing the rules, orders and instructions; other Departments need keep only the standing rules, etc., weeding out the superseded ones as and when they become obsolete.	 	
+(xi) Other Advance Rules
+	Permanent in the case of Departments issuing the rules, orders and instructions; other Departments need keep only the standing rules, etc., weeding out the superseded ones as and when they become obsolete.	 	
 (xii) Grant of car Advance
-(xiii) Grant of conveyance allowance	1year	Subject to:
-(i) suitable entries being made in pay bill register; and (ii) in case of motor car/motor cycle / scooter and house building advances.	
+(xiii) Grant of conveyance allowance
+	1year	Subject to:
+(i) suitable entries being made in pay bill register; and (ii) in case of motor car/motor cycle / scooter and house building advances.
 
 Description Of records	 	 	
-Sl. No.	Main-Head	Sub-Head	Retention Period	Remarks	
+Sl.
+No.	Main-Head	Sub-Head	Retention Period	Remarks	
 (1)	(2)	(3)	(4)	(5)	
  	 	(xiv) Grant of cycle advance
 (xv) Grant of festival advance
 (xvi) Grant of GPF advance
 (xvii) Grant of motor cycle/scooter advance
+	1 year	(a)copies of sanction
+Being placed on Personal files; and
+(b)mortgage deeds and Other agreements Executed being kept Separately in safe Custody for the period They are valid.
+
 (xviii) Grant of pay advance
-(xix) Grant of T.
-A. advance
+(xix) Grant of T. A. advance
 (xx) Grant of LTC advance
-(xxi) Grant of other advance	1 year
-1 year	(a)copies of sanction Being placed on Personal files; and
-(b)mortgage deeds and Other agreements Executed being kept Separately in safe Custody for the period They are valid.	
+(xxi) Grant of other advance
+	1 year	
 7.	Surety Bonds executed in favor of a temporary or a retiring Government servant.	 	3 years after the Bond Ceases to be enforceable.	 	
 8.	Pension / retirement.	(i) Rules and Orders (General aspects.)	Permanent in the case of Departments issuing the rules, orders and instructions; other Departments need keep only the standing rules and orders weeding out the superseded ones as and when they become obsolete.	 	
-(ii) In respect of Groups ‘A’, ‘B’ and ‘C’ Government servants.	 	 	
+(ii) In respect of Groups
+‘A’, ‘B’ and ‘C’ Government servants.
+
 (a) Pre-verification of pension cases.	3years	 	
 (b) Invalid pension
 (c) Family pension
-(d) Other pensions	Till one year after the last beneficiary of the family pension ceases to been titled to receive or 5 years whichever is later.	 	
+(d) Other pensions
+	Till one year after the last beneficiary of the family pension ceases to been titled to receive or 5 years whichever is later.	 	
 (e) Gratuity	5years	 	
 (f) Commutation of pension after the Bond ceases to be enforceable.	15years	 	
 
@@ -3812,7 +3896,11 @@ Category A	Category B
 
 Example: The above framework has been illustrated as under:
 
- 	DSCR*	D/E*	CR*	Calculation= Average of (Ratings Assigned)	Overall risk rating	
+ 	DSCR*	D/E*	CR*	Calculation=
+Average of
+(Ratings
+Assigned)	Overall risk
+rating	
 Company 1	1.75	0.25	2.10	= 1 (1+1+1)/3)	Category A	
 Company 2	1.20	1.20	1.50	= 1.67(2+2+1)/3)	Category B	
 Company 3	0.90	1.80	0.80	= 2 (2+2+2)/3)	Category B	
@@ -3832,8 +3920,27 @@ FORM GFR 1
 APPLICATION FOR AN ADDITIONAL APPROPRIATION,
 YEAR……………………………… FOR DEPARTMENT
 
-Budget Head Major and Minor Heads of Account and Primary unit of Appropriation	Original Appropriation as years modified by competent authority	Expenditure	Additional appropriation applied for	Expenditure during the past three	
-Amount up to the month	Necessary for remaining month	
+Budget Head
+Major and
+Minor Heads
+of Account
+and Primary
+unit of
+Appropriation	Original
+Appropriation
+as years
+modified
+by competent
+authority	Expenditure	Additional
+appropriation
+applied for	Expenditure during the past three	
+Amount
+up
+to the
+month	Necessary
+for
+remaining
+month	
 20	20	20	20	
 Rs.	Rs.	Rs.	Rs.	Rs.	Rs.	Rs.	Rs.	Rs.	
 
@@ -3871,11 +3978,27 @@ Major Head :
 
 (In thousands of Rupees)
 
-ACCOUNTS Third Last year Second Last year Last year Current Budget Year Revised Ensuing Budget Year	First Month	Last Month	Total	
+ACCOUNTS	First Month	Last Month	Total	
 Eight	Seven	Five	Four	
+Third
+Last year
+Second
+Last year
+Last year
+Current ┐ Budget
+Year ┘ Revised
+Ensuing ┐ Budget
+Year ┘ 
 
-Accounts 7 months	Minor Heads	Accounts	Current year	Ensuing Year	
-Last year	Current year	Third Last Year	Second Last Year	Last Year	Budget Estimate	Revised Estimate	Budget Estimate	
+Accounts 7 months	Minor Heads	Accounts	Current year	Ensuing
+Year	
+Last year	Current year	Third
+Last Year	Second
+Last Year	Last
+Year	Budget
+Estimate	Revised
+Estimate	Budget
+Estimate	
 
 Explanation for increase / decrease (Minor Headwise)
 
@@ -3894,8 +4017,22 @@ THE MINISTRY / DEPARTMENT …….........................................
 
 (In thousands of Rupees)
 
-Name of the grant or country/ body	Date of aid agreement	Particulars of assistance to be received	Total assistance expected	Receipt Major Head	Amounts to be provided in	Manner of utilization of aid*	
-Current Year BE	Current Year RE	Ensuring Year BE	
+Name of the
+grant or
+country/ body	Date of aid
+agreement	Particulars of
+assistance to
+be received	Total
+assistance
+expected	Receipt
+Major
+Head	Amounts to be provided in	Manner of
+utilization
+of aid*	
+Current
+Year BE	Current
+Year RE	Ensuring
+Year BE	
 1	2	3	4	5	6	7	8	9	
 
 Signature …………………………….
@@ -3919,7 +4056,19 @@ Ministry / Department ………….................…………………….
 (In thousands of Rupees)
 
  	Interest Receipts	Loan Repayments	
-BE Current Year	RE Current Year	BE Ensuing Year	BE Current Year	RE Current Year	BE Current Year	
+BE
+Current
+Year	RE
+Current
+Year	BE
+Ensuing
+Year	BE
+Current
+Year	RE
+Current
+Year	BE
+Current
+Year	
 1. State Governments*.
 2. Union Territory Governments*.
 3. Interest on Capital Outlay in departmental commercial undertakings.
@@ -3930,7 +4079,9 @@ BE Current Year	RE Current Year	BE Ensuing Year	BE Current Year	RE Current Year	
 6. Statutory Bodies (Port Trusts, Municipalities, KVIC, Tea/Coffee Boards, etc.)
 7. Railways / P&T Reserve Funds.
 8. Other parties (Co-operatives, Educational Institutions, displaced persons and other individual loanees except Governments servants)*
-9. Government servants. Total	 	 	 	 	 	 	
+9. Government servants.
+
+Total	 	 	 	 	 	 	
 
 * Estimates for each State / Union Territory / Foreign Government /Statutory Body or Institution should be separately appended to the Annexure.
 
@@ -3950,12 +4101,59 @@ Grant No ………………………
 
 LIABILITY REGISTER FOR THE YEAR ……………
 
-SI. No.	Designation of Disbursing Officer	Month of Report	Serial number in Liability Statement	Nature of Liability	No. & date of indent or connected letter	Agency on which indent is placed	Estimated Cost	Permissible excess over the estimated cost, in any	Total Liability (Cols. 8+9)	
+SI.
+No.	Designation
+of Disbursing
+Officer	Month
+of
+Report	Serial
+number in
+Liability
+Statement	Nature
+of
+Liability	No. & date
+of indent or
+connected
+letter	Agency
+on which
+indent is
+placed	Estimated
+Cost	Permissible
+excess over
+the
+estimated
+cost, in any	Total
+Liability
+(Cols. 8+9)	
 1	2	3	4	5	6	7	8	9	10	
 
-Probable month and year in which the expenditure will be accounted for in the departmental expenditure statement	Initials of the Branch Officer	Record of Payment	Balance commitments [Col. 10 minus Col. 14(b)]	Initials of the Branch Officer	Remarks	
-(a) Month and year	(b) Amount	(a) Amount	(b)* Year(s) in which it is likely to be discharged	
-Month and year	Amount of expenditure to be incurred	
+Probable month and year
+in which the expenditure
+will be accounted for in
+the departmental
+expenditure statement	Initials
+of the
+Branch
+Officer	Record of Payment	Balance commitments
+[Col. 10 minus Col. 14(b)]	Initials of
+the
+Branch
+Officer	Remarks	
+(a)
+Month
+and
+year	(b)
+Amount	(a)
+Amount	(b)*
+Year(s) in
+which it is
+likely to be
+discharged	
+Month
+and
+year	Amount of
+expenditure
+to be incurred	
 11	12	13	14	15	16	17	18	19	
 
 NOTE: - Cols. 2, 3 and 4 will be operated upon only in the Register of Liabilities maintained by the Controlling Officers in respect of the case reported by their Disbursing Officers.
@@ -3974,16 +4172,51 @@ LIABILITY STATEMENT FOR THE MONTH OF …………………………..
 
 Part - I - Statement of Liabilities incurred during the month of report
 
-SI. No.	Nature of liability	No. and date of indent or connected letter	Agency on which indent is placed or demand is made	Estimated cost	Permissible excess over the estimated cost, if any	Total liability (Col. 5 + Col. 6)	Probable month in which the expenditure will be accounted for in the departmental expenditure statement	Remarks	
-Month	Expenditur e likely to be incurred	
+SI.
+No.	Nature of
+liability	No. and
+date
+of indent
+or
+connected
+letter	Agency on
+which
+indent is
+placed or
+demand is
+made	Estimated
+cost	Permissible
+excess over
+the
+estimated
+cost, if any	Total
+liability
+(Col. 5 +
+Col. 6)	Probable month in
+which the expenditure
+will be accounted for
+in the departmental
+expenditure statement	Remarks	
+Month	Expenditure
+likely to
+be incurred	
 1	2	3	4	5	6	7	8	9	10	
 
 Part - II - Payments made against Liabilities and Liabilities
 cancelled or finally paid off
 
-Month in which Liability was reported	Serial No.	Record of payment	Balance commitment	Remarks	
-(a) (b)	(a) (b)*	
-Month and year	Amount	Amount	Year(s) in which the balance of Commitments is likely to be discharged.	
+Month in
+which
+Liability was
+reported	Serial
+No.	Record of payment	Balance commitment	Remarks	
+(a)  (b)	(a)  (b)*	
+Month
+and year	Amount	Amount	Year(s) in which
+the balance of
+Commitments
+is likely to be
+discharged.	
 1	2	3	4	5	6	7	
 
 NOTE 1-In Col. 2, the number to be entered will be the serial number of the liability in the Liability Statement in which it was first reported.
@@ -3998,9 +4231,14 @@ NOTE 2 - In the Remarks column, the following information should also be given :
 
 Part - III - Progressive amount of outstanding
 
-Month in which liability was reported	Serial No.	Balance commitments	
+Month in
+which
+liability was
+reported	Serial
+No.	Balance commitments	
 (a)	(b)*	
-Amount	Year(s) in which the balance of commitments is likely to be discharged	
+Amount	Year(s) in which the balance of
+commitments is likely to be discharged	
 1	2	3	4	
 Total	 	 	 	
 
@@ -4020,9 +4258,21 @@ Demand No.
 
 STATEMENT OF BUDGET ESTIMATES (in crores of Rupees)
 
-Sl. No.	Description as shown in the Exp.Bud.Vol.2 (SBE)	Actuals Actuals	B.E. current year	Actuals upto September of current year	R.E. current year	B.E current year	
-For the last two Preceding years	
-1	2	3 4	5	6	7	8	
+Sl.
+No.	Description as
+shown in the
+Exp.Bud.Vol.2
+(SBE)	Actuals  Actuals	B.E.
+current
+year	Actuals upto
+September of
+current year	R.E.
+current
+year	B.E
+current year	
+For the last two
+Preceding years	
+1	2	3     4	5	6	7	8	
 
 APPENDIX I Expenditure SBE
 
@@ -4032,7 +4282,13 @@ Ministry/ Department Demand No.
 
 (Rs.in crore)
 
- 	Actuals For the last two Preceding years	BE (current year)	RE (current year)	BE (next year)	
+ 	Actuals
+For the last two
+Preceding years
+	BE
+(current year)	RE
+(current year)	BE
+(next year)	
  	Revenue	Capital	Revenue	Capital	Revenue	Capital	Revenue	Capital	
 A CENTRE'S EXPENDITURE	 	 	 	 	 	 	 	 	
 I. Establishment Expenditure	 	 	 	 	 	 	 	 	
@@ -4053,7 +4309,15 @@ PART C-OBJECT HEADWISE SUMMARY
 
 Demand No. (Rs.in crore)
 
-Object Head Code	Object Head Name	Actual 2015-16	BE	Actual Expenditure till September	RE	BE	
+Object
+Head
+Code	Object
+Head
+Name	Actual
+2015-16	BE	Actual
+Expenditure
+till
+September	RE	BE	
  	 	 	Revenue	Capital	Revenue	Capital	Revenue	Capital	 	
 
 FORM GFR 5
@@ -4074,13 +4338,18 @@ Month
 
 Year (Unit of Appropriation)
 
- 	Allotment	Sub-Head of Grants	Deduction, if any	Net amount of the bill	
-SI. No.	Voucher No./Token No. & Date/Serial No. in Bill Register*	 	 	 	 	 	
+ 	Allotment	Sub-Head of Grants	Deduction, if
+any	Net amount
+of
+the bill	
+SI. No.	Voucher No./Token No. & Date/Serial
+No. in Bill Register*	 	 	 	 	 	
 1.
 2.
 3.
 4.	 	 	 	 	 	 	 	 	
-Add adjustment communicated by PAO Total for the month	 	 	 	 	 	 	 	
+Add adjustment communicated by PAO
+Total for the month	 	 	 	 	 	 	 	
 Total from 1st April Balance of the appropriation	 	 	 	 	 	 	 	
 
 NOTE 1. If an allotment is changed, necessary correction in the register should be made in red ink.
@@ -4112,7 +4381,9 @@ Minor Head .............................................................
 
 Sub-Head ................................................................
 
-Serial No.	Names of Disbursing Officers	District	Date of receipt of account	
+Serial
+No.	Names of Disbursing
+Officers	District	Date of receipt of account	
 March	April	May	
 
 NOTE: 1. Districts are to be arranged according to alphabetical order.
@@ -4131,7 +4402,8 @@ Minor Head....................................................
 
 Sub-Head.......................................................
 
-Month	Serial No. of the Disbursing Officers	 	 	 	 	 	Total for each officer	Remarks	
+Month	Serial No. of the Disbursing Officers	 	 	 	 	 	Total for
+each officer	Remarks	
  	Total expenditure ..............................
 Add Adjustment communicated by Accounts Officer and not reckoned by DDOs ..............................................
 ......................................................
@@ -4139,7 +4411,7 @@ Grand Total.......................................
 Add Total up to previous month...........
 …………………................................
 Progressive Total up-to-date ...............
-........................................................	 	 	 	 	 	 	 	
+........................................................
 
 FORM GFR 8
 
@@ -4153,16 +4425,31 @@ Appropriation..........................................................
 
 Financial Year...........................................................
 
-Units of appropriation (Part -III of Demands for Grants)	Grants sanctioned	Grants distributed	Proportionate Grant from April to date	Actual Expenditure April	
+Units of
+appropriation
+(Part -III of Demands
+for Grants)	Grants
+sanctioned	Grants
+distributed	Proportionate Grant
+from April to date	Actual
+Expenditure April	
 1	2	3	4	5	
 (i) Salaries
-(ii) Total of all units of appropriation	Charged	Voted	Charged	Voted	Charged	Voted	Charged	Voted	
+(ii) Total of all units of appropriation
+	Charged	Voted	Charged	Voted	Charged	Voted	Charged	Voted	
 
-Units of appropriation (Part -III of Demands for Grants)	Actual Expenditure	
-May	Progressive expenditure upto end of May	June	Progressive expenditure	
+Units of
+appropriation
+(Part -III of Demands
+for Grants)	Actual Expenditure	
+May	Progressive
+expenditure
+upto end of May	June	Progressive
+expenditure	
  	6	7	8	9	
 (i) Salaries
-(ii) Total of all units of appropriation	Charged	Voted	Charged	Voted	Charged	Voted	Charged	Voted	
+(ii) Total of all units of appropriation
+	Charged	Voted	Charged	Voted	Charged	Voted	Charged	Voted	
 
 NOTE 1. Subsequent charges, if any, under Column 2 are to be made in red ink.
 
@@ -4192,7 +4479,15 @@ FORM GFR 10
 REPORT OF SURPLUS, OBSOLETE AND
 UNSERVICEABLE STORES FOR DISPOSAL
 
-Item No.	Particulars of stores	Quantity/ Weight	Book Value/ Original purchase price	Condition and year of purchase	Mode of disposal (sale, public auction or otherwise)	Remarks	
+Item No.	Particulars of
+stores	Quantity/
+Weight	Book Value/
+Original
+purchase price	Condition and
+year of purchase	Mode of disposal
+(sale, public
+auction or
+otherwise)	Remarks	
 1	2	3	4	5	6	7	
 
 Signature...........................................................
@@ -4207,7 +4502,48 @@ FORM GFR 11
 
 SALE ACCOUNT
 
-Item No.	Particulars of Stores	Quantity/ Weight	Name And Full address Of purchaser	Highest bid accepted	Highest bid rejected	Earnest money realized on The spot	Date on Which the complete Amount is realized and credited into treasury	Whether the Articles were actually Handed over On the spot. If not, the Actual date Of handing Over of the Articles with quantities	Auctioneer’s Commission and Acknowledgement For Its Payment	
+Item
+No.	Particulars
+of
+Stores	Quantity/
+Weight	Name
+And
+Full
+address
+Of
+purchaser	Highest
+bid
+accepted	Highest
+bid
+rejected	Earnest
+money
+realized
+on
+The spot	Date on
+Which the
+complete
+Amount is
+realized
+and
+credited
+into
+treasury	Whether the
+Articles were
+actually
+Handed over
+On the spot.
+If not, the
+Actual date
+Of handing
+Over of the
+Articles with
+quantities	Auctioneer’s
+Commission
+and
+Acknowledgement
+For
+Its
+Payment	
 1	2	3	4	5	6	7	8	9	10	
 
 Signature...........................................................
@@ -4243,7 +4579,23 @@ GRANTS-IN-AID/SALARIES/CREATION OF CAPITAL ASSETS
 
 4. Details of grants received, expenditure incurred and closing balances: (Actuals)
 
-Unspent Balances of Grants received years [figure as at Sl. No. 3 (iii)]	Interest Earned thereon	Interest deposited back to the Government	Grant received during the year	Total Available funds (1+2-3+4)	Expenditure incurred	Closing Balances (5-6)	
+Unspent
+Balances of
+Grants received
+years [figure as
+at Sl. No.
+3 (iii)]	Interest
+Earned
+thereon	Interest
+deposited
+back to the
+Government	Grant received during the year	Total
+Available
+funds
+(1+2-3+4)	Expenditure
+incurred	Closing
+Balances
+(5-6)	
 1	2	3	4	5	6	7	
  	 	 	Sanction No.
 (i)	Date
@@ -4252,7 +4604,9 @@ Unspent Balances of Grants received years [figure as at Sl. No. 3 (iii)]	Interes
 
 Component wise utilization of grants:
 
-Grant-in-aid– General	Grant-in-aid– Salary	Grant-in-aid–creation of capital assets	Total	
+Grant-in-aid–
+General	Grant-in-aid– Salary	Grant-in-aid–creation of capital
+assets	Total	
 
 Details of grants position at the end of the year
 
@@ -4331,8 +4685,14 @@ GFR 12 – C
 FORM OF UTILIZATION CERTIFICATE (FOR STATE GOVERNMENTS)
 (Where expenditure incurred by Govt. bodies only)
 
-Sl. No.	Letter No. and date	Amount	Certified that out of Rs……………………………………………...........Of grantssanctionedduringtheyear.................................infavourof ..........................................................undertheMinistry/Department Letter No. given in the margin and Rs…………………………..on Account of unspent balance of the previous year, a sum of Rs…………………………….has been utilized for the propose of ............................................for which it was sanctioned and that The balance of Rs…………………………..remaining unutilized At the end of the year has been surrendered to Government (vide No. ...........................dated.......................)/will be adjusted towards the grants payable during the next year........................................	
- 	Total	 	
+Sl.
+No.	Letter
+No. and date	Amount	 	
+ 	Total	 	Certified that out of Rs……………………………………………...........Of grantssanctionedduringtheyear.................................infavourof
+..........................................................undertheMinistry/Department
+Letter No. given in the margin and Rs…………………………..on Account of unspent balance of the previous year, a sum of Rs…………………………….has been utilized for the propose of ............................................for which it was sanctioned and that The balance of Rs…………………………..remaining unutilized At the end of the year has been surrendered to Government (vide No.
+...........................dated.......................)/will be adjusted towards the grants payable during the next
+year........................................
 
 2. Certified that I have satisfied myself that the conditions on which the grants-in-aid was sanctioned have been duly fulfilled/ are being fulfilled and that I have exercised the following checks to see that the money was actually utilized for the propose for which it was sanctioned.
 
@@ -4365,8 +4725,28 @@ ON 31ST MARCH, 20… AND DETAILS OF DEFAULTS
 
 PAO / Pr. AO Ministry of ………………………………………Major Head………………………
 
-SI. No.	Sub-Major Head	Name of the borrower	Aggregate outstanding balance of loan(s)	Details of defaults	Amount of default	Earliest date to which the default pertains	
-Minor Head of Account	Original letter No(s). and Date(s) sanctioning the loan(s)	Amount of loan(s) sanctioned Rs.	Principal Rs.	Interest Rs.	
+SI.
+No.	Sub-Major
+Head	Name of the
+borrower	Aggregate
+outstanding
+balance of
+loan(s)	Details of defaults	Amount of default	Earliest
+date to
+which the
+default
+pertains	
+Minor Head
+of Account	Original letter
+No(s). and
+Date(s)
+sanctioning the
+loan(s)	Amount of
+loan(s)
+sanctioned
+Rs.	Principal
+Rs.	Interest
+Rs.	
 1	2	3	4	5	6	7	8	9	
 
 NOTE. - Statements may be prepared on separate sheets for each Major Head, with Minor Head-wise break-up. Parties having aggregate outstanding balances of less than Rs. 5 lakhs each and which are not defaulters may be grouped together with a common descriptive head such as “Regional Engineering Colleges”, etc., if possible or “parties with small outstanding balance” under Column 3.
@@ -4583,7 +4963,7 @@ FORM GFR 18
 
 ACCESSION REGISTER
 
-Date	Acces sion Num-ber	Author	Title	Vol.	Place and Publi-sher	Year of Publi-cation	Pages	Sourc e	Class No.	Book No.	Cost	Bill No. and date	With drawn date	Re-marks	
+Date	Accession Number	Author	Title	Vol.	Place and Publisher	Year of Publication	Pages	Source	Class No.	Book No.	Cost	Bill No. and date	Withdrawn date	Remarks	
 (1)	(2)	(3)	(4)	(5)	(6)	(7)	(8)	(9)	(10)	(11)	(12)	(13)	(14)	(15)	
 
 FORM GFR 19
@@ -4757,8 +5137,13 @@ REGISTER OF FIXED ASSETS
 
 Name and description of the Fixed Assets..........................................
 
-Date	Particulars of Asset	Particulars of supplier	Cost of the Asset	Location of the Asset	Remarks	
-Name and address	Bill No. and date	 	 	 	
+Date	Particulars
+of Asset	Particulars of supplier	Cost of
+the Asset	Location of the
+Asset	Remarks	
+Name and
+address	Bill No.
+and date	 	 	 	
 1	2	3	4	5	6	7	
 
 NOTE: The items of similar nature but having significant distinctive features (e.g. study table, office table, computer table, etc.) should be accounted for separately in stock.
@@ -4772,7 +5157,13 @@ CHEMICALS, SPARE PARTS ETC.
 
 Name of Article............................................ Unit of Accounts .........................................
 
-Date 1	Particulars 2	Suppliers Invoice No. and Date 3	Receipt 4	Issue Voucher No. 5	Issue 6	Balance 7	Unit Price 8	
+Date	Particulars	Suppliers
+Invoice No.
+and Date	Receipt	Issue
+Voucher
+No.	Issue	Balance	Unit
+Price	
+1	2	3	4	5	6	7	8	
 
 NOTE: User’s indent in original shall be treated as issue voucher. Issue voucher number shall be in consecutive order, financial year wise and it should be noted on each indent.
 
@@ -4784,7 +5175,16 @@ REGISTER OF ASSETS OF HISTORICAL / ARTISTIC VALUE
 
 Name of Asset.......................................
 
-Date of acquisition	Source of acquisition	Cost price, if any	Particulars which make it an asset of historic /artistic value	Particulars of the custodian of the asset	Location of the asset	Remarks	
+Date of
+acquisition	Source of
+acquisition	Cost price,
+if any	Particulars which
+make it an asset of
+historic /artistic value	Particulars of
+the custodian
+of the asset	Location
+of the
+asset	Remarks	
 
 NOTE 1 : The custodian shall take appropriate measures for preservation of the assets.
 
@@ -4800,7 +5200,7 @@ Name of Ministry /
 
 Department [Rs. In crore]
 
-SI. No.	Beneficiary [Name of the PSU etc in whose favour guarantee is given]	Loan Holder / Entity giving Loan	Authority for Guarantee [MoF approval No. & Date]	Period of validity [ MOF ID No., & date through which the guarantee was last extended]	Purpose of Loan	Class	Sector	Details of Reschedul e	Details of Securitie s pledged	Amount of Loan	
+SI. No.	Beneficiary [Name of the PSU etc in whose favour guarantee is given]	Loan Holder / Entity giving Loan	Authority for Guarantee [MoF approval No. & Date]	Period of validity [ MOF ID No., & date through which the guarantee was last extended]	Purpose of Loan	Class	Sector	Details of Reschedule	Details of Securities pledged	Amount of Loan	
 1	2	3	4	5	6	7	8	9	10	11	
 
 Extent of Guarantee	Additions	Deletions	Invoked	Outstanding Principal, interest etc at the end of the period	Rate of Guarantee Fee/ Commission	Guarantee Fee/ Commission	Other conditions & compliance	
@@ -4822,7 +5222,20 @@ Name of the Ministry/Department:
 
 Name of Public Sector Undertaking / entity:
 
-Year	Turnover	Profit After tax	Sundry Debtors	Current Ratio	If audited by CAG, profit after tax, taking into account the comments of CAG	In case of targets set by BIFR the same for Turnover and Profit.	
+Year	Turnover	Profit
+After tax	Sundry
+Debtors	Current
+Ratio	If audited by
+CAG, profit after
+tax, taking into
+account the
+comments of
+CAG	In case of
+targets set
+by BIFR the
+same for
+Turnover and
+Profit.	
 X-2	 	 	 	 	 	 	
 X-1	 	 	 	 	 	 	
 X*	 	 	 	 	 	 	
