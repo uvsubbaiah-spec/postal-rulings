@@ -2229,7 +2229,7 @@ if (typeof window !== 'undefined') window.RLPdfX = RLPdfX;
   }
   // A post that goes quiet for this long (the reader hangs on a big or odd scan, or a download stalls) is given up,
   // so the run moves on instead of sitting at one percentage for ever. Each post also gets a fresh reader.
-  var STALL_MS = 180000, stepTok = 0;
+  var STALL_MS = 180000, POST_MAX_MS = 600000, stepTok = 0;
   function step() {
     var s = run; if (!s || !s.on || !host) return;
     var tok = ++stepTok;
@@ -2238,16 +2238,18 @@ if (typeof window !== 'undefined') window.RLPdfX = RLPdfX;
     if (!x) { s.on = false; s.now = ''; s.last = 'Finished. New scanned posts are taken the next time you press Continue.'; stPut(s); paint(); done(); return; }
     var ep = host.endpoint(), pin = host.pin(), name = String(x.title || x.name || x.id).slice(0, 70);
     // Whichever comes first settles this post: its result, or the watchdog. Anything arriving later is ignored.
-    var settled = false, watch = null;
+    var settled = false, watch = null, cap = null;
     var current = function () { return !settled && tok === stepTok && !!run && run.on; };
     var beat = function () { clearTimeout(watch); watch = setTimeout(function () { if (!current()) return; done(); next('failed', 'no news for 3 minutes, left as it was'); }, STALL_MS); };
     var next = function (what, how) {
       if (settled || tok !== stepTok) return;
-      settled = true; clearTimeout(watch);
+      settled = true; clearTimeout(watch); clearTimeout(cap);
       s[what] = (s[what] || 0) + 1; s.done[x.id] = what; s.now = ''; s.last = name + ': ' + how; stPut(s); paint(); done();
       setTimeout(step, 400);
     };
     s.now = name + ': checking…'; paint(); beat();
+    // A post that keeps reporting but never finishes (a very large scan) is also given up after POST_MAX_MS in all.
+    cap = setTimeout(function () { if (!current()) return; done(); next('failed', 'took more than 10 minutes, left as it was'); }, POST_MAX_MS);
     var scanned = isImage(x) ? Promise.resolve(true) : (s.marks && s.marks[x.id] === 'done') ? Promise.resolve(false) : (s.marks && s.marks[x.id] === 'scanned') ? Promise.resolve(true)
       : getJ(ep, 'text=' + encodeURIComponent(x.id)).then(function (d) { return !!(d && d.ocr); }).catch(function () { return false; });
     scanned.then(function (isScan) {
@@ -2258,10 +2260,12 @@ if (typeof window !== 'undefined') window.RLPdfX = RLPdfX;
         return getJ(ep, 'text=' + encodeURIComponent(x.id)).catch(function () { return {}; }).then(function (t) {
           if (!plainSaved(t && t.html) && !(o.html)) return next('kept', 'already laid out');
           var o2 = { id: x.id, name: x.name, mime: x.mime || x.mimeType, endpoint: ep, pin: pin };
+          var pageNow = '';
           return readPost(o2, function (st, pr) {
             if (!current()) return;
             beat();
-            s.now = name + ': ' + (/recogni/i.test(st) ? 'reading ' + Math.round((pr || 0) * 100) + '%' : st); paint();
+            if (/^Page /.test(st)) pageNow = st + ' · ';
+            s.now = name + ': ' + (/recogni/i.test(st) ? pageNow + 'reading ' + Math.round((pr || 0) * 100) + '%' : st); paint();
           }).then(function (res) {
             if (!current()) return;
             beat();
