@@ -4699,6 +4699,8 @@ window.RLDocFix = (function () {
     if (html) return '<div class="docpaper" data-rl-doc="1" style="' + paperStyle() + '">' + sanitize(html) + '</div>';
     return '<div class="docpaper plain" data-rl-doc="1" style="' + paperStyle() + '">' + esc(text) + '</div>';
   }
+  // The index made by hand for the open post, for the "Jump to" list (rl-jump.js).
+  window.RLMarksFor = function () { try { var b = document.getElementById('sumbody'), i = b && b.getAttribute('data-id'), o = i && C.state.ovFull && C.state.ovFull[i]; return (o && o.marks) || null; } catch (e) { return null; } };
   function fixSum(html) { var out = sanitize(html); try { if (window.RLDocFix) out = window.RLDocFix.summary(out); } catch (e) {} try { if (window.RLPageClean && window.RLPageClean.mobile) out = window.RLPageClean.mobile(out); } catch (e) {} return out; }
   function fontBar() {
     return '<div class="fontbar" role="group" aria-label="Text size"><button class="hlink" data-act="font" data-d="-1" aria-label="Smaller text">A−</button>' +

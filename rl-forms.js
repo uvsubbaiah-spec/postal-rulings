@@ -4,7 +4,9 @@
 (function (W, D) {
   'use strict';
   if (W.RLForms) return;
-  var UI = '[data-rl-formbar],[data-rl-fitbar],[data-rl-anchor-btn],[data-rl-jump],.rltoc,.rl-side,.post-body .actions,script,style,template,button,svg';
+  // the "Jump to" list of a post travels with this file
+  var me = D.currentScript && D.currentScript.src; if (me && !W.RLJump) { var js = D.createElement('script'); js.src = me.replace(/rl-forms\.js/, 'rl-jump.js'); js.async = false; D.head.appendChild(js); }
+  var UI = '[data-rl-jumpnav],[data-rl-formbar],[data-rl-fitbar],[data-rl-anchor-btn],[data-rl-jump],.rltoc,.rl-side,.post-body .actions,script,style,template,button,svg';
   var BLOCK = 'p,div,table,ul,ol,li,h1,h2,h3,h4,h5,h6,section,blockquote';
   var one = function (s) { return String(s || '').replace(/[\u200b\u2060\ufeff]/g, '').replace(/[\s\u00a0]+/g, ' ').trim(); };
 
