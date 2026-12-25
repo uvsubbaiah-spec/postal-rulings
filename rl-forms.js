@@ -8,6 +8,8 @@
   var mf = D.currentScript && D.currentScript.src; if (mf && !W.RLPageClean) { var jf = D.createElement('script'); jf.src = mf.replace(/rl-forms\.js/, 'rl-foot.js'); jf.async = false; D.head.appendChild(jf); }
   // the "Jump to" list of a post travels with this file
   var me = D.currentScript && D.currentScript.src; if (me && !W.RLJump) { var js = D.createElement('script'); js.src = me.replace(/rl-forms\.js/, 'rl-jump.js'); js.async = false; D.head.appendChild(js); }
+  // and so do the subject groups with the orders that refer to each other
+  if (me && !W.RLGroups) { var jg = D.createElement('script'); jg.src = me.replace(/rl-forms\.js/, 'rl-groups.js'); jg.async = false; D.head.appendChild(jg); }
   // so do whole words in tables and white text on dark backgrounds
   if (me && !W.RLRead) { var jr = D.createElement('script'); jr.src = me.replace(/rl-forms\.js/, 'rl-read.js'); jr.async = false; D.head.appendChild(jr); }
   var UI = '[data-rl-jumpnav],[data-rl-formbar],[data-rl-fitbar],[data-rl-anchor-btn],[data-rl-jump],.rltoc,.rl-side,.post-body .actions,script,style,template,button,svg';

@@ -4763,6 +4763,7 @@ window.RLDocFix = (function () {
   // Tools row: the same entry points as the app. Screens not rebuilt yet open in the classic app.
   function toolList() {
     return [
+      { href: '#subjects', title: 'Rulings by subject', sub: 'Connected orders together, newest first', icon: 'subj' },
       { href: '#cghs', title: 'CGHS empanelled hospitals', sub: 'By state, city and accreditation', icon: 'hosp' },
       { href: '#rates', title: 'CGHS package rates', sub: 'By hospital type, city tier and ward', icon: 'rate' },
       { href: 'pay-fixation.html', title: 'Pay fixation', sub: '7th CPC pay fixation', icon: 'pay' },
@@ -4905,6 +4906,7 @@ window.RLDocFix = (function () {
           '<div class="srow-meta">' + esc(fmtDate(cx.date)) + '</div></article>';
       }).join('') + '</div></section>';
     }
+    h += '<div data-rl-conn="' + esc(id) + '" style="margin-top:26px;display:none"></div>';   // filled by rl-groups.js
     return h;
   }
 
@@ -5376,7 +5378,7 @@ window.RLDocFix = (function () {
     C.state.items.forEach(function (x) { counts[x.category] = (counts[x.category] || 0) + 1; });
     var sel = C.state.pick || (C.state.pick = (C.state.catSel || []).slice());
     var h = pageHead('<rect x="4" y="4" width="7" height="7" rx="1.5"/><rect x="13" y="4" width="7" height="7" rx="1.5"/><rect x="4" y="13" width="7" height="7" rx="1.5"/><rect x="13" y="13" width="7" height="7" rx="1.5"/>',
-      'Browse', 'Departments', C.state.cats.length + ' departments. Tap one, or tick several and see their rulings together.') + status();
+      'Browse', 'Departments', C.state.cats.length + ' departments. Tap one, or tick several and see their rulings together.') + '<p class="note"><a class="hlink" href="#subjects">See rulings by subject</a></p>' + status();
     if (!C.state.loaded) return h;
     var max = Math.max.apply(null, C.state.cats.map(function (c) { return counts[c] || 0; }).concat([1]));
     h += '<div class="dtools"><div class="seg" role="group" aria-label="Choose"><button class="segb" data-act="dmode" data-v="one" aria-pressed="' + !C.state.multi + '">One at a time</button><button class="segb" data-act="dmode" data-v="many" aria-pressed="' + !!C.state.multi + '">Select several</button></div>' +
@@ -6231,6 +6233,7 @@ window.RLDocFix = (function () {
     else if (r === 'profile') { route = 'profile'; view = profileView(); }
     else if (r === 'daksi') { route = 'daksi'; view = daksiView(); }
     else if (r === 'depts') { route = 'depts'; view = deptsView(); }
+    else if (r === 'subjects' || r.indexOf('subject/') === 0) { route = 'subjects'; view = '<div data-rl-subjects="' + esc(r.slice(8).replace(/^\//, '')) + '"></div>'; }   // rl-groups.js
     else if (r === 'summary') { route = 'summary'; view = summaryView(); }
     else if (r === 'alerts') { route = 'alerts'; view = alertsView(); }
     else if (r === 'cghs') { route = 'cghs'; view = cghsView(); }
@@ -6250,7 +6253,7 @@ window.RLDocFix = (function () {
     if (route === 'read') window.scrollTo(0, 0);
   }
   // Re-render lists when data arrives, but never rebuild an open reader (it updates itself).
-  function refresh() { if ((location.hash || '').indexOf('#read/') !== 0) render(); }
+  function refresh() { var h = location.hash || ''; if (window.RLGroups) window.RLGroups.look(); if (h.indexOf('#read/') !== 0 && h.indexOf('#subject') !== 0) render(); }
 
   var typing = null;
   document.addEventListener('input', function (e) {
