@@ -12,6 +12,8 @@
   if (me && !W.RLGroups) { var jg = D.createElement('script'); jg.src = me.replace(/rl-forms\.js/, 'rl-groups.js'); jg.async = false; D.head.appendChild(jg); }
   // so do whole words in tables and white text on dark backgrounds
   if (me && !W.RLRead) { var jr = D.createElement('script'); jr.src = me.replace(/rl-forms\.js/, 'rl-read.js'); jr.async = false; D.head.appendChild(jr); }
+  // and the "Flag an issue" button with the administrator's list
+  if (me && !W.RLFlag) { var jx = D.createElement('script'); jx.src = me.replace(/rl-forms\.js/, 'rl-flag.js'); jx.async = false; D.head.appendChild(jx); }
   var UI = '[data-rl-jumpnav],[data-rl-formbar],[data-rl-fitbar],[data-rl-anchor-btn],[data-rl-jump],.rltoc,.rl-side,.post-body .actions,script,style,template,button,svg';
   var BLOCK = 'p,div,table,ul,ol,li,h1,h2,h3,h4,h5,h6,section,blockquote';
   var one = function (s) { return String(s || '').replace(/[\u200b\u2060\ufeff]/g, '').replace(/[\s\u00a0]+/g, ' ').trim(); };

@@ -4866,6 +4866,7 @@ window.RLDocFix = (function () {
           '<div class="srow-meta">' + esc(fmtDate(cx.date)) + '</div></article>';
       }).join('') + '</div></section>';
     }
+    h += '<div class="pbtns" style="align-items:center"><span class="muted">Found a mistake in this post?</span><button class="back" data-rl-flagopen="' + esc(id) + '">Flag an issue</button></div>';
     h += '<div data-rl-conn="' + esc(id) + '" style="margin-top:26px;display:none"></div>';   // filled by rl-groups.js
     return h;
   }
@@ -4995,6 +4996,7 @@ window.RLDocFix = (function () {
     if (rx && readView.last !== id) { readView.last = id; C.bumpAffinity(C.view(rx).depts[0] || rx.category); noteOpened(C.view(rx).title); }
     var cached = C.state.ovFull && C.state.ovFull[id];
     var html = '<div class="topbar"><button class="back" data-act="back">Back</button><div class="tb-right">' +
+      '<button class="save" data-rl-flagopen="' + esc(id) + '" title="Flag an issue with this ruling" aria-label="Flag an issue" style="white-space:nowrap"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-2px;margin-right:5px"><path d="M5 21V4M5 4c4-2.2 8 2.2 14 0v10c-6 2.2-10-2.2-14 0"/></svg>Flag<span class="flw"> an issue</span></button>' +   // rl-flag.js
       '<button class="save share" data-act="share" data-id="' + esc(id) + '">Share</button>' +
       '<button class="save" data-act="save" data-id="' + esc(id) + '" aria-pressed="' + C.isSaved(id) + '">' + (C.isSaved(id) ? 'Saved' : 'Save') + '</button></div></div>' +
       '<div id="rbody">' + readerBody(id, cached) + '</div>';
@@ -5056,6 +5058,7 @@ window.RLDocFix = (function () {
     h += '<section class="pcard adm"><h2 class="rsec-h">Edit a ruling</h2><p class="muted small">Find a ruling, open it, then tap <b>Edit details</b>. You can also edit any ruling straight from its page while signed in.</p>' +
       '<label class="sr" for="admQ">Find a ruling</label><input id="admQ" class="search" type="search" data-act="adm-q" placeholder="Title, OM No. or department" value="' + esc(ADM.q) + '">' +
       (q ? '<div class="srows">' + (hits.length ? hits.map(function (x) { var v = C.view(x); return '<article class="srow" data-act="open" data-id="' + esc(x.id) + '" role="button" tabindex="0"><div class="srow-title">' + esc(v.title) + '</div><div class="srow-meta">' + esc([v.omNo, v.depts.join(', ')].filter(Boolean).join(' · ')) + '</div></article>'; }).join('') : '<p class="muted">No ruling matches.</p>') + '</div>' : '') + '</section>';
+    h += '<section class="pcard adm"><h2 class="rsec-h">Issues flagged by readers</h2><div data-rl-flags="1"></div></section>';   // rl-flag.js
     h += pxRunCard();
     h += scanRunCard();
     // Table repair
@@ -6217,7 +6220,16 @@ window.RLDocFix = (function () {
     if (route === 'read') window.scrollTo(0, 0);
   }
   // Re-render lists when data arrives, but never rebuild an open reader (it updates itself).
-  function refresh() { var h = location.hash || ''; if (window.RLGroups) window.RLGroups.look(); if (h.indexOf('#read/') !== 0 && h.indexOf('#subject') !== 0) render(); }
+  function refresh() {
+    var h = location.hash || ''; if (window.RLGroups) window.RLGroups.look();
+    if (h.indexOf('#read/') !== 0 && h.indexOf('#subject') !== 0) { render(); return; }
+    // A ruling opened by its link is on the page before the list has come: its title and details are filled in once.
+    var rid = h.indexOf('#read/') === 0 ? decodeURIComponent(h.slice(6)) : '', rb = rid && document.getElementById('rbody');
+    if (rb && C.state.byId[rid] && refresh.done !== rid && !ADM.edit) {
+      var h1 = document.querySelector('h1'); refresh.done = rid;
+      if (h1 && h1.textContent.trim() === 'Ruling') { var y = window.scrollY; rb.innerHTML = readerBody(rid, C.state.ovFull && C.state.ovFull[rid]); fillText(rid); window.scrollTo(0, y); }
+    }
+  }
   if (window.RLOrder) window.RLOrder.on(refresh);   // the list of OM dates has come
 
   var typing = null;
