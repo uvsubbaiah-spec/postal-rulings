@@ -1,0 +1,100 @@
+/* Postal Rulings: keeps the tables and coloured bands of a post readable, in the Classic, Cozy,
+   Fireside and Sapphire looks and on the blog. Loaded by rl-forms.js. It changes the page on
+   screen only, never the saved post.
+   1. Words in a table stay whole: one long entry that may not wrap no longer squeezes the
+      other columns to a letter's width; a table too wide for the screen scrolls sideways.
+   2. Text on a dark background is white. */
+(function (W, D) {
+  'use strict';
+  if (W.RLRead) return;
+  var AT = ':is(.post-body,[data-rl-doc]) ';
+  var cut = function (s) { return s.replace(/([A-Za-z)]\/)(?=[A-Za-z(])/g, '$1\u0001').split('\u0001'); };   // after each stroke between names
+  var one = function (s) { return String(s || '').replace(/[\s\u00a0\u200b]+/g, ' ').trim(); };
+
+  // Changes are marks on the element plus the style sheet below, so nothing of them can end up in a saved post
+  // as a colour or a width; every mark goes when the post is opened for editing or the colour theme changes.
+  var A = 'data-rl-read', done = [];
+  function mark(e, m, p, v) {
+    var h = (e.getAttribute(A) || '').split(' ').filter(Boolean); if (h.indexOf(m) < 0) { h.push(m); e.setAttribute(A, h.join(' ')); }
+    // a style written on the element as "important" is stronger than the sheet
+    if (e.style.getPropertyPriority(p)) { done.push([e, p, e.style.getPropertyValue(p)]); e.style.setProperty(p, v, 'important'); }
+  }
+  function undo(root) {
+    done = done.filter(function (d) { if (root && !root.contains(d[0])) return true; d[0].style.setProperty(d[1], d[2], 'important'); return false; });
+    (root || D).querySelectorAll('[' + A + ']').forEach(function (e) { e.removeAttribute(A); e.__rlw = 0; });
+  }
+
+  // ---------- 1. tables ----------
+  function wrap(root) {
+    root.querySelectorAll('td,th').forEach(function (c) {
+      if (c.__rlw === c.textContent.length) return; c.__rlw = c.textContent.length;
+      var t = one(c.textContent); if (t.length < 14) return;
+      // a long entry marked "do not wrap" takes the room of all the others
+      if (t.length > 22) [c].concat(Array.prototype.slice.call(c.querySelectorAll('*'))).forEach(function (e) {
+        if (e.closest('[data-rl-formbar],button') || one(e.textContent).length <= 22) return;
+        if (getComputedStyle(e).whiteSpace === 'nowrap') mark(e, 'wrap', 'white-space', 'normal');
+      });
+      // names joined by strokes may go to the next line after a stroke
+      if (/[^\s\u00a0\/]\/[^\s\u00a0\/]/.test(t) && t.split(' ').some(function (w) { return w.length > 22; })) {
+        var tw = D.createTreeWalker(c, 4), n, L = []; while ((n = tw.nextNode())) if (/[A-Za-z)]\/[A-Za-z(]/.test(n.nodeValue) && !/:\/\/|www\./.test(n.nodeValue)) L.push(n);
+        L.forEach(function (n) { var p = cut(n.nodeValue); if (p.length < 2) return; var f = D.createDocumentFragment(); p.forEach(function (x, i) { if (i) f.appendChild(D.createElement('wbr')); f.appendChild(D.createTextNode(x)); }); n.parentNode.replaceChild(f, n); });
+      }
+      // only a web address or the like may be cut in the middle
+      if (t.split(' ').some(function (w) { return !/[.\u2026_]{8,}/.test(w) && cut(w).some(function (q) { return q.length > 30; }); })) mark(c, 'long', 'overflow-wrap', 'anywhere');
+    });
+  }
+
+  // ---------- 2. white on dark ----------
+  function rgba(s) { var m = /rgba?\(([^)]+)\)/.exec(s || ''); if (!m) return null; var p = m[1].split(/[\s,\/]+/).filter(Boolean).map(parseFloat); return [p[0], p[1], p[2], p.length > 3 ? p[3] : 1]; }
+  function lum(c) { var f = function (v) { v /= 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); }; return 0.2126 * f(c[0]) + 0.7152 * f(c[1]) + 0.0722 * f(c[2]); }
+  function ratio(a, b) { return (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05); }
+  // the lightness of an element's own background; null where it has none
+  function ground(e, s) {
+    s = s || getComputedStyle(e);
+    if (/gradient/.test(s.backgroundImage)) {
+      var st = (s.backgroundImage.match(/rgba?\([^)]+\)/g) || []).map(rgba).filter(function (c) { return c && c[3] > 0.6; });
+      if (st.length && !/text/.test(s.webkitBackgroundClip || '')) return st.reduce(function (a, c) { return a + lum(c); }, 0) / st.length;
+    }
+    var b = rgba(s.backgroundColor); return b && b[3] > 0.6 ? lum(b) : null;
+  }
+  function own(e) { for (var n = e.firstChild; n; n = n.nextSibling) if (n.nodeType === 3 && /[^\s\u00a0\u200b]/.test(n.nodeValue)) return true; return false; }
+  function light(root) {
+    var seen = 0;
+    root.querySelectorAll('[style*="background"],[bgcolor],[class],tr,th,td').forEach(function (d) {
+      if (d.closest('[data-rl-jumpnav],[data-rl-formbar],button,svg')) return;
+      var g = ground(d); if (g === null || g > 0.28) return;
+      [d].concat(Array.prototype.slice.call(d.querySelectorAll('*'))).forEach(function (e) {
+        if (!own(e) || e.closest('button,svg,select,input')) return;
+        for (var n = e, k = null; n && n !== d; n = n.parentElement) { k = ground(n); if (k !== null) return; }   // it has a background of its own
+        var s = getComputedStyle(e), c = rgba(s.webkitTextFillColor || s.color); if (!c) return;
+        var r = ratio(lum(c), g); if (r >= 4.5 || ratio(1, g) <= r) return;
+        // a light patch inside keeps its dark text
+        e.querySelectorAll('*').forEach(function (p) { var q = ground(p); if (q !== null && q > 0.5 && getComputedStyle(p).color === s.color) mark(p, 'dark', 'color', '#15110d'); });
+        mark(e, 'white', 'color', '#fff'); if (e.style.getPropertyPriority('-webkit-text-fill-color')) mark(e, 'white', '-webkit-text-fill-color', '#fff'); seen++;
+      });
+    });
+    return seen;
+  }
+
+  function roots() { return Array.prototype.filter.call(D.querySelectorAll('.post-body,[data-rl-doc]'), function (r) { return !(r.parentElement && r.parentElement.closest('.post-body,[data-rl-doc]')) && !r.closest('[data-rl-sheet]'); }); }
+  function editing(r) { return !!(r.closest('[contenteditable="true"],[data-doc-editor]') || r.querySelector('[contenteditable="true"]')); }
+  function read(r) { if (editing(r)) { if (r.querySelector('[' + A + ']')) undo(r); return; } try { wrap(r); light(r); } catch (e) { if (W.console) console.warn('read', e); } }
+  var timer, first = 0; function soon() { clearTimeout(timer); var now = Date.now(); if (!first) first = now; timer = setTimeout(function () { first = 0; roots().forEach(read); }, now - first > 900 ? 0 : 200); }
+  function start() {
+    var st = D.createElement('style');
+    st.textContent = AT + ':is(td,th){word-break:normal!important;overflow-wrap:break-word!important}'
+      + AT + '[' + A + '~="wrap"]{white-space:normal!important}'
+      + AT + ':is(td,th)[' + A + '~="long"]{overflow-wrap:anywhere!important;min-width:150px}'
+      + '@media screen{'   // paper is printed without the backgrounds
+      + AT + '[' + A + '~="white"][' + A + ']{color:#fff!important;-webkit-text-fill-color:#fff!important}'
+      + AT + '[' + A + '~="dark"][' + A + ']{color:#15110d!important;-webkit-text-fill-color:#15110d!important}}';
+    D.head.appendChild(st); soon();
+    new MutationObserver(function (M) { for (var i = 0; i < M.length; i++) { var t = M[i].target; if (t.nodeType === 1 && !t.closest('[data-rl-jumpnav],[data-rl-formbar],[data-rl-sheet]') && (t.closest('.post-body,[data-rl-doc]') || t.querySelector('.post-body,[data-rl-doc]'))) { soon(); return; } } }).observe(D.body, { childList: true, subtree: true });
+    new MutationObserver(function () { roots().forEach(function (r) { if (editing(r)) undo(r); }); soon(); }).observe(D.body, { attributes: true, attributeFilter: ['contenteditable', 'data-doc-editor'], subtree: true });
+    var th = ''; var look = function () { var r = getComputedStyle(D.documentElement), t = r.getPropertyValue('--rl-grad') + r.getPropertyValue('--red-600') + D.documentElement.className + (D.documentElement.getAttribute('data-theme') || ''); if (t !== th) { if (th) { undo(); soon(); } th = t; } };
+    look(); new MutationObserver(look).observe(D.documentElement, { attributes: true });
+    W.addEventListener('load', function () { soon(); setTimeout(soon, 1500); });
+  }
+  W.RLRead = { wrap: wrap, light: light, ground: ground, read: read };
+  if (D.body) start(); else D.addEventListener('DOMContentLoaded', start);
+})(window, document);
