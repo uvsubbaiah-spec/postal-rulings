@@ -503,6 +503,7 @@ h1,h2{letter-spacing:-.01em}
 <body>
 <div id="app"></div>
 <script>window.RL_CONFIG = { backupEndpoint: "http://127.0.0.1:8787/ask", endpoint: "https://script.google.com/macros/s/AKfycbzOgdHHSat3LJS7cM1HfLXtQ0ntjvMwxLLwxjOciRepbtIN66B6BwnYDYcjm4cGR_bB6w/exec" };</script>
+<script src="rl-order.js"></script>
 <script>
 /* Postal Rulings: shared core (data, search, reader, saved). Theme files supply markup. */
 (function (global) {
@@ -577,9 +578,15 @@ h1,h2{letter-spacing:-.01em}
   }
   function omDate(x) {
     var o = state.ov[x.id] || {};
+    if (window.RLOrder) return window.RLOrder.date(x, o);   // rl-order.js
     return isoOf(o.issueDate) || isoOf(x.name) || isoOf(o.title) || '';
   }
+  // Lists run by the date of the order itself, newest first (rl-order.js).
   function sortedByDate(items) {
+    return window.RLOrder ? window.RLOrder.sort(items, function (x) { return state.ov[x.id]; }) : byArrival(items);
+  }
+  // By the day a ruling was added: for the alerts and for noticing new ones.
+  function byArrival(items) {
     return items.slice().sort(function (a, b) { return String(b.date || '').localeCompare(String(a.date || '')); });
   }
   function norm(s) { return String(s || '').toLowerCase(); }
@@ -633,9 +640,9 @@ h1,h2{letter-spacing:-.01em}
     });
     // Keep it current while the app stays open, and when it comes back to the screen.
     if (!loadIndex.timer) {
-      var again = function () { fetchLive().then(function (d) { var before = state.items.length, newest = state.items.length ? sortedByDate(state.items)[0].id : '';
+      var again = function () { fetchLive().then(function (d) { var before = state.items.length, newest = state.items.length ? byArrival(state.items)[0].id : '';
         if (applyIndex(d)) { var sl = slim(d); sl.live = true; sl.at = Date.now(); store(KEY_IDX, sl);
-          if (onUpdate && (state.items.length !== before || (state.items.length && sortedByDate(state.items)[0].id !== newest))) onUpdate(); } }).catch(function () {}); };
+          if (onUpdate && (state.items.length !== before || (state.items.length && byArrival(state.items)[0].id !== newest))) onUpdate(); } }).catch(function () {}); };
       loadIndex.timer = setInterval(again, 10 * 60 * 1000);
       document.addEventListener('visibilitychange', function () {
         if (document.visibilityState !== 'visible') return;
@@ -724,7 +731,7 @@ h1,h2{letter-spacing:-.01em}
 
   global.RLCore = {
     state: state, loadIndex: loadIndex, loadText: loadText, toggleSaved: toggleSaved, isSaved: isSaved,
-    loadSaved: loadSaved, profile: profile, profileKey: profileKey, saveProfile: saveProfile, signOut: signOut, affinity: affinity, bumpAffinity: bumpAffinity, loadOverrides: loadOverrides, loadOv: loadOv, view: view, filtered: filtered, savedItems: savedItems, sortedByDate: sortedByDate, shortDate: shortDate, omDate: omDate, isoOf: isoOf
+    loadSaved: loadSaved, profile: profile, profileKey: profileKey, saveProfile: saveProfile, signOut: signOut, affinity: affinity, bumpAffinity: bumpAffinity, loadOverrides: loadOverrides, loadOv: loadOv, view: view, filtered: filtered, savedItems: savedItems, sortedByDate: sortedByDate, byArrival: byArrival, shortDate: shortDate, omDate: omDate, isoOf: isoOf
   };
 })(window);
 
@@ -4588,7 +4595,7 @@ window.RLDocFix = (function () {
       });
       if (hit) { sc *= 0.5 + hit / toks.length; out.push({ d: d, sc: sc, hit: hit }); }
     });
-    out.sort(function (a, b) { return b.sc - a.sc || String(b.d.x.date).localeCompare(String(a.d.x.date)); });
+    out.sort(function (a, b) { return b.sc - a.sc || (C.omDate ? C.omDate(b.d.x).localeCompare(C.omDate(a.d.x)) : 0); });
     var need = Math.min(toks.length, Math.max(1, Math.ceil(toks.length / 2)));
     return out.filter(function (r) { return r.hit >= need; }).slice(0, 5).map(function (r, i) {
       var v = C.view ? C.view(r.d.x) : { title: r.d.x.name, omNo: r.d.x.orderNo, summary: r.d.x.summary, date: r.d.x.date, category: r.d.x.category };
@@ -4921,7 +4928,7 @@ window.RLDocFix = (function () {
       if (all.length > lim) more = '<button class="more" data-act="more">Show more (' + (all.length - lim) + ' left)</button>';
     } else {
       items = C.sortedByDate(C.state.items).slice(0, 12);
-      heading = 'Recently added';
+      heading = 'Latest orders <span class="count">by OM date</span>';
     }
     var latest = C.sortedByDate(C.state.items).slice(0, 5).map(cardItem);
     var hctx = { latest: latest, total: C.state.items.length, cats: C.state.cats.length, initial: initials(C.profile()), loaded: C.state.loaded };
@@ -5513,14 +5520,18 @@ window.RLDocFix = (function () {
     var q = SUM.q.toLowerCase().trim();
     var rows = C.state.items.map(function (x) {
       var v = C.view(x);
-      return { id: x.id, t: v.title, om: v.omNo, d: v.issueDate || C.omDate(x) || x.date, od: C.omDate(x), di: C.omDate(x) || String(x.date || '').slice(0, 10), ei: C.isoOf(v.effective) || v.effective, e: v.effective, s: v.status || 'Active', c: v.depts.join(', '), m: v.summary, b: v.blogUrl };
+      return { id: x.id, t: v.title, om: v.omNo, d: C.omDate(x), od: C.omDate(x), di: window.RLOrder ? window.RLOrder.key(x, C.state.ov[x.id]) : C.omDate(x), ei: C.isoOf(v.effective) || v.effective, e: v.effective, s: v.status || 'Active', c: v.depts.join(', '), m: v.summary, b: v.blogUrl };
     }).filter(function (r) {
       if (SUM.cat && r.c.split(', ').indexOf(SUM.cat) < 0) return false;
       if (SUM.om && omKey(r.om) !== omKey(SUM.om)) return false;
       return !q || (r.t + ' ' + r.om + ' ' + r.m + ' ' + r.c).toLowerCase().indexOf(q) >= 0;
     });
     var key = { date: 'di', title: 't', om: 'om', eff: 'ei', status: 's', dept: 'c', summary: 'm' }[SUM.sort] || 'di';
-    rows.sort(function (a, b) { return String(a[key] || '').localeCompare(String(b[key] || '')) * SUM.dir; });
+    rows.sort(function (a, b) {
+      var p = String(a[key] || ''), q = String(b[key] || '');
+      if (key === 'di' && !p !== !q) return p ? -1 : 1;   // no OM date: last either way
+      return p.localeCompare(q) * SUM.dir;
+    });
     if (SUM.group) {
       // Same OM No.: only posts that share an OM No., grouped under it.
       var by = {};
@@ -5562,7 +5573,7 @@ window.RLDocFix = (function () {
     var allDepts = !SUM.cat;
     var real2 = rows.filter(function (r) { return !r.head; });
     var active = real2.filter(function (r) { return /^active/i.test(r.s || ''); }).length;
-    var latest = real2.reduce(function (m, r) { return r.di && r.di > m ? r.di : m; }, '');
+    var latest = real2.reduce(function (m, r) { return r.od && r.od > m ? r.od : m; }, '');
     var stat = function (n, l) { return '<div class="sumstat"><b>' + n + '</b><span>' + l + '</span></div>'; };
     h += hero('<div class="sumstats">' + stat(real.toLocaleString('en-IN'), real === 1 ? 'Ruling' : 'Rulings') + stat(SUM.cat ? esc(SUM.cat) : C.state.cats.length, SUM.cat ? 'Department' : 'Departments') +
       stat(active.toLocaleString('en-IN'), 'Active') + stat(latest ? esc(fmtDate(latest)) : '—', 'Latest OM date') + '</div>') + status();
@@ -5739,7 +5750,7 @@ window.RLDocFix = (function () {
     var h = '<h1 class="page">Alerts</h1><p class="note">New and amended rulings synced from Drive.</p>' + status();
     if (!C.state.loaded) return h;
     var list = [];
-    C.sortedByDate(C.state.items).slice(0, 25).forEach(function (x) { var t = Date.parse(x.date) || 0; list.push({ kind: 'New', id: x.id, t: t }); });
+    C.byArrival(C.state.items).slice(0, 25).forEach(function (x) { var t = Date.parse(x.date) || 0; list.push({ kind: 'New', id: x.id, t: t }); });
     var full = C.state.ovFull || {};
     Object.keys(full).forEach(function (id) { var e = Date.parse(full[id].editedAt || '') || +full[id].updatedAt || 0; if (e && C.state.byId[id]) list.push({ kind: 'Amended', id: id, t: e }); });
     list.sort(function (a, b) { return b.t - a.t; });
@@ -6356,6 +6367,7 @@ window.RLDocFix = (function () {
   }
   // Re-render lists when data arrives, but never rebuild an open reader (it updates itself).
   function refresh() { var h = location.hash || ''; if (window.RLGroups) window.RLGroups.look(); if (h.indexOf('#read/') !== 0 && h.indexOf('#subject') !== 0) render(); }
+  if (window.RLOrder) window.RLOrder.on(refresh);   // the list of OM dates has come
 
   var typing = null;
   document.addEventListener('input', function (e) {
