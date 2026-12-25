@@ -523,11 +523,12 @@ body{background:radial-gradient(120% 60% at 50% -10%,#3A2316 0%,var(--night) 60%
       var prev = state.byId && state.byId[x.id];
       return { id: String(x.id), name: cleanName(x.name), date: x.date || '', category: x.category || 'Other',
         orderNo: x.orderNo || '', status: x.status || '', summary: x.summary || '',
+        kw: x.kw || '', file: x.file || '',   // extra search words and the Drive file name: searched, not shown
         url: x.url || (prev && prev.url) || '',
         text: x.text || (prev && prev.text) || '' };
     });
     state.byId = {};
-    state.items.forEach(function (x) { state.byId[x.id] = x; x.hay = norm(x.name + ' ' + x.category + ' ' + x.orderNo + ' ' + x.date + ' ' + x.summary); });
+    state.items.forEach(function (x) { state.byId[x.id] = x; x.hay = norm(x.name + ' ' + x.category + ' ' + x.orderNo + ' ' + x.date + ' ' + x.summary + ' ' + x.kw + ' ' + x.file); });
     var seen = {}; state.cats = [];
     state.items.forEach(function (x) { if (!seen[x.category]) { seen[x.category] = 1; state.cats.push(x.category); } });
     state.cats.sort();
@@ -4434,7 +4435,7 @@ window.RLDocFix = (function () {
     var docs = items.map(function (x) {
       var o = (st.ov || {})[x.id] || {};
       var head = ((o.title || x.name) + ' ' + (o.omNo || x.orderNo || '') + ' ' + (o.depts || []).join(' ') + ' ' + x.category).toLowerCase();
-      return { x: x, o: o, head: head, body: ((o.summary || x.summary || '') + ' ' + String(x.text || '').slice(0, 4000)).toLowerCase() };
+      return { x: x, o: o, head: head, body: ((o.summary || x.summary || '') + ' ' + (x.kw || '') + ' ' + String(x.text || '').slice(0, 4000)).toLowerCase() };
     });
     var df = {}; toks.forEach(function (t) { df[t] = 0; docs.forEach(function (d) { if (d.head.indexOf(t) >= 0 || d.body.indexOf(t) >= 0) df[t]++; }); });
     var N = docs.length, out = [];
@@ -5054,7 +5055,7 @@ window.RLDocFix = (function () {
       '<button class="rf-chip" data-act="adm-signout">Sign out</button>', true);
     // Edit a ruling
     var q = ADM.q.toLowerCase().trim(), hits = [];
-    if (q) hits = C.state.items.filter(function (x) { var v = C.view(x); return (v.title + ' ' + v.omNo + ' ' + x.name + ' ' + x.category).toLowerCase().indexOf(q) >= 0; }).slice(0, 30);
+    if (q) hits = C.state.items.filter(function (x) { var v = C.view(x); return (v.title + ' ' + v.omNo + ' ' + x.name + ' ' + x.category + ' ' + (x.kw || '') + ' ' + (x.file || '')).toLowerCase().indexOf(q) >= 0; }).slice(0, 30);
     h += '<section class="pcard adm"><h2 class="rsec-h">Edit a ruling</h2><p class="muted small">Find a ruling, open it, then tap <b>Edit details</b>. You can also edit any ruling straight from its page while signed in.</p>' +
       '<label class="sr" for="admQ">Find a ruling</label><input id="admQ" class="search" type="search" data-act="adm-q" placeholder="Title, OM No. or department" value="' + esc(ADM.q) + '">' +
       (q ? '<div class="srows">' + (hits.length ? hits.map(function (x) { var v = C.view(x); return '<article class="srow" data-act="open" data-id="' + esc(x.id) + '" role="button" tabindex="0"><div class="srow-title">' + esc(v.title) + '</div><div class="srow-meta">' + esc([v.omNo, v.depts.join(', ')].filter(Boolean).join(' · ')) + '</div></article>'; }).join('') : '<p class="muted">No ruling matches.</p>') + '</div>' : '') + '</section>';
