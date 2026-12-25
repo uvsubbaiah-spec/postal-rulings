@@ -1,0 +1,584 @@
+GOVERNMENT OF INDIA
+
+MINISTRY OF COMMUNICATIONS
+
+DEPARTMENT OF POSTS
+
+REPORT OF THE COMMITTEE
+
+on Paperless Functioning of
+
+Head Post Offices and Sub Post Offices
+
+Constituted by Order No. Q-25/9/2026-PE-I-DOP dated 28.09.2026
+
+Contents
+
+Executive Summary
+
+1. Background and Constitution of the Committee
+
+2. Proceedings of the Committee
+
+3. Summary of Findings and Recommendations on the Terms of Reference
+
+4. Conclusion and Recommendations
+
+Annexure:
+
+Master Schedule: Forms, Registers and Records
+
+Executive Summary
+
+The Committee was constituted on 28.09.2026 to examine how Head Post Offices (HOs) and Sub Post Offices (SOs) can work without paper, on the lines of Branch Offices (BOs). It has covered all seven Terms of Reference and has prepared a Master Schedule of 308 forms, registers and records with a suggestion against each.
+
+What the Committee found
+
+• HOs and SOs still keep a large number of forms, registers and printed reports, although most of the same information is already available in the system (APT 2.0, Finacle, McCamish/IMS). The Committee has listed 308 forms, registers and records and given a suggestion against each.
+
+• 64 records can be discontinued by an order. For 43 of them the system record already exists today. The other 21 are already obsolete (for example paper money orders, pre-printed NSC/KVP certificates and domestic Registered Post records).
+
+• 107 records can be discontinued after a system change or automation. Paper can stop once CEPT / FS Division enables a report or setting (53 records) or builds an electronic module or workflow (54 records), such as the Bills and Payments and Admin modules that are under development.
+
+• 137 records should be retained. They are legal documents, security stationery such as passbooks, custody records, public notices, customer-signed requests, or records needed when the system is down.
+
+• Offices continue to print system reports and keep registers because no instruction says that they may stop. These duplicates work and use stationery, storage and manpower.
+
+• System data stays online for only about three months, but records have to be preserved for 1 to 10 years, and some permanently. Paper cannot be stopped safely until retention is fixed in the system by category of record.
+
+• Proof of delivery. An electronic delivery record is enough for ordinary addressees, but a date-stamped paper acknowledgement still carries evidentiary value for Government, organisation and legal addressees.
+
+What the Committee recommends
+
+1. Adopt the Master Schedules. Master Schedule to be the single reference list of forms, registers and records of HOs and SOs.
+
+2. Discontinue 64 records now. Issue of approval for the records marked as “Discontinue” of the Master Schedule on immediate basis as there no system change.
+
+3. Discontinue 107 records after system change or automation. CEPT / FS Division to confirm the feasibility and timeline of implementation for each record marked “Discontinue after system change/ automation” in the Master Schedule. The record to be discontinued on a further order once the system is live.
+
+4. Retain 137 records for now. 137 records marked in the Master Schedule as “Retain” are recommended for retention.
+
+5. Make system reports reliable. Prescribe one standard content and one standard certificate for every system-generated report, so that it can be relied on in police, court and audit proceedings, after the Legal Cell confirms the wording.
+
+6. Settle the delivery-slip policy. Electronic delivery record with OTP by default; date-stamped physical acknowledgement for Government, organisation and legal addressees; a physical slip on request.
+
+1. Background and Constitution of the Committee
+
+1.1 Background and Composition
+
+Branch Offices already work with handheld devices and APT 2.0 and have a proposal to stop most manual records (Report on Proposal to Make Branch Office Functioning Paperless, prepared with reference to Directorate Memo No. Y-38/2/2026-PE dated 16.07.2026). HOs and SOs still keep a large number of registers, vouchers and printed reports beside the system record.
+
+By Order No. Q-25/9/2026-PE-I-DOP dated 28.09.2026 (PE-I Section, Postal Directorate), the Competent Authority constituted a Committee to examine paperless functioning of HOs and SOs on the lines of BOs. The Committee was to submit its report to the Secretary (Posts) by 30th November 2026.
+
+Members of the Committee
+
+S. No.	Name and designation	Role	
+1	Sh. Sayeed Rashid, PMG, Madurai	Chairperson	
+2	Sh. Prateek, DPS (HQ), J&K Circle	Member	
+3	Sh. Vishnu Ambareesh, Director, CEPT	Member	
+4	Sh. Ajinkya Kale, DPS, CSN, Maharashtra Circle	Member	
+5	Sh. Ashish Drall, ADG (PE-I Section & Resv. Cell)	Convener	
+
+Paragraph 4 of the Order lets the Chairperson invite or co-opt any expert. At the 2nd meeting the Committee agreed that field officers with HO/SO experience and an Accounts-side officer should be co-opted, and the two co-opted members below attended the 2nd meeting.
+
+S. No.	Name and designation	Role	
+1	Sh. G Senthil Kumar, AD (Mails & BD), RO Madurai	Co-opted member	
+2	Sh. T.C Vijayan, AD CPRC, Chennai	Co-opted member	
+3	Sh. S. Gopinath, ASP, DOP CBS @ IPPB	Co-opted member	
+4	Sh M. Ponnaiah, AD(Staff), RO Madurai	Co-opted member	
+5	Sh. K Manoj, AD (Staff), RO Calicut	Co-opted member	
+6	Sh. Jeyaram Shetty, In-Charge BPC Manipal	Co-opted member	
+
+1.2 Terms of Reference
+
+(i) Review the existing processes, records and documentation involved in the functioning of HO/SOs and identify activities that can be made paperless.
+
+(ii) Develop an appropriate framework and implementation strategy for end-to-end paperless functioning of HO/SOs.
+
+(iii) Identify the processes relating to receipt, processing, transmission, dispatch and delivery of mail that can be digitised and recommend suitable digital solutions.
+
+(iv) Recommend measures for digital generation, processing, authentication, maintenance and retrieval of records and documents, with minimum dependence on physical records.
+
+(v) Examine the existing applications and software used in SO/HO operations and recommend their integration and interoperability to facilitate seamless paperless functioning.
+
+(vi) Identify bottlenecks and operational challenges in implementation of paperless HO/SOs and recommend suitable measures for addressing them.
+
+(vii) Recommend an effective monitoring mechanism for ensuring implementation and sustained adoption of paperless processes across HO/SOs.
+
+2. Proceedings of the Committee
+
+The Committee held five meetings. The date and time of each meeting and the deliberations are given in brief below.
+
+Meeting	Date and time	Deliberations in brief	
+1st meeting	Draft list of paper-based processes circulated on 06.10.2026.	• The Chairperson circulated a draft list of paper-based processes in HOs and SOs.
+
+2nd meeting	07.10.2026, 11:00 AM, video conference	• The draft list covers over 90% of HO/SO work; additions to be made for Accounts and SBCO.
+• Business process re-engineering (BPR) before digitisation; CEPT / FS Division to be consulted. Some APT features are available but not fully used; Bills and Payments and Admin modules are under development.
+• Work through sub-groups (Mails, Counter operations, Delivery, SB, Accounts, Treasury, BOs). Caution advised for pay, allowances and service books.
+• Delivery slips and seals: technology is not a constraint, but the date-stamped acknowledgement has evidentiary value for Government and legal addressees; policy to be examined.
+• Inter-departmental communication to move to the departmental digital platform. Members to be co-opted.
+
+3rd meeting	22.10.2026, 11:00 AM, video conference	• Scope of the exercise and BPR before digitisation; full use of APT 2.0 functions.
+• Accounts Branch: reduce paper through bank and system integration; drop duplicate registers; keep audit, legal and statutory records.
+• Proof of delivery: OTP, e-POD and the Postman Mobile Application to be explored, with physical acknowledgement where specifically required; policy decision after further examination.
+• Integration with other Government departments; phased approach, simpler items first; draft report to be circulated.
+
+4th meeting	04.11.2026, 3:00 PM, video conference	• Focus on POSB: move to self-service channels (mobile banking, internet banking, UPI); paper only where mandatory.
+• RD agent bulk list to an online, system-based mechanism; fewer vouchers for one customer action.
+• SBCO to grow into fraud risk management; on-demand passbook with SMS alerts; new inspection module to cut dependence on passbooks and printed records.
+• Action items: revise the sheet; members to review; treasury review and draft report to be prepared.
+
+5th meeting	11.11.2026, 11:00 AM, video conference	• Treasury operations: NEFT payment through the Postmaster’s linked bank account, subject to rules, in place of manual vouchers and cheques; Bills and Payments module; CTS integration.
+• List of Treasury records with retention requirements and cost of digital preservation.
+• Most Treasury processes can be digitised; physical cash and customer transactions will still need physical handling; unnecessary printing to be discouraged through system controls.
+• First draft by 17.11.2026; extension of tenure up to 30.11.2026 requested.
+
+6th meeting	25.11.2026, 3.00 PM video conference	• A draft report on the subject, which was discussed during the meeting. Comments and suggestions from all the Committee Members were obtained in respect of the draft report.
+
+7th meeting	01.12.2026, 3.00 PM video conference	• The suggestions received from the Committee Members were accepted. The Committee decided that the inputs and recommendations of all the Members would be consolidated and incorporated into the draft report for further deliberation.
+
+8th meeting	03.12.2026, 3.00 PM video conference	• Corrected Draft Report was discussed by the Committee and modifications made. Chairperson instructed to final draft today.
+
+3. Summary of Findings and Recommendations on the Terms of Reference
+
+3.1 The committee identified 308 physical records kept by the HOs and SOs across the various lines of business. The table below lists them by the branch. The committee’s suggestion are furnished in the Master Schedule of Forms (Annexure to this Report).
+
+Part	Branch / subject	Discontinue	Discontinue after system change / automation	Retain	Total	
+A	Treasury, Cash, Stamps and Sub-account	6	10	9	25	
+B	Accounts Branch: Establishment, Pay, Pension and Claims	8	34	4	46	
+C	Counter Operations, Remittance and Retail Services	15	4	6	25	
+D	Mail Processing, Bags, Delivery and Speed Post	6	13	17	36	
+E	POSB Branch: Forms, Registers and Reports	22	30	86	138	
+F	Administration, Inspection, Stores, IT and Other Services	1	6	15	22	
+G	Treasury Branch: Records Added from the Treasury Review	6	10	0	16	
+	Total	64	107	137	308	
+
+The Committee recommends
+
+• To Adopt Master Schedule as the single reference list, with each Circle reporting against its serial numbers.
+
+• To Discontinue 64 records now, discontinue 107 records after system change or automation, and retain 137 records
+
+• To Stop printing of system-generated reports after consultation with the respective functional divisions/ stakeholders.
+
+3.2 The Committee recommends that a record can be stopped safely only when three things are ready together: the rule, the system and the control as furnished below:
+
+Layer	What must be in place	Stakeholder	
+Rule	An order or amendment that removes the requirement for the paper record or accepts the system record in its place (Postal Manual, POSB CBS Manual, Rules for Branch Offices, Financial Handbook, SB Orders, as applicable).	Postal Directorate (Postal Operations, FS, PAF, PLI, PE-I)	
+System	The report, setting or module that produces the record, with the standard content and retention in 3.4.	CEPT / FS Division	
+Control	Print on demand, a downtime procedure, role-based access for supervisors and inspecting officers, and a check in the inspection module.	Circles and Divisions	
+
+3.3 Regarding Mail Operations, IT 2.0 already provides modules for Bag Management, Booking, Postman and Delivery Management, Barcode and Label Management, Recall and Return, and MIS reporting, with role-based access for HO/SO staff. The letter box scan and the Postman Mobile App (DSS App) already capture clearance and delivery.
+
+The Committee recommends the following
+
+Process	Digital solution recommended	
+Bag receipt and dispatch	Scan the bag barcode and record receipt or dispatch in IT 2.0 with date, time, user ID and remarks; generate the e-Bag Receipt. Pilot first, then Phase 2.	
+Bag reconciliation	Match dispatch and receipt electronically; raise exceptions for missing, delayed or discrepant bags.	
+Mail booking receipt	e-Receipt by default; print only when requested or required.	
+Bulk and Government booking	Electronic booking acknowledgement with transaction ID and QR verification.	
+Delivery record	Capture delivery status, date-time, delivery official and authentication; generate e-POD and e-Delivery Record. The Postman Mobile App log replaces the Postman’s Book wherever the app is in use.	
+Routine reports	Use dashboard and MIS on screen; print only when required.	
+Exceptions	e-Exception Register linked to bag or article ID, covering shortage, excess, damage, wrong bag or article, delayed receipt and failed delivery (Phase 3).	
+Labels and barcodes	Keep printing for physical identification; no change.	
+
+3.4 Regarding POSB - POSB has come a long way from ledger-based transactions to computerized transactions in a stand-alone environment to industry standard CBS application. While the core system is completely on a CBS platform, the ecosystem has witnessed two major shifts, self-service channels for customers for transactions and growth of fintech. The first one is heralded by innovations by the banks themselves while the second brought in by IT companies which are not traditionally banks. Except for credits and advances part, POSB is doing all the banking functions like other banks and hence it would be prudent to adopt banking practices where necessary instead of reinventing the wheel.
+
+Processes in POSB can be roughly classified into the five following types
+
+1. Customer transactions – KYC, account opening, deposit, withdrawal, closure etc
+
+2. Service requests – change in nomination, TDS certificate, transfer of account, death claim etc
+
+3. Internal processes – processing vouchers, maintaining registers for service requests, inventory management etc
+
+4. SBCO and check mechanism – Objection registers, certifying correctness of a transaction, voucher checking etc
+
+5. External agencies – Agent transactions, PM Jan Suraksha Schemes etc
+
+It is felt that the general philosophy of POSB should be digital first, i.e to move majority of its transactions to self-service mode. Thus, a robust mobile banking application, internet banking and UPI are need of the hour. However, establishing a customer’s identity at the counter and obtaining his authorization for a transaction/ service request physically will remain a fundamental process in POSB operations. The aim should be to have a paper-based process as a fallback mechanism and shift rapidly to self-service transactions. There should be a proper due diligence while onboarding a customer for his first account in POSB, Mobile Banking and Internet Banking. Thereafter, all the transactions and service requests should be processed through Internet or Mobile Banking and physical processing should be an exception. Thus, while the number of processes at the counter that can be made paperless are less, with self-service channels, the volume of such transactions will go down.
+
+With implementation of the self-service channels, the volumes for internal processes will in turn also go down. However, a part of them will have to be retained as a fallback mechanism or for exception handling.
+
+For SBCO and check mechanisms, the volumes of vouchers will go down as transactions move to self-service channels. While continuing with its role in checking of vouchers to that extent, there needs to be a drastic review of the role of SBCO and Risk Management system in POSB. SBCO has to mature into a risk management vertical on the lines of Operational Risk Management guidelines of the RBI. Most of this work needs to be data based and alert driven. The same can be integrated with the FRM module developed in APT.
+
+For transactions involving external agencies, approvals from the respective agencies will be required before going paperless. The onboarding to Jan Suraksha Schemes and their servicing can be done through the self-service channels.
+
+It is noticed during deliberations of the committee that many process in POSB will require a detailed BPR exercise by the functional division with respect to rules, compliance, technology, risk, customer convenience etc. Thus, while the committee has given recommendations for such processes, a further deep dive is needed for final form such processes may take. On the technology front, CBS is undergoing a shift to the new data center along with the onboarding of a new vendor for IT managed services. Thus, the feasibility of and capacity for implementing any changes as proposed here should be evaluated before taking up these changes.
+
+3.5 Further, the Committee recommends
+
+1 Standard content. Every system report that replaces a paper record should show the name and employee ID of the person who made or verified the entry, the name of the office, the transaction ID, date and time, particulars, amount, status, amendments and approvals, and a line that it is a system-generated report that does not need the employee’s signature.
+
+2 Standard certificate. One certificate for printouts produced to courts and police, under the Information Technology Act, 2000 and Section 63 of the Bharatiya Sakshya Adhiniyam, 2023, with wording settled by the Directorate with the Legal Cell.
+
+3 Introduce digital authentication. OTP for delivery; biometric eKYC with signature scanning for customers; SMS alerts, internet and mobile banking for balance verification; DSC or Aadhaar e-Sign for officer approvals, subject to CEPT confirming availability.
+
+4 Retention and retrieval. Retention by the category of record, provision for retaining the record for legal purposes or one related to a complaint, a searchable archive and automatic archival before data expires in IT 2.0, McCamish/IMS and Finacle.
+
+5 Special caution for Service Books, pay, GPF, pension and recovery data, legal instruments and deceased claim dossiers
+
+6 Integration with external organisation: The following suggestions are put forth for further consideration
+
+a) electronic transmission from APT to DAP of the cash account, pay bill register and GPF; APT and SBI CMP host-to-host link with electronic scroll reconciliation;
+
+b) CTS scanner clearance integrated with APT, and NEFT payment from APT, subject to the applicable rules;
+
+c) NEFT for payments directly through POSB without routing it through the agency bank.
+
+4. Conclusion
+
+4.1 Conclusion
+
+HOs and SOs now work in APT 2.0, Finacle, HRMS and the app-based delivery and clearance systems, yet carry paper from the earlier system. The process of McCamish has not been taken for discussion as IMS has been rolled out. This duplicates work, uses stationery and storage, and slows reconciliation and retrieval. The Master Schedule in this report give the Department a record-by-record recommendation to stop that duplication in three phases.
+
+Of the 308 records listed out in the Master Schedule (Annexure to this Report), 64 can be discontinued by order immediately, 107 can follow as CEPT/ FS Division enables the reports and modules, and 137 are kept for legal, security, contingency and similar reasons. The conditions that make this safe are the standard content and certificate for system reports, retention by category of record, DAP concurrence for accounts records, the delivery-slip policy, and the monitoring arrangement.
+
+The Committee submits this report for the approval of the Secretary (Posts)
+
+Name and designation	Role	Signature	
+Sayeed Rashid, PMG, Madurai	Chairperson	(signed)	
+Ajinkya Kale, DPS, CSN, Maharashtra Circle	Member	(signed)	
+Prateek, DPS (HQ), J&K Circle	Member	(signed)	
+Vishnu Ambareesh, Director, CEPT	Member	(signed)	
+Ashish Drall, ADG (PE-I Section & Resv. Cell)	Convener	(signed)	
+
+Master Schedule: Forms, Registers and Records Branch-wise with suggested action
+
+This Schedule lists all 308 forms, registers and records branch-wise (Parts A to G), with the Committee’s suggestion against each record in the last column.
+
+Part A: Cash, Stamps and Sub-account (25 records)
+
+Sl.	Form / register / record	Office	Present status	Suggestion	
+1	Treasurer's Cash Book (ACG-2) / HO Cash Book (ACG-4)	HO	In use. Accounts study records it as replaced in APT 2.0 with the physical book closed	Discontinue after system change / automation	
+2	HO Cash Account (monthly), and HO Summary (daily) (ACG-1)	HO	Generated in APT 2.0; printout sent to DAP	Discontinue after system change / automation	
+3	SO Account / SO Daily Account (ACG-4 / ACG-5)	SO	Marked obsolete in the checklist	Discontinue	
+4	SO Slip (ACG-22 )	HO/SO	In use. Cash, stamps, documents exchanged HO-SO in the SO bag	Retain	
+5	Memo of Authorised Balances (MAB) and Consolidated MAB (CMAB)	HO/SO	In use. No digital alternative identified	Retain	
+6	Register of Cheques Received and Drawn (ACG-12)	HO	In use (physical ledger)	Discontinue after system change / automation	
+7	Memo of Remittance to Bank (ACG-11 per Accounts study)	HO	Physical challan plus APT entry	Discontinue after system change / automation	
+8	Remittance Advice HO/SO/BO (ACG-154)	HO/SO	Active / not in use (physical voucher)	Discontinue	
+9	Register of Remittances of cash and stamps with remittance slips; Special Remittance Book (ACG-67)	HO/SO	In use. Checklist marks 'ACG-67 receipt books' obsolete; Accounts study uses ACG-67 for the EMD register	Retain	
+10	Money Receipt for Payment (ACG-17 per Accounts study)	HO	In use	Discontinue after system change / automation	
+11	Counter Clerk's Advance Register (ACG-17 per compendium)	HO/SO	In use. Imprest cash and stamp advance of counter assistants	Retain	
+12	Receipt of Cash Paid across Counter (ACG-47)	HO/SO	Obsolete; counter automated	Discontinue	
+13	Register of Contingent Charges / Contingent Register and expense vouchers (ACG-18 / ACG-13); Contingent Bill Register	HO	Generated in APT 2.0	Discontinue	
+14	Countersigned Contingent Bill (ACG-19)	HO	Physical bill plus APT entry	Discontinue after system change / automation	
+15	Permanent Advance (Imprest) Register	HO	Physical register	Discontinue after system change / automation	
+16	Earnest Money Deposit Register (ACG-67)	HO	Manual ledger	Discontinue after system change / automation	
+17	Valuable Securities and FDR Register (ACG-110)	HO	Dual: manual register plus safe custody	Retain	
+18	Key Register (safe, iron chest, cash box, duplicate keys)	HO/SO		Retain	
+19	Register of surprise / periodical verification of cash and stamp balances	HO/SO		Retain	
+20	Stamp Balance Register / Stock Book of Stamps and Stationery (ACG-10 / ACG-11)	HO/SO	In use. Master inventory ledger, verified monthly	Discontinue after system change / automation	
+21	Register of unserviceable / defective stamps and stationery	HO		Retain	
+22	Stamp Vendors' Register	HO	HOs with licensed vendors	Retain	
+23	Register of Service Postage Stamps (ACG-80)	HO	Manual stock ledger	Discontinue after system change / automation	
+24	BO Daily Account / BODA (BO interface at account office)	SO	In use; BODA is system-generated	Discontinue	
+25	BO Summary	SO	Obsolete	Discontinue	
+
+Part B: Accounts Branch: Establishment, Pay, Pension and Claims (46 records)
+
+Sl.	Form / register / record	Office	Present status	Suggestion	
+26	Register of Sanctioned Establishment (ACG-19A)	HO	Permanent record	Discontinue after system change / automation	
+27	Disbursement Register of Pay (ACG-20)	HO	Generated in HRMS	Discontinue	
+28	Acquittance Roll (ACG-24; ACG-19/24)	HO	Replaced by direct bank credit for regular staff; manual rolls continue for GDS and casuals (35 yrs)	Discontinue	
+29	Overtime Allowance Bill (ACG-37)	HO	Obsolete; handled in APT 2.0	Discontinue	
+30	Advance Register, Festival (ACG-60)	HO	Manual plus APT entry	Discontinue after system change / automation	
+31	Charge Report, transfer / relief (ACG-61)	HO/SO	Physical paper	Discontinue after system change / automation	
+32	PLI Receipts Schedule (ACG-68)	HO	Replaced in McCamish and APT	Discontinue	
+33	Register of Buildings and Lands (ACG-69)	HO	Permanent record	Retain	
+34	Customs Duty Collection Schedule (ACG-90)	HO	Generated via APT 2.0	Discontinue	
+35	Destruction of Records Register (ACG-91)	HO	Permanent record	Discontinue after system change / automation	
+36	Bill for Provisional Pension / Gratuity (ACG-108)	HO	Replaced; processed in APT 2.0	Discontinue	
+37	Pension Payment Orders with disbursers' halves; pension schedules since last inspection	HO	In use	Retain	
+38	Common Subscriber Registration Form, NPS (CSRF)	HO	Physical form plus CRA	Discontinue after system change / automation	
+39	Pay Bill Register (GAR 17)	HO	Physical ledger plus APT	Discontinue after system change / automation	
+40	GPF Withdrawal Form (GAR 42)	HO	Physical sanction plus APT	Discontinue after system change / automation	
+41	Common Nomination Form, Gratuity / GPF (Form 1)	HO	Pasted in physical Service Book	Discontinue after system change / automation	
+42	Details of Family Form (Form 4)	HO	Pasted in Service Book	Discontinue after system change / automation	
+43	NPS Option and Family Details (Form I and II)	HO	Physical filing	Discontinue after system change / automation	
+44	Pay Fixation Memo, MACP / promotion	HO	Paper DO order	Discontinue after system change / automation	
+45	Option Form for Pay Fixation (FR 22)	HO	Physical signed form	Discontinue after system change / automation	
+46	Register of Court Deductions (TR-13)	HO	Physical register	Discontinue after system change / automation	
+47	Indemnity Bond, deceased claims (TR-14); Letter of Indemnity	HO	Stamp paper	Retain	
+48	TA / Transfer TA / LTC Bills (TR-25A/B/C)	HO	Manual bill with receipts	Discontinue after system change / automation	
+49	Last Pay Certificate (TR-73)	HO	Replaced; system generated	Discontinue	
+50	CGEGIS Deduction Certificate (Form 13 of Accounts study)	HO	In use on superannuation	Discontinue after system change / automation	
+51	Pre-receipted Bill for CGEGIS (Annexure C)	HO	Forwarded to DAP	Discontinue after system change / automation	
+52	Service Book (MSOT-27)	HO	Physical, permanent custody	Retain	
+53	Leave Application Form / Leave account (SR-1); Leave Register and Movement Register	HO/SO	ESS plus entry in Service Book	Discontinue after system change / automation	
+54	Medical Reimbursement Bill (MED-97)	HO	Paper forms with prescriptions	Discontinue after system change / automation	
+55	Certificate of Credit (inter-office accounts adjustment)	HO	Inter-office paper memo	Discontinue after system change / automation	
+56	Unclaimed Deposit Memo	HO	Obsolete; handled in core banking	Discontinue	
+57	Pension Register, Postal / Family	HO	Manual plus APT	Discontinue after system change / automation	
+58	Pension Escalation Register, 80+ years	HO	Manual register	Discontinue after system change / automation	
+59	Commutation Watch Register (15 years)	HO	Manual 15-year book	Discontinue after system change / automation	
+60	Commutation and DCRG Payment Register	HO	Manual ledger	Discontinue after system change / automation	
+61	Medical Claim Scrutiny Register	HO	Manual ledger	Discontinue after system change / automation	
+62	TA and LTC Advance and Bill Register	HO	Manual tracking	Discontinue after system change / automation	
+63	HBA and Computer Advance Recovery Register	HO	Manual ledger	Discontinue after system change / automation	
+64	Recovery Register, Society and PLI	HO	Manual register	Discontinue after system change / automation	
+65	Free Hand Receipt / House Rent Register	HO	Manual register	Discontinue after system change / automation	
+66	GPF Broadsheet (ACG-88)	HO	Dual: physical plus DAP APT	Discontinue after system change / automation	
+67	Bank Reconciliation Register	HO	Manual ticking	Discontinue after system change / automation	
+68	Absentee / Stopgap / LWA Registers	HO	Manual ledgers	Discontinue after system change / automation	
+69	Register of Undisbursed Pay (ACG-21)	HO	Physical custody	Discontinue after system change / automation	
+70	Register of Rulings and Audit Objections (ACG-53)	HO	Manual ledger	Discontinue after system change / automation	
+71	Register of Specimen Signatures of officers (ACG-62)	HO	Physical file	Discontinue after system change / automation	
+
+Part C: Counter Operations, Remittance and Retail Services (25 records)
+
+Sl.	Form / register / record	Office	Present status	Suggestion	
+72	Registered Journal / Counter Booking Register (RP-51 / RL-1)	HO/SO	Domestic Registered Post merged with Speed Post from 01.09.2025	Discontinue	
+73	Speed Post Booking Journal / List (SP-1 / POS-SP), now carrying registration add-on	HO/SO	In use; APT generated	Discontinue	
+74	Parcel Booking Journal (PR-1 / RP-1)	HO/SO	In use; APT generated	Discontinue	
+75	Value Payable booking register, VPL / VPP (VP-1 / RP-2)	HO/SO	Marked obsolete; basis is COD under the PO Regulations	Discontinue	
+76	Counterfoil Receipt Book, manual booking receipt (RP-54 / RP-54(a))	HO/SO	Offline booking during power or network failure	Retain	
+77	eMO Booking Voucher and Receipt (MO-1)	HO/SO	In use. Customer counterfoil, 2 yrs	Discontinue after system change / automation	
+78	MO forms (MO-8) and VPMO forms	HO/SO	Paper money order closed 01.04.2015; eMO continues	Discontinue	
+79	Daily Register of Money Orders Issued (MO-2 / eMO Journal); MO Issue List	HO/SO	Checklist marks the MO Issue List obsolete; the forms compendium shows MO-2 in use, citing CSI FICO	Retain	
+80	Register of MOs Issued to Postmen for Payment (MO-3 / MO-4)	HO/SO	Checklist: obsolete. Compendium: in use, reconciled each evening	Retain	
+81	MO Paid List; HVMO list received / dispatched; Compilation of MO Paid / Issue	HO/SO	Obsolete; eMO data is in the system	Discontinue	
+82	IPO stock and invoices; physical IPO stock	HO/SO	In use. IPOs of Rs 1, 2, 5 and 7 discontinued	Retain	
+83	Manual IPO stock register; IPO stock print-out; IPO paid journal (MO-60, MO-62); IPO Issue and Paid report	HO/SO	In use; the data is in APT 2.0 since rollout	Discontinue	
+84	ePayment lists (BSNL post-paid bills replaced by ePayment from 01.01.2016)	HO/SO	Partly obsolete	Discontinue after system change / automation	
+85	IMT Register; IMT vouchers with KYC documents	HO/SO	IMT discontinued from 31.01.2024	Discontinue	
+86	Franking Machine Register and Ledger (FM-1 / FM-2)	HO/SO	In use; meter readings scrutinised weekly, 5 yrs	Discontinue after system change / automation	
+87	List of FM holders	HO	In use	Retain	
+88	Letter Postage Account (18 months)	HO/SO	In use	Retain	
+89	Book Now Pay Later customer booking ledger (BNPL / BPC)	HO	In use; source cites SAP / CSI billing	Discontinue after system change / automation	
+90	MPCM Stock Balance Register (Stamps and IPOs, counter-shift wise)	HO/SO	Available in APT 2.0 since rollout	Discontinue	
+91	RMFS reports (licence processed, usage pattern, recharge, balance, credit, remaining funds, product-wise and daily usage)	HO/SO	Available since rollout	Discontinue	
+92	Consolidated Reports, all users / user-wise, all transactions	HO/SO	Available since rollout	Discontinue	
+93	Detailed Reports, mail products, money remittances, bill collections, retail services, bulk customer, QR transaction	HO/SO	Available since 06.10.2025	Discontinue	
+94	Miscellaneous Transaction Report (H-to-H receipt book, MS-7); Submit Account Report; Cash Request / Remittance Report	HO/SO	Available since rollout	Discontinue	
+95	Pickup and Induction reports (premailing and parcel packing, submit account, induction, channel-wise payment)	HO/SO	Available since rollout	Discontinue	
+96	Core Insurance Solution reports (day-end collection, receipt cancelled, consolidated)	HO/SO	Available since rollout	Discontinue	
+
+Part D: Mail Processing, Bags, Delivery and Speed Post (36 records)
+
+Sl.	Form / register / record	Office	Present status	Suggestion	
+97	Mail List, inward / outward (M-1 / M-1(a))	HO/SO	In use; signed in duplicate, 2 yrs	Discontinue after system change / automation	
+98	Day Bag Book (M-1)	HO/SO	In use; 10 yrs for CBOs, 2 yrs for UBOs/DBOs	Discontinue after system change / automation	
+99	Bag Book / Bag Register; Memo of Authorised Bag Balances; Daily Bag Balance Report (M-54)	HO/SO	In use; balanced daily, 2 yrs	Discontinue after system change / automation	
+100	Due Mail List and Sorting List (M-2)	HO/SO	In use; displayed and audited at inspection	Retain	
+101	Due Bag List (M-2)	HO/SO	In use	Discontinue after system change / automation	
+102	Sorting Diagram	HO/SO	In use	Retain	
+103	Registered List, inward / outward (RP-32)	HO/SO	Domestic registered mail merged into Speed Post	Discontinue	
+104	Parcel List, inward / outward (RP-31)	HO/SO	In use; 2 yrs	Discontinue after system change / automation	
+105	Transit Mail List (M-4)	HO/SO	In use; 18 months	Retain	
+106	Village Sorting List (M-52)	HO/SO	In use	Discontinue after system change / automation	
+107	Beat List, Beat Map, Route Map and Route List of delivery (M-52 / M-53)	HO/SO	In use	Discontinue after system change / automation	
+108	Village Return (MS-88)	HO/SO	In use; annual 14-day count	Discontinue after system change / automation	
+109	Letter Box Clearance Register (M-47); Letter Box Statement; Beat List of LB clearances	HO/SO	In use; clearance is already scanned through an app	Discontinue	
+110	Stock and register of SPA Tag labels and R-bag Tag labels	HO/SO	R-bag labels not needed for domestic mail after 01.09.2025	Discontinue	
+111	Bag Opening Register	HO/SO	In use	Discontinue after system change / automation	
+112	Register for delay in receipt / dispatch of mails and missents	HO/SO	In use	Discontinue after system change / automation	
+113	Time Bills Register	HO/SO	In use	Retain	
+114	Book of Postmark, stamp impression sheet	HO/SO	In use	Retain	
+115	Register of Post Boxes and Post Bags (MS-35)	HO/SO	In use; 3 yrs	Retain	
+116	Register of Deposit, undelivered / returned articles (MS-43)	HO/SO	In use; verified daily	Discontinue after system change / automation	
+117	Postman's Book (MS-27)	HO/SO	In use; balanced against Delivery Abstract	Discontinue	
+118	Postman Delivery Abstract / Summary (MS-42)	HO/SO	In use	Discontinue after system change / automation	
+119	Delivery Slip of SP / Parcel (and of RL, discontinued for domestic mail from 01.09.2025)	HO/SO	In use. 2nd meeting: evidentiary value for Government and organisation addressees	Retain	
+120	Performance Report of SP / MOs / eMOs / parcels (formerly RL / SP / MOs)	HO/SO	Partly obsolete	Discontinue after system change / automation	
+121	Register Abstract (RP-51 / RL-1; RP-32)	HO/SO	Registered articles; discontinued for domestic from 01.09.2025	Discontinue	
+122	Parcel Abstract (PR-1 / RP-1; RP-31)	HO/SO	In use	Discontinue	
+123	Book of Addressee's Instructions and Addressee's Receipts	HO/SO	In use	Retain	
+124	Special Delivery List, bulk delivery (RP-57)	HO/SO	In use	Retain	
+125	Book of Receipts for Intimations Delivered (MS-8 / MS-8(a))	HO/SO	In use; 1 yr	Retain	
+126	Register of Window Delivery Tickets (MS-44)	HO/SO	In use; renewed annually	Retain	
+127	Notice of Arrival of Insured / VP Article (RP-58)	HO/SO	VP part superseded by COD	Retain	
+128	Customs Duty (CD) Register	HO	In use	Retain	
+129	Register of Proof of Delivery / Acknowledgement (AD / PoD) receipts	HO/SO	Added by Committee	Retain	
+130	Poste Restante Register	HO/SO	Added by Committee	Retain	
+131	Redirection Register	HO/SO	Added by Committee	Retain	
+132	Register of compensation claims on articles	HO/SO		Retain	
+
+Part E: POSB Branch: Forms, Registers and Reports (138 records)
+
+Sl.	Form / register / record	Office	Present status	Suggestion	
+133	Consolidated list of agent commission paid and TDS deducted [Para 33 (14) & 169 (3) of POSB CBS Manual]	SO/HO	To be sent to HO for TDS returns purpose.	Discontinue	
+134	KVP/NSC discharge journals in case of old KVP/NSCs [Para 33 (12) & 142 (1) of POSB CBS Manual]	SO/HO	To be sent to DAP along with the KVP/NSC returns.	Retain	
+135	Long Book Consolidation Report [Para 33 (3)(A)(8) of POSB CBS Manual]	SO/HO	To be sent by the POs along with the vouchers.	Retain	
+136	RD Bulk List [Para 169 (2)(v) of POSB CBS Manual]	SO/HO	RD Bulk list from MPKBY Agents.	Discontinue after system change / automation	
+137	ASLAAS Card [SB Order No. 06/2022 dated 01.04.2022]	SO/HO	Card issued by MPKBY agents to customers at the time of opening of RD account.	Retain	
+138	Authorized Agents Receipt Books [SB Order No. 06/2022 dated 01.04.2022]	SO/HO	A receipt issued by the agents to the customers acknowledging the receipt of investment amount.	Retain	
+139	Indent for supply of agent receipt books [SB Order No. 06/2022 dated 01.04.2022]	SO/HO	To make indent for supply of agents receipt books and ASLAAS cards (HO to PSD and SO to HO).	Retain	
+140	Stock register of agents receipt books [Para 166 (9)(ii) of POSB CBS Manual]	SO/HO	A stock register maintained for agents receipt books.	Retain	
+141	Account Opening Form (SB-AOF) [Para 49 of POSB CBS Manual]	SO/HO	For the purpose of account opening and in case of change of name of the depositor, fresh AOF is obtained. E-banking: Except Savings, SSA all other schemes available.	Retain	
+142	KYC details form (SB-KYC) [Para 49 of POSB CBS Manual]	CPC	For submission of KYC details at the time of opening of account or change of KYC details.	Retain	
+143	eKYC Consent Form (SB-eKYC-1) [SB Order No. 01/2025 dated 01.01.2025]	CPC	Consent for eKYC & for signature scanning.	Retain	
+144	eKYC Account Opening Form (SB-eKYC-AOF) [SB Order No. 01/2025 dated 01.01.2025]	SO/HO	For the purpose of account opening through biometric authentication.	Retain	
+145	ATM/EB/MB Request Application (SB-ATM1) [Para 49 (2) of POSB CBS Manual]	SO/HO	Service request for ATM/EB/MB.	Retain	
+146	Pay-In-Slip (SB-103) [POSB CBS Manual]	HO	For deposits in the accounts - used at the time of account opening and subsequent deposits (non-eKYC accounts). E-banking: Transactions within POSB and other banks transfer functionality available.	Retain	
+147	Withdrawal Form (SB-7) [POSB CBS Manual]	HO	For withdrawal from SB (non-eKYC accounts). E-banking: Transactions within POSB and other banks transfer functionality available.	Retain	
+148	Maturity Closure Form (SB-7A) [POSB CBS Manual]	HO	At the time of closure of accounts. E-banking: All scheme closure except SB, SSA are available in ebanking.	Retain	
+149	Premature Closure Form (SB-7B) [POSB CBS Manual]	HO	At the time of premature closure of accounts. E-banking: All scheme closure except SB, SSA are available in ebanking.	Retain	
+150	Loan Withdrawal Form (SB-7C) [POSB CBS Manual]	HO	For loan/withdrawal from RD, PPF and SSA.	Retain	
+151	ECS Mandate Form (ECS-I) [Para 2 of Appendix IV of POSB CBS Manual]	SO/HO	For credit of interest and maturity value through ECS.	Retain	
+152	Application for requesting cheque book (SB-CQE-4) [POSB CBS Manual]	SO/HO	Submitted at the time of request for issue of cheque book. E-banking: Personalised Cheque Book (PCB) request is available in Internet Banking/Mbanking.	Retain	
+153	Application for availing facility of automatic transfer of funds (Standing Instructions) (SB-83) [Para 86 (1) (iii) of POSB CBS Manual]	SO/HO	Submitted for requesting SI. E-banking: SI modification/deletion option is available in Internet banking. Addition of SI is under development.	Retain	
+154	Application for Extension of Accounts (RD,TD, SCSS & PPF) (SB-EXT1) [Para 91 (1) of POSB CBS Manual]	SO/HO	To request for extension of account. E-banking: Extension of TD and SCSS is available in Internet banking.	Retain	
+155	Application for duplicate passbook (SB-41) [Para 24 (A) of POSB CBS Manual]	HO	To request for issue of duplicate passbook.	Retain	
+156	Application for Transfer of Account from one office to another office (Form-5) [Para 22 (1) of POSB CBS Manual]	HO	To request for transfer of account from one office to another office. E-banking: Requirement of account transfer is discussion stage.	Retain	
+157	Application for pledging of account (Form-7) [Para 146 of POSB CBS Manual]	HO	To request for pledging and pledge release of the account.	Retain	
+158	Letter of authority for operating the accounts through authorized person on behalf of the depositor (Form-12) [Para 27 (B) of POSB CBS Manual]	SO/HO	To use the services of authorized person for operation of account.	Retain	
+159	Form for change of nomination (Form-10) [Para 12 of POSB CBS Manual]	SO/HO	To request for change or alteration in nominee details. E-banking: Modification of Nomination for all schemes (except SB and SSA) is availble in Internet Banking.	Retain	
+160	Application for deceased claim settlement (Form-11) [Para 172 of POSB CBS Manual]	SO/HO	To request for claim settlement after death of the account holders.	Discontinue after system change / automation	
+161	Affidavit (Form-13) [Para 172 of POSB CBS Manual]	SO/HO	Submitted for claim settlement in case nomination or legal evidence documents do not exist.	Retain	
+162	Letter of disclaimer (Form-14) [Para 172 of POSB CBS Manual]	SO/HO	Submitted for claim settlement in case nomination or legal evidence documents do not exist.	Retain	
+163	Letter of Indemnity (Form-15) [Para 172 of POSB CBS Manual]	SO/HO	Submitted for claim settlement in case nomination or legal evidence documents do not exist.	Retain	
+164	Application for claiming under Protected Savings Scheme (SB-101) [Para 95 of POSB CBS Manual]	HO	To claim the RD death settlement under PSS.	Retain	
+165	Application for transfer of certificate (old) from one person to another person (NC-34) [Para 145 of POSB CBS Manual]	SO/HO	To request for transfer of certificates from one person to another person.	Discontinue	
+166	PMJJBY Consent Form [Scheme]	SO/HO	Submitted for enrolment under PMJJBY.	Retain	
+167	PMJJBY Claim cum Discharge Form [Scheme]	CPRC	Submitted for claiming the amount under PMJJBY.	Retain	
+168	PMSBY Consent Form [Scheme]	SO/HO	Submitted for enrolment under PMSBBY.	Retain	
+169	PMSBY Claim cum Discharge Form [Scheme]	CPRC	Submitted for claiming the amount under PMSBY.	Retain	
+170	APY Subscriber Registration Form [Scheme]	SO/HO	Submitted for subscriber registration under APY.	Retain	
+171	Application for modification / addition of details in APY [Scheme]	SO/HO	Submitted for modification / addition of details in APY.	Retain	
+172	Application for change of service provider for APY [Scheme]	SO/HO	Submitted for change of service provider for APY.	Retain	
+173	APY Closure - Voluntary Exit Form [Scheme]	SO/HO	Submitted for APY Closure & Voluntary Exit.	Retain	
+174	APY Closure - Death case Form [Scheme]	CPRC	Submitted for deceased claim under APY.	Retain	
+175	Written application for revival of silent account [Para 63 of POSB CBS Manual]	HO	Submitted for revival of silent account.	Retain	
+176	Written request for issue of passbook for the accounts opened in EB [Para 24(5) of POSB CBS Manual]	SO/HO	Submited for issue of passbook for the accounts opened in EB.	Discontinue	
+177	Preliminary Receipt (SB-26) [Para 7 of POSB CBS Manual]	BO	Issued by the BOs to the customers at the time of opening of new account.	Discontinue after system change / automation	
+178	Passbook Receipt (SB-28) [Para 8 of POSB CBS Manual]	BO/SO/HO	Receipt granted to the depositors whenever the passbook is obtained for any purpose.	Discontinue after system change / automation	
+179	Application for the issue of Duplicate Savings Certificates in lieu of the loss, theft, destruction, mutilation or defacement of the Savings Certificates in the custody of the Holder. (NC-29) [Para 147 of POSB CBS Manual]	SO/HO	Application for duplicate certificate (old).	Retain	
+180	Bond of Indemnity (NC-54(a)) [Para 147 of POSB CBS Manual]	SO/HO	Executed by the holder of certificate (s) with one surety at the time of the issue of a duplicate certificate (s) in lieu of lost, misplaced, spoilt or mutilated certificate.	Retain	
+181	Bond of Indemnity (NC-54(b)) [Para 147 of POSB CBS Manual]	SO/HO	executed by the holder of certificate…………………………. . with a Bank's Guarantee at the time of the issue of a duplicate certificate (s) in lieu of lost, misplaced, spoiled or mutilated certificates.	Retain	
+182	Bond of Indemnity (NC-61) [Para 147 of POSB CBS Manual]	SO/HO	executed by the holder of…………………….. certificate(s) at the time of discharge of original certificate (s) or issue of duplicate certificate (s) in lieu of lost, misplaced, spoiled or mutilated certificates (s), where original application for purchase is missing.	Retain	
+183	Interest Certifcate [Para 45 of POSB CBS Manual]	SO/HO	Annual Accrual of Interest Certificates issued to the customers. E-banking: Interest certificate generation for last 2 FY is available in Internet Banking.	Retain	
+184	Voucher List (SB-22) [Para 24(A)(8) of POSB CBS Manual]	HO	Used by the HOs for handing over the documents to SBCO.	Retain	
+185	SB Slip (SB-27) [Para 9 of POSB CBS Manual]	HO	Used by the HOs while sending the documents to SOs.	Retain	
+186	List of Documents (SB-104) [Para 34(3) of POSB CBS Manual]	SO	Being used by the SOs for invoicing the documents sent to HO.	Retain	
+187	Memo of Admission of Payment (SB-43) [Para 29 (A) of POSB CBS Manual]	HO	Used when the depositor has not acknowledged the receipt of amount in the withdrawal / closure applications.	Retain	
+188	Advice of Payment (NC-10) [Para 137 of POSB CBS Manual]	HO	Used whenever any certificate is paid at the office other than the office of issue.	Retain	
+189	Register of acknowledgments for Passbooks delivered and of Passbooks returned as undeliverable by Branch Offices to Sub Offices (SB-44) [Para 4(8) of POSB CBS Manual]	BO/SO/HO	To watch the passbooks received and delivered.	Retain	
+190	Register of applications for withdrawals received for sanction from Branch Post Offices (SB-45) [Para 69(3) of POSB CBS Manual]	SO/HO	To watch the high value withdrawal requests received from BO.	Discontinue	
+191	Register of duplicate certificate Passbooks issued in lieu of lost, stolen, destroyed, mutilated or defaced certificates, which were issued after 01.07.2016. [Para 147(6) of POSB CBS Manual]	HO	To watch the duplicate certificate issued in lieu of certificates issued after 01.07.2016.	Discontinue	
+192	Register of duplicate certificate Passbook issued in lieu of lost, stolen, destroyed, mutilated or defaced certificates, which were issued prior to 01.07.2016. [Para 147(6) of POSB CBS Manual]	HO	To watch the duplicate certificate issued in lieu of certificates issued prior to 01.07.2016.	Retain	
+193	Register to be maintained by Head Post Offices for Account Transfers. [Para 22(4) of POSB CBS Manual]	HO	To watch the account transfer requests.	Discontinue	
+194	Register to be maintained by Sub Offices for Account Transfers [Para 22(5) of POSB CBS Manual]	SO	To watch the account transfer requests.	Discontinue	
+195	Register for Closure of unclaimed accounts / certificates [Appendix-IX of POSB CBS Manual]	HO	Record of unclaimed accounts closed.	Discontinue	
+196	Register for Closure of accounts identified as INOP-Inoperative for more than 3 years [SB Order No. 25/2022 dated 16.12.2022]	HO	Record of inoperative accounts closed.	Discontinue	
+197	BPM's Incentive claim form [Appendix - X of POSB CBS Manual]	SO/HO	For claiming of incentive by BPMs.	Discontinue after system change / automation	
+198	Register of Bills of GDS BPMs passed [Appendix - X of POSB CBS Manual]	SO/HO	Record of incentive paid to BPMs.	Discontinue after system change / automation	
+199	Cheque Return Memo (SB-105) [Para 57(2)(d) of POSB CBS Manual]	SO/HO	A return memo prepared at the time of return of cheques to the depositors.	Retain	
+200	Intimation of balance to the depositors (SB-46) [Para 41(4) of POSB CBS Manual]	SDI	For the purpose of verification of balance with the depositors.	Retain	
+201	Half Margin verification memo [Para 64 of POSB CBS Manual]	SDI	For the purpose of verification of withdrawal of ₹ 10,000/-and more paid at BOs.	Discontinue after system change / automation	
+202	Register of mistakes detected in the test check of vouchers checked [Para 4 of Appendix - XVI of POSB CBS Manual]	SBCO	Record of mistakes detected in the test check of vouchers checked by any PA.	Discontinue after system change / automation	
+203	Register of Correction of Interest using HIARM Menu [Para 61 of POSB CBS Manual]	SBCO	Record of interest corrected in the accounts.	Discontinue	
+204	Objection Register (SB-61) [Appendix - XVI of POSB CBS Manual]	SBCO	Register maintained for raising of OMs.	Discontinue after system change / automation	
+205	Register of unused cheque foils [Para 8 of Appendix - XVI of POSB CBS Manual]	SBCO	Register maintained to record the unused cheque leaves received in SBCO for destruction.	Retain	
+206	Register of undeliverable passbooks [Para 9 of Appendix - XVI of POSB CBS Manual]	SBCO	Register maintained to keep watch over the passbooks which are lying undelivered to the depositors.	Retain	
+207	Register of spoilt passbooks [Para 9 of Appendix - XVI of POSB CBS Manual]	SBCO	Record of spoiled passbooks received in SBCO for destruction.	Retain	
+208	Register of vouchers not received [Para 9 of Appendix - XVI of POSB CBS Manual]	SBCO	A watch register to watch the vouchers not received along with the consolidation.	Retain	
+209	Statement showing the position of work in the SBCO [Para 15 of Appendix - XVI of POSB CBS Manual]	SBCO	A monthly report submitted by SBCO to DO and ICO SB.	Retain	
+210	Indent for supply of passbooks [Para 4 of POSB CBS Manual]	SO/HO	Quarterly indent submitted by HOs to PSD and SO to HO for supply of the passbook.	Retain	
+211	Stock register of passbooks of HO/SO (SB-4(a)) [Para 4 of POSB CBS Manual]	SO/HO	To maintain the stock of passbooks.	Discontinue after system change / automation	
+212	Register of undelivered passbooks in deposit in HO (SB-12 (C) ) [Para 4(8) of POSB CBS Manual]	HO	To maintain the record of undelivered / undelivereable passbooks.	Retain	
+213	Register of passbooks in deposit in SOs [Para 4(9) of POSB CBS Manual]	SO	To maintain the record of passbooks in deposit in Sub Post Offices.	Discontinue after system change / automation	
+214	Register of passbooks handed over to the Police or Court [Para 24(A)(4) of POSB CBS Manual]	SO/HO	To maintain the record of passbooks handed over to the Police or Court.	Discontinue	
+215	Certificate of Payment / Certificate of Credit [Para 29(B) of POSB CBS Manual]	SO/HO	A certificate issued by the post offices when there is any omission in the voucher on the part of the post offices.	Discontinue after system change / automation	
+216	Special Error Book [Para 60(2) of POSB CBS Manual]	SO/HO	A record maintained at SO/HO to watch the passbooks not received for annual interest entry in the passbook.	Discontinue after system change / automation	
+217	List of accounts [Para 79 of POSB CBS Manual]	BO	BPM has to prepare a list of accounts for which passbook is sent to AO for annual interest entry and watch the return of the passbooks.	Retain	
+218	Register of passbooks received for annual interest posting [Para 80 of POSB CBS Manual]	SO/HO	Maintained to watch the receipt of passbooks from BOs for annual interest entry in passbooks.	Discontinue after system change / automation	
+219	Notice to be issued where account maintenance charge is deducted [Para 62(6) of POSB CBS Manual]	SO/HO	A notice is to be sent to all the depositors from whose savings accounts, account maintenance charge is deducted due to non maintenance of minimum balance in the savings account.	Discontinue after system change / automation	
+220	Register for revival of silent accounts [Para 63 of POSB CBS Manual]	SO/HO	Maintained at SO and HO, to watch the revival process.	Discontinue	
+221	Register of Verification Memos for Withdrawal of Rs. 10,000/- and above at Branch Post Offices [Para 64 of POSB CBS Manual]	SO/HO	Maintained at SO and HO to watch the verification of withdrawal of ₹ 10,000/-and more paid at BOs.	Discontinue after system change / automation	
+222	Register of cheque received from BO [Para 76(B) of POSB CBS Manual]	SO/HO	Maintained to keep the record of cheques received from BO for clearance and to watch the clearance.	Retain	
+223	List of cheques [Para 4(14) of Appendix - III of POSB CBS Manual]	SO	To maintain the record of cheques sent for clearance.	Retain	
+224	Register of issue of passbook / duplicate certificate passbook(s) issued in lieu of lost, stolen, destroyed, mutilated or defaced certificates. [Chapter 13 of POSB CBS Manual]	SO/HO	Record maintained at PO.	Retain	
+225	Register of Certificates lost from the custody of the Post Office [Chapter 13 of POSB CBS Manual]	SO/HO	Record maintained at PO.	Discontinue	
+226	Intimation of seizure of Savings Certificates [Para 149 of POSB CBS Manual]	HO	A form to intimate about seizure of Savings Certificates to Customs Authorities.	Discontinue	
+227	Monthly Summary of Certificates Discharged (NC-31) [Para 151 of POSB CBS Manual]	HO	A monthly summary of discharge of certificates sent to PAO.	Retain	
+228	Certificates Voucher List (NC-31(A)) [Para 152 of POSB CBS Manual]	HO	A document to invoice the vouchers sent to PAO along with the monthly summary of discharge of certificates.	Retain	
+229	TDS Certificates (Form 16A) [Appendix - XII of POSB CBS Manual]	SO/HO	TDS certificates issued to the agents and depositors every quarter.	Discontinue after system change / automation	
+230	Register of deceased claim cases [Para 172(13) of POSB CBS Manual]	SO/HO	Maintained to watch the deceased claim cases requests and settlement.	Discontinue after system change / automation	
+231	PMJJBY Incentive Claim [Para 175 of POSB CBS Manual]	BO/SO/HO	To claim the incentive for PMJJBY enrollments.	Discontinue after system change / automation	
+232	PMSBY Incentive Claim [Para 176 of POSB CBS Manual]	BO/SO/HO	To claim the incentive for PMSBY enrollments.	Discontinue after system change / automation	
+233	APY Incentive Claim [Para 177 of POSB CBS Manual]	BO/SO/HO	To claim the incentive for APY enrollments.	Discontinue after system change / automation	
+234	Register of JSS Claim Cases [Newly proposed in new CBS manual]	SO/HO	To watch the claims related to JSS.	Discontinue after system change / automation	
+235	Indent for supply of cheque books [SB Order No. 06/2022 dated 01.04.2022]	HO	To place the indents for supply of cheque books - HO to PSD and SO to HO.	Retain	
+236	Stock register of cheque books [Para 11 of Appendix - II of POSB CBS Manual]	SO/HO	To maintain the stock of cheque books.	Discontinue after system change / automation	
+237	Register of Internet Banking Activation [Appendix - V of POSB CBS Manual]	SO/HO	To keep the record of Internet Banking activations.	Discontinue	
+238	Register of Mobile Banking Activation [Appendix - VI of POSB CBS Manual]	SO/HO	To keep the record of Mobile Banking activations.	Discontinue	
+239	Schedule of payment of commission to GDS BPMs [Appendix - X of POSB CBS Manual]	SO/HO	Schedule sent to HO on daily basis along with the GDS BPMs commission vouchers.	Discontinue after system change / automation	
+240	Register of payments of non-migrated accounts / certificates [SB Order No. 18/2023 dated 13.09.2023]	HO	To maintain the payments effected in respect of non-migrated accounts / certificates.	Retain	
+241	Register of Back value dated transactions [SB Order No. 15/2025 dated 20.11.2025]	HO	To maintain the back value dated transactions posted in connection with the updating of balance due to non-migration of transactions.	Retain	
+242	Account Opening for Minor / Incapacitated Person (Form 2, GSPR)	HO/SO	In use	Retain	
+243	Aadhaar Seeding and NPCI Mapping Mandate (DBT / Aadhaar)	HO/SO	In use	Retain	
+244	Interbank Remittance Mandate (NEFT / RTGS form)	HO/SO	In use; voucher in daily LOT	Retain	
+245	Computerized Passbook, 12 pages (SB-5)	HO/SO	Primary legal proof of deposits and withdrawals	Retain	
+246	Term Passbook, 4 pages (SB-5A)	HO/SO	In use; Mahila Samman issues ended 31.03.2025	Retain	
+247	Certificate Identity Slip (NC-11)	HO	Linked to certificates discontinued 01.07.2016	Discontinue	
+248	SO SB Register (EST-88 / EST-88(b))	SO	In use; retention shown as 'permanent / 6 yrs'	Discontinue after system change / automation	
+249	Transaction Counter Register (SB-58 / Long Book)	SO/HO	Manual ledger for offline periods	Retain	
+250	Register of Court Attachments and Freezes	HO/SO	Permanent	Discontinue after system change / automation	
+251	Register of Pledged Accounts / Lien Register	HO/SO	3 yrs after discharge	Discontinue after system change / automation	
+252	Register of Cheques Received for Collection, POSB clearing-cheque ledger (outward local and CTS clearing)	HO/SO	In use; 2 yrs; same record as the checklist entry of that name	Discontinue after system change / automation	
+253	Register of Standing Instructions	HO/SO	In use; 5 yrs after termination	Discontinue	
+254	Register of High-Value Transactions, CTR / STR sent (PMLA)	HO/SO	In use; 10 yrs	Retain	
+255	Register of Duplicate Passbooks Issued	HO/SO	In use; 10 yrs	Retain	
+256	SBCO-1 Voucher Inward and Despatch Register	SBCO	In use; 3 yrs	Retain	
+257	SBCO-2 Statistical Register of POSB Operations	SBCO	Monthly to DPA; 3 yrs	Discontinue after system change / automation	
+258	SBCO Re-verification Register (high-value audit)	SBCO	Re-verification of withdrawals above Rs 50,000 and premature closures; 5 yrs	Retain	
+259	Finacle List of Transactions (LOT) printed and sent to SBCO with vouchers (HFINRPT)	HO/SO	Checklist treats LOT copies as superseded; compendium shows them printed and dispatched	Retain	
+260	Finacle system registers: HAFI, HCUSTRM, HLAUP, HLASV, HCRV, HPAYOFF, HINTRPT, HIARM	HO/SO	System-generated audit trails and registers	Discontinue	
+261	RD / SAS Agents' Lists; agents' authority and identity certificates; PRSS Lists	HO/SO	In use	Retain	
+262	Post-dated Cheques request register and files	HO/SO	In use	Retain	
+263	Old Ledgers of SB / RD / MIS	HO/SO	Manual ledgers ceased after CBS migration	Discontinue	
+264	Applications for NSC / KVP (e-mode / passbook mode)	HO/SO	Continue	Retain	
+265	Stock register of NSC and invoices; Register for Negative List received manually	HO	Pre-printed certificates discontinued from 01.07.2016	Discontinue	
+266	Register of accounts opened and maintained by Staff, including GDS and BO GDS	HO/SO	In use	Retain	
+267	Register of Form 15G / 15H declarations and TDS-on-interest records	HO/SO	Added by Committee	Retain	
+268	ATM / debit card issue register (card and PIN mailer)	HO/SO	Added by Committee	Retain	
+269	Register of change of name, address, signature and nomination	HO/SO	Added by Committee	Discontinue after system change / automation	
+270	Specimen Signature Book of POSB accounts with KYC (SO / HO)	SO/HO	In CBS offices the signature is captured in the system	Discontinue	
+
+Part F: Administration, Inspection, Stores, IT and Other Services (22 records)
+
+Sl.	Form / register / record	Office	Present status	Suggestion	
+271	Postmaster's Order Book (MS-1); Office Orders Book of IRs pasted	HO/SO	Permanent; destruction only with CPMG sanction	Retain	
+272	Error Books (MS-2): Mail Branch, Franking Machine, POSB Special Error Book, general irregularity register	HO/SO	In use; scrutinised weekly, 3 yrs	Retain	
+273	Memorandum of Distribution of Work (MS-11)	HO/SO	Displayed; reviewed annually	Retain	
+274	Nominal Roll (MS-12)	HO/SO	Permanent	Retain	
+275	Attendance Register (S-37)	HO/SO	In use; 1 yr; biometric / digital capture not available at all POs	Discontinue after system change / automation	
+276	Complaints and Suggestion Book / Opinion and Suggestion Book (MS-94)	HO/SO	In use	Retain	
+277	Public Complaint / Grievance Register (MS-28)	HO/SO	Portal-linked; 3 yrs	Discontinue after system change / automation	
+278	Notice of Hours of Business; Copy of Citizen Charter	HO/SO	Public display	Retain	
+279	Register of Inward References and Correspondence Register (Corr-1 / Corr-2)	HO/SO	In use; 3-5 yrs	Discontinue after system change / automation	
+280	Inspection Book / Visiting Book (MS-18); Compliance Register of inspection and audit reports	HO/SO	Permanent; compliance in 30 days	Discontinue after system change / automation	
+281	Register of fraud / loss cases and of vigilance / disciplinary cases	HO	Added by Committee	Retain	
+282	RTI Register (applications, replies, first appeals)	HO	Added by Committee	Retain	
+283	Gradation / seniority list	HO	Added by Committee	Retain	
+284	Fire-fighting equipment register; Security register (visitors, night-guard roster)	HO/SO	Added by Committee	Retain	
+285	Stock Registers of major and petty items, forms and journals; Copy of Asset Register (MS-21 / S-10)	HO/SO	In use; asset registers audited annually, 20 yrs	Discontinue after system change / automation	
+286	Master Schedule of Forms (approved copy) and indent file of forms	HO	In use	Retain	
+287	History Sheets of computers, printers, scanners, web camera, weighing scales; History Sheets of gensets, UPS, router / switch; Genset / UPS log book	HO/SO	In use	Retain	
+288	User ID, role and token / DSC register	HO/SO	Added by Committee	Discontinue	
+289	Hardware, network and software fault (call-log) register	HO/SO	Added by Committee	Discontinue after system change / automation	
+290	IPPB records: application forms, cash / float reconciliation, DBT / AePS transaction records	HO/SO	Added by Committee; input needed from IPPB	Retain	
+291	Aadhaar enrolment / update register	HO/SO	Added by Committee; where an Aadhaar centre works	Retain	
+292	Philatelic Deposit Account (PDA) register and philatelic stock register	HO	Added by Committee; Philatelic Bureau / counters	Retain	
+
+Part G: Treasury Branch (16 Records):
+
+Sl.	Form / register / record	Office	Present status	Suggestion	
+293	Treasury Passbook for cash remittance and drawal from banks (ACG-8)	HO	In use; similar report in APT 2.0	Discontinue after system change / automation	
+294	Miscellaneous payments register (e.g. Kerala Madrassa Teachers Welfare Fund Register of Payments), ePayments	HO	In use; no similar report in APT 2.0	Discontinue after system change / automation	
+295	Stock Register of Postmaster's Cheque Books	HO	In use; no similar report in APT 2.0	Discontinue after system change / automation	
+296	Hand-to-Hand Registers for different branches (Treasury)	HO	In use; remittance to counters is done in APT	Discontinue	
+297	Register of auto charges for cash conveyance to SOs by Cash Overseers	HO	In use	Discontinue	
+298	Postage Stamp Sale / Issue Register	HO	In use; similar report in APT 2.0	Discontinue after system change / automation	
+299	Service Stamp Sale Register	HO	In use; no similar report in APT 2.0	Discontinue	
+300	Register of Stamp Remittance to SOs	HO	In use; similar report in APT 2.0	Discontinue	
+301	Register of Cheques Issued to COD Customers or other e-payment customers	HO	In use; no similar report in APT 2.0	Discontinue after system change / automation	
+302	Cheque Returned and Dishonoured Fee Collection Register	HO	In use; no similar report in APT 2.0	Discontinue after system change / automation	
+303	Register of advances (Treasury)	HO	In use; no similar report in APT 2.0	Discontinue after system change / automation	
+304	Daily DTR	HO	In use; similar report in APT 2.0	Discontinue	
+305	Weekly Statement of Cash and Stamp Balances to Divisional Office	HO	In use; no similar report in APT 2.0	Discontinue after system change / automation	
+306	IPO Sales Monthly Report	HO	In use; similar report in APT 2.0	Discontinue	
+307	Inward / Outward Cheque Clearance Report	HO	Done in the CTS scanner system; not in APT 2.0	Discontinue after system change / automation	
+308	Police Escort Register	HO	In use; no similar report in APT 2.0	Discontinue after system change / automation
