@@ -389,6 +389,9 @@
   }
   var timer; function soon() { clearTimeout(timer); timer = setTimeout(function () { roots().forEach(function (r) { try { dress(r); } catch (e) { if (W.console) console.warn('forms', e); } }); }, 250); }
   function start() {
+    // tables written with "no border" on the header cells still get lines between them
+    var ls = D.createElement('style'), no = ['border:0;', 'border: 0;', 'border: 0px;', 'border-width: 0px;'].map(function (x) { return '[style*="' + x + '"]'; }).join(','), at = ':is(.post-body,[data-rl-doc]) ', ln = ':1px solid var(--rl-th-bd,rgba(255,255,255,.6))!important}';
+    ls.textContent = at + 'tr>th:is(' + no + '):not(:last-child){border-right' + ln + at + 'tr:has(+tr>th:nth-child(2))>th:is(' + no + ',[style*="border-width: 0px 0px 0px"]){border-bottom' + ln; D.head.appendChild(ls);
     if (D.querySelector('.post-body')) { var hs = D.createElement('style'); hs.textContent = '.post-body{--rl-th-bd:rgba(255,255,255,.6);--rl-th-ul:rgba(255,255,255,.6)}'; D.head.appendChild(hs); }
     soon();
     new MutationObserver(function (M) { for (var i = 0; i < M.length; i++) { var t = M[i].target; if (M[i].type === 'attributes') { roots().forEach(function (r) { if (editing(r)) clear(r); }); soon(); return; } if (t.nodeType === 1 && !t.closest('[data-rl-formbar],[data-rl-sheet]')) { soon(); return; } } }).observe(D.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['contenteditable'] });
