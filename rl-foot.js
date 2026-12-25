@@ -362,6 +362,7 @@
     var ch = false;
     [].slice.call(d.querySelectorAll('p,div,h1,h2,h3,h4,h5,h6')).forEach(function (el) {
       if (el.closest('table,li') || el.querySelector('p,div,table,img')) return;
+      if (el.hasAttribute('data-rl-ua') || el.closest('[data-rl-exact="1"],[data-rl-scan="1"]')) return;   // set out as in the source
       var t = txt(el); if (!isHeading(t)) return;
       var st = (el.getAttribute('style') || '').replace(/text-align(-last)?\s*:[^;]*;?/gi, '').replace(/margin-left\s*:[^;]*;?/gi, '').replace(/;\s*$/, '');
       el.setAttribute('style', (st ? st + '; ' : '') + 'text-align:center !important; text-align-last:center !important');

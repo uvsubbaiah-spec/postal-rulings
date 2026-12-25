@@ -48,7 +48,7 @@ h1,h2{font-family:var(--font-display);margin:0;text-wrap:balance}
 .tb-right{display:flex;gap:8px}
 .rhead{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:4px 0 6px}
 .dept{font-size:12.5px;font-weight:700;color:var(--ink-soft)}
-.rtitle{font-size:clamp(24px,5.5vw,34px);line-height:1.15}
+.rtitle{font-size:clamp(24px,5.5vw,34px);line-height:1.15}.rtitle [style],.rtitle font{color:inherit!important}
 .ractions{display:flex;flex-wrap:wrap;gap:10px;margin:4px 0 16px}
 .pdf.ghost{background:transparent;color:var(--ink);border:1.5px solid var(--rule)}
 .st{display:inline-block;font-size:11px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;padding:3px 10px;border-radius:999px;background:var(--st-bg,#E6F0E2);color:var(--st-fg,#2F6A3A)}
@@ -1568,6 +1568,7 @@ if (typeof window !== 'undefined') window.RLPdfX = RLPdfX;
     var ch = false;
     [].slice.call(d.querySelectorAll('p,div,h1,h2,h3,h4,h5,h6')).forEach(function (el) {
       if (el.closest('table,li') || el.querySelector('p,div,table,img')) return;
+      if (el.hasAttribute('data-rl-ua') || el.closest('[data-rl-exact="1"],[data-rl-scan="1"]')) return;   // set out as in the source
       var t = txt(el); if (!isHeading(t)) return;
       var st = (el.getAttribute('style') || '').replace(/text-align(-last)?\s*:[^;]*;?/gi, '').replace(/margin-left\s*:[^;]*;?/gi, '').replace(/;\s*$/, '');
       el.setAttribute('style', (st ? st + '; ' : '') + 'text-align:center !important; text-align-last:center !important');
@@ -1828,6 +1829,7 @@ if (typeof window !== 'undefined') window.RLPdfX = RLPdfX;
   }
 
   // ── Ruling lines: long thin runs of black ink, with white on both sides (text rows are not).
+  function thickOf(w) { return Math.max(7, Math.round(w / 240)); }
   function rules(m, horiz, minLen, maxThick) {
     var w = m.w, h = m.h, ink = m.lite, A = horiz ? h : w, B = horiz ? w : h, runs = [];
     function at(a, b) { return horiz ? ink[a * w + b] === 1 : ink[b * w + a] === 1; }
@@ -1959,6 +1961,12 @@ if (typeof window !== 'undefined') window.RLPdfX = RLPdfX;
     return big.filter(function (B) {
       var bw = B.x1 - B.x0, bh = B.y1 - B.y0;
       if (bh < textH * 2.5 || bw < textH * 1.5) return false;
+      if ((B.x0 < 6 || B.y0 < 6 || B.x1 > w - 6 || B.y1 > h - 6) && (bh > h * 0.3 || bw > w * 0.5)) return false;   // the edge of a photographed page
+      var said = 0; words.forEach(function (wd) { if (wd.c >= 70 && wd.t.replace(/[^\p{L}\p{N}]/gu, '').length >= 3 && (wd.x0 + wd.x1) / 2 > B.x0 && (wd.x0 + wd.x1) / 2 < B.x1 && (wd.y0 + wd.y1) / 2 > B.y0 && (wd.y0 + wd.y1) / 2 < B.y1) said++; });
+      if (said >= 9) return false;
+      var fill = 0; for (var fy = B.y0; fy < B.y1; fy += 2) for (var fx = B.x0; fx < B.x1; fx += 2) { var fv = ink[fy * w + fx]; if (fv === 1 || fv === 2) fill++; }
+      B.fill = fill * 4 / (bw * bh);
+      if (B.fill < (B.y0 < h * 0.3 ? 0.2 : 0.3)) return false;
       // words read over it with confidence: a block of text, not a picture
       var cov = 0; words.forEach(function (wd) { if (wd.c < 75 || wd.t.replace(/[^\p{L}\p{N}]/gu, '').length < 3) return; var ix = Math.max(0, Math.min(B.x1, wd.x1) - Math.max(B.x0, wd.x0)), iy = Math.max(0, Math.min(B.y1, wd.y1) - Math.max(B.y0, wd.y0)); cov += ix * iy; });
       return cov / (bw * bh) < 0.25;
@@ -1974,7 +1982,7 @@ if (typeof window !== 'undefined') window.RLPdfX = RLPdfX;
     }
     return edge >= 12 ? 2 * area / edge : 0;             // mean stroke thickness
   }
-  function blueShare(m, w) { var bl = 0, bk = 0, n = 0; for (var y = w.y0; y < w.y1; y++) for (var x = w.x0; x < w.x1; x++) { var v = m.ink[y * m.w + x]; n++; if (v === 3) bl++; else if (v === 1) bk++; } w.dens = bk / Math.max(1, n); return bl / Math.max(1, bl + bk); }
+  function blueShare(m, w) { var bl = 0, bk = 0, n = 0; for (var y = w.y0; y < w.y1; y++) for (var x = w.x0; x < w.x1; x++) { var v = m.ink[y * m.w + x]; n++; if (v === 3) bl++; else if (v === 1) bk++; } w.dens = (bk + bl) / Math.max(1, n); return bl / Math.max(1, bl + bk); }
 
   var JUNK = /^[|\[\]{}()<>=_~«»"'`^*•·,.;:!\u201c\u201d\u2018\u2019\u00ab\u00bb\u2014\u2013-]{1,3}$/;
   var ITEM = /^(\(?\d{1,3}[.)]|\(?[a-zA-Z][.)]|\(?[ivxlcIVXLC]{1,6}[.)]|[•●▪◦])$/;
@@ -2002,7 +2010,7 @@ if (typeof window !== 'undefined') window.RLPdfX = RLPdfX;
     var pd = []; for (var pi = 1; pi < lnC.length; pi++) { var dd = lnC[pi] - lnC[pi - 1]; if (dd > textH * 0.8 && dd < textH * 3) pd.push(dd); }
     var pitchE = med(pd) || textH * 1.5;
     // rules
-    var H = rules(m, true, Math.max(40, Wd * 0.05), 7), V = rules(m, false, Math.max(40, textH * 2.4), 7);
+    var H = rules(m, true, Math.max(40, Wd * 0.05), thickOf(Wd)), V = rules(m, false, Math.max(40, textH * 2.4), thickOf(Wd));
     var tol = Math.max(6, textH * 0.45);
     var tbls = tables(H, V, tol); tbls.forEach(function (t) { cells(t, tol); });
     var ruleMask = new Uint8Array(m.w * m.h);
@@ -2010,14 +2018,20 @@ if (typeof window !== 'undefined') window.RLPdfX = RLPdfX;
     // clean words: pen / stamp ink, junk, low-confidence noise
     function inBox(w, b, pad) { var cx = (w.x0 + w.x1) / 2, cy = (w.y0 + w.y1) / 2; pad = pad || 0; return cx >= b.x0 - pad && cx <= b.x1 + pad && cy >= b.y0 - pad && cy <= b.y1 + pad; }
     var dropped = [];
+    // when much of the clear print looks blue, that is the light or the print colour, not a pen: such words stay
+    var sure = words.filter(function (w) { return w.c >= 75 && w.t.replace(/[^\p{L}\p{N}]/gu, '').length >= 3; });
+    var bluish = sure.filter(function (w) { w.bs = blueShare(m, w); return w.bs > 0.3; }).length > Math.max(3, sure.length * 0.2);
+    // a whole line of clear print in blue (a letterhead) is print; a stamp or a signature is never that wide
+    var blueLn = {}; sure.forEach(function (w) { if (w.bs > 0.3) (blueLn[w.ln] = blueLn[w.ln] || []).push(w); });
+    Object.keys(blueLn).forEach(function (k) { var a = blueLn[k], x0 = Math.min.apply(null, a.map(function (w) { return w.x0; })), x1 = Math.max.apply(null, a.map(function (w) { return w.x1; })); if (a.length < 2 || x1 - x0 < Wd * 0.22) blueLn[k] = null; });
     words = words.filter(function (w) { var k = keep(w); if (!k && opt.debug) dropped.push(w.t + '(' + Math.round(w.c) + ',' + keep.why + ')'); return k; });
     function keep(w) {
       var punct = /^[:;\-\u2013\u2014]$/.test(w.t) && w.c >= 60;   // "Sub : Fresh", "Hyderabad – Reg."
       keep.why = 'size'; if (!punct && (w.x1 - w.x0 < 2 || w.y1 - w.y0 < 4)) return false;
       keep.why = 'junk'; if (!punct && JUNK.test(w.t)) return false;
-      if (punct) { w.dens = 0.1; return blueShare(m, w) < 0.3; }
+      if (punct) { w.dens = 0.1; return bluish || !!blueLn[w.ln] || blueShare(m, w) < 0.3; }
       var core = w.t.replace(/[^\p{L}\p{N}]/gu, '');
-      var bs = blueShare(m, w); keep.why = 'pen' + Math.round(bs * 100); if (bs > 0.45 || (bs > 0.2 && w.c < 70 && core.length <= 3) || (bs > 0.3 && w.c < 60)) return false;
+      var bs = blueShare(m, w); keep.why = 'pen' + Math.round(bs * 100); if (!(bluish || blueLn[w.ln]) && (bs > 0.45 || (bs > 0.2 && w.c < 70 && core.length <= 3) || (bs > 0.3 && w.c < 60))) return false;
       var inT = tbls.some(function (t) { return inBox(w, t, 0); });
       keep.why = 'sym'; if (!core) return /^[\/&%₹@#+–\u0964-]$/.test(w.t) && w.dens > 0.02;
       keep.why = 'faint'; if (w.dens < 0.045) return false;                    // hardly any print in the box: a faint pen stroke
@@ -2105,7 +2119,15 @@ if (typeof window !== 'undefined') window.RLPdfX = RLPdfX;
     });
     lines.forEach(function (l) { l.x0 = l.ws[0].x0; l.x1 = l.ws[l.ws.length - 1].x1; });
     var cellLines = [];
-    tbls.forEach(function (t) { t.cells.forEach(function (cl) { cl.ls = toLines(cl.words); cellLines = cellLines.concat(cl.ls); }); });
+    var holes = [];
+    tbls.forEach(function (t) { t.cells.forEach(function (cl) {
+      cl.ls = toLines(cl.words); cl.ls.forEach(function (q) { q.text = q.ws.map(function (w) { return w.t; }).join(' '); }); cellLines = cellLines.concat(cl.ls);
+      if (!cl.ls.length) {                                 // print in it, but nothing read: worth a second look
+        var ink = 0, in0 = Math.round(tol), xa = Math.round(cl.x0) + in0, xb = Math.round(cl.x1) - in0, ya = Math.round(cl.y0) + in0, yb = Math.round(cl.y1) - in0;
+        for (var yy = ya; yy < yb; yy += 2) for (var xx = xa; xx < xb; xx += 2) if (m.ink[yy * m.w + xx] === 1) ink++;
+        if (ink * 4 > textH * 3 && xb - xa > textH * 0.6 && yb - ya > textH * 0.8) holes.push({ left: xa, top: ya, width: xb - xa, height: yb - ya });
+      }
+    }); });
     boldDecide(boldMark(lines.concat(cellLines)));
     var cw = med(flow.filter(function (w) { return w.t.length >= 3; }).map(function (w) { return (w.x1 - w.x0) / w.t.length; })) || 9;
     var gapT = Math.max(cw * 4.5, TW * 0.05);
@@ -2126,10 +2148,29 @@ if (typeof window !== 'undefined') window.RLPdfX = RLPdfX;
       else l.k = 'left';
       l.text = l.ws.map(function (w) { return w.t; }).join(' ');
     });
+    // the scanning app's own footer is not part of the order
+    lines = lines.filter(function (l) { return !(l.text.length < 40 && /^\W*scanned\s+(b[yv]|with)\b/i.test(l.text)); });
     var bodyH = med(lines.filter(function (l) { return l.k === 'full'; }).map(function (l) { return l.h; })) || textH;
-    var bodyL = med(lines.filter(function (l) { return l.hL; }).map(function (l) { return l.hL; })) || bodyH;
     var bodyD = med(lines.filter(function (l) { return l.hD; }).map(function (l) { return l.hD; })) || bodyH * 1.25;
-    var fullL = med(lines.filter(function (l) { return l.k === 'full' && l.hL; }).map(function (l) { return l.hL; })) || bodyL;
+    // Letter size of some lines against the body text. It is changed only when the height of the letters (allowing for
+    // tall letters and tails, and leaving out underlined words) and their width both say so.
+    function em(ls) {
+      var hs = [], wd = 0, ex = 0, n = 0;
+      ls.forEach(function (l) { l.ws.forEach(function (w) {
+        var k = w.t.replace(/[^A-Za-z0-9]/g, '').length; if (w.dev || k < 2) return;
+        if (!w.u) hs.push(w.h / ((/[A-Zbdfhijklt0-9]/.test(w.t) ? 0.7 : 0.48) + (/[gjpqyQ,;()\[\]\/|]/.test(w.t) ? 0.2 : 0)));
+        for (var i = 0; i < w.t.length; i++) ex += /[iljtfrI1.,:;'()\[\]|!\/\-]/.test(w.t[i]) ? 0.3 : /[mwMW]/.test(w.t[i]) ? 0.78 : /[A-Z]/.test(w.t[i]) ? 0.68 : 0.48;
+        wd += w.x1 - w.x0; n += k;
+      }); });
+      return { h: med(hs), w: ex ? wd / ex : 0, n: n };
+    }
+    var fullLines = lines.filter(function (l) { return l.k === 'full'; }), emB = em(fullLines); if (emB.n < 60) emB = em(lines);
+    function relSize(ls) {
+      var e = em(ls), hd = med(ls.filter(function (q) { return q.hD; }).map(function (q) { return q.hD; }));
+      if (e.n < 6) { var d = !e.n && hd ? hd / bodyD : 1; return d >= 1.3 || d <= 0.75 ? d : 1; }
+      var rw = emB.w ? e.w / emB.w : 1, rh = e.h && emB.h ? e.h / emB.h : rw, lo = Math.min(rh, rw), hi = Math.max(rh, rw);
+      return lo >= (e.h ? 1.2 : 1.3) ? lo : hi <= 0.8 ? hi : 1;
+    }
     var pitch = (function () { var g = []; for (var i = 1; i < lines.length; i++) if (lines[i].k === 'full' && lines[i - 1].k === 'full') g.push(lines[i].y0 - lines[i - 1].y0); return med(g) || bodyH * 1.45; })();
     function normalGap(a, b) { return b.y0 - a.y1 <= Math.max(bodyH * 0.9, (pitch - bodyH) * 1.8); }
     // inline HTML for words: bold / underline runs, superscript for small raised words
@@ -2172,15 +2213,8 @@ if (typeof window !== 'undefined') window.RLPdfX = RLPdfX;
         blk = { k: l.k === 'left' ? 'lines' : 'right', ls: ls4, x0: l.x0 }; i = j4;
       } else { blk = { k: l.k, ls: [l], x0: l.x0 }; i++; }
       blk.y0 = blk.ls[0].y0; blk.y1 = blk.ls[blk.ls.length - 1].y1; blk.h = med(blk.ls.map(function (q) { return q.h; }));
-      // size from Latin letters when the block has them (Devanagari boxes are taller), against the body text
-      var hL2 = med(blk.ls.filter(function (q) { return q.hL; }).map(function (q) { return q.hL; })), hD2 = med(blk.ls.filter(function (q) { return q.hD; }).map(function (q) { return q.hD; }));
-      blk.rel = hL2 ? hL2 / fullL : hD2 ? hD2 / bodyD : 1;
+      blk.rel = blk.k === 'full' || blk.k === 'item' ? 1 : relSize(blk.ls);   // running text is all one size
       blocksOut.push(blk);
-    }
-    // a run of numbered items (or of short lines) keeps one size
-    for (var ri = 0; ri < blocksOut.length; ri++) {
-      var rj = ri; while (blocksOut[rj + 1] && blocksOut[rj + 1].k === blocksOut[ri].k && (blocksOut[ri].k === 'item' || blocksOut[ri].k === 'center')) rj++;
-      if (rj > ri) { var rs = med(blocksOut.slice(ri, rj + 1).map(function (q) { return q.rel; })); for (var rk = ri; rk <= rj; rk++) blocksOut[rk].rel = rs; ri = rj; }
     }
     // tables and horizontal rules join the flow by position
     tbls.forEach(function (t) { blocksOut.push({ k: 'table', t: t, y0: t.y0, y1: t.y1, h: bodyH }); });
@@ -2274,6 +2308,8 @@ if (typeof window !== 'undefined') window.RLPdfX = RLPdfX;
     }
     function tableHtml(t, pad) {
       var rows = [], r, c, h = '';
+      // a rule that crosses only part of the table can leave a row in which nothing starts: it is taken out
+      for (r = t.R - 1; r >= 0; r--) if (!t.cells.some(function (cl) { return cl.r0 === r; })) { t.cells.forEach(function (cl) { if (cl.r0 > r) cl.r0--; if (cl.r1 >= r) cl.r1--; }); t.R--; }
       for (r = 0; r < t.R; r++) rows.push([]);
       t.cells.sort(function (a, b) { return a.r0 - b.r0 || a.c0 - b.c0; }).forEach(function (cl) { rows[cl.r0].push(cl); });
       var widths = []; for (c = 0; c < t.C; c++) widths.push(r2((t.xs[c + 1] - t.xs[c]) / (t.x1 - t.x0) * 100));
@@ -2308,7 +2344,7 @@ if (typeof window !== 'undefined') window.RLPdfX = RLPdfX;
     merged.forEach(function (B) { html += blockHtml(B, false); prevY1 = B.y1; });
     return {
       html: '<div data-rl-keepfmt="1" data-rl-scan="1" style="font-family: ' + FONT + ' !important; font-size: ' + FS + 'pt; line-height: 1.45;">' + html + '</div>',
-      text: text.join('\n\n'), tables: tbls.length, pictures: picN, words: words.length,
+      holes: holes, text: text.join('\n\n'), tables: tbls.length, pictures: picN, words: words.length,
       debug: opt.debug ? { tbls: tbls.map(function (t) { return { xs: t.xs.map(Math.round), ys: t.ys.map(Math.round), cells: t.cells.map(function (c) { return [c.r0, c.c0, c.words.map(function (w) { return w.t; }).join(' ').slice(0, 40)]; }) }; }),
         bold: words.map(function (w) { return w.t + ':' + r2(w.zr || 0) + (w.b ? '*' : ''); }).join(' '),
         unders: unders.map(function (u) { return [Math.round(u.x0), Math.round(u.x1), Math.round(u.y), u.y1 - u.y0 + 1, u.used ? 'U' : '']; }),
@@ -2347,7 +2383,7 @@ if (typeof window !== 'undefined') window.RLPdfX = RLPdfX;
   }
   // Signatures, stamps and handwritten numbers (blue / violet ink) are painted out before reading, so the print
   // under them reads cleanly. Not done when the page itself is printed in blue.
-  function erasePen(cv) {
+  function erasePen(cv, boxes) {
     var cx = cv.getContext('2d'), id = cx.getImageData(0, 0, cv.width, cv.height), d = id.data, n = cv.width * cv.height, i, k;
     var br = [], bg = [], dark = 0;
     for (i = 0, k = 0; i < n; i += 9, k += 36) { var y = (d[k] * 299 + d[k + 1] * 587 + d[k + 2] * 114) / 1000; if (y < 150) { dark++; br.push(d[k + 2] - d[k]); bg.push(d[k + 2] - d[k + 1]); } }
@@ -2358,21 +2394,174 @@ if (typeof window !== 'undefined') window.RLPdfX = RLPdfX;
       if (gy >= 228) continue; ink++;
       if ((b - r - cBR >= 11 && b - g - cBG >= 7) || (r - g >= 25 && b - g >= 25)) { pen[i] = 1; np++; }
     }
+    (boxes || []).forEach(function (b) { for (var y = Math.max(0, b.y0 - 3); y < Math.min(cv.height, b.y1 + 3); y++) for (var x = Math.max(0, b.x0 - 3); x < Math.min(cv.width, b.x1 + 3); x++) { var q = y * cv.width + x; if (pen[q]) { pen[q] = 0; np--; } } });
     if (!np || np > ink * 0.35) return 0;
     for (i = 0, k = 0; i < n; i++, k += 4) if (pen[i]) { d[k] = d[k + 1] = d[k + 2] = 255; }
     cx.putImageData(id, 0, 0);
     return np;
   }
+  function copyOf(cv) { var c = W.document.createElement('canvas'); c.width = cv.width; c.height = cv.height; c.getContext('2d').drawImage(cv, 0, 0); return c; }
+  // ── Photographed or shaded pages: the paper is brought back to an even white and the print to an even black.
+  //    A clean scan (white paper all over) is left exactly as it is.
+  function evenLight(cv) {
+    var w = cv.width, h = cv.height, B = Math.max(20, Math.round(w / 64)), bw = Math.ceil(w / B), bh = Math.ceil(h / B), cx = cv.getContext('2d'), id = cx.getImageData(0, 0, w, h), d = id.data;
+    var bg = [new Float32Array(bw * bh), new Float32Array(bw * bh), new Float32Array(bw * bh)], lum = [], x, y, c, i, k;
+    for (var by = 0; by < bh; by++) for (var bx = 0; bx < bw; bx++) {
+      var hs = [new Uint16Array(256), new Uint16Array(256), new Uint16Array(256)], n = 0;
+      for (y = by * B; y < Math.min(h, (by + 1) * B); y += 2) for (x = bx * B; x < Math.min(w, (bx + 1) * B); x += 2) { k = (y * w + x) * 4; hs[0][d[k]]++; hs[1][d[k + 1]]++; hs[2][d[k + 2]]++; n++; }
+      for (c = 0; c < 3; c++) { var left = n * 0.15, v = 255; while (v > 0 && (left -= hs[c][v]) > 0) v--; bg[c][by * bw + bx] = v; }
+    }
+    function filt(a, pick) { var o = new Float32Array(bw * bh); for (var yy = 0; yy < bh; yy++) for (var xx = 0; xx < bw; xx++) { var vs = []; for (var q = -1; q <= 1; q++) for (var p = -1; p <= 1; p++) { var X = xx + p, Y = yy + q; if (X >= 0 && Y >= 0 && X < bw && Y < bh) vs.push(a[Y * bw + X]); } o[yy * bw + xx] = pick(vs); } return o; }
+    for (c = 0; c < 3; c++) bg[c] = filt(filt(bg[c], function (v) { return Math.max.apply(null, v); }), function (v) { return v.reduce(function (s, z) { return s + z; }, 0) / v.length; });
+    var cast = [];
+    for (i = 0; i < bw * bh; i++) { var L0 = (bg[0][i] * 299 + bg[1][i] * 587 + bg[2][i] * 114) / 1000; lum.push(L0); cast.push(Math.max(bg[0][i], bg[1][i], bg[2][i]) - Math.min(bg[0][i], bg[1][i], bg[2][i])); }
+    var P = pct(lum, 0.7), faint = 0, seen = 0;
+    for (i = 0; i < w * h; i += 5) { k = i * 4; var y5 = (d[k] * 299 + d[k + 1] * 587 + d[k + 2] * 114) / 1000; if (y5 < P - 45) { seen++; if (y5 > 125) faint++; } }
+    if (pct(lum, 0.12) >= 222 && pct(cast, 0.8) <= 14 && faint < seen * 0.6) return false;
+    var hist = new Uint32Array(256), out = new Uint8ClampedArray(3), tot = 0;
+    function at(a, fx, fy) { var x0 = Math.max(0, Math.min(bw - 1, Math.floor(fx))), y0 = Math.max(0, Math.min(bh - 1, Math.floor(fy))), x1 = Math.min(bw - 1, x0 + 1), y1 = Math.min(bh - 1, y0 + 1), ax = Math.max(0, Math.min(1, fx - x0)), ay = Math.max(0, Math.min(1, fy - y0)); return (a[y0 * bw + x0] * (1 - ax) + a[y0 * bw + x1] * ax) * (1 - ay) + (a[y1 * bw + x0] * (1 - ax) + a[y1 * bw + x1] * ax) * ay; }
+    // columns of the light map are worked out once per row to keep this quick
+    var rowBg = [new Float32Array(w), new Float32Array(w), new Float32Array(w)];
+    for (y = 0; y < h; y++) {
+      var fy = y / B - 0.5;
+      if (y % 4 === 0) for (c = 0; c < 3; c++) { var pv = 0; for (x = 0; x < w; x += 8) { var a0 = at(bg[c], x / B - 0.5, fy), a1 = at(bg[c], (x + 8) / B - 0.5, fy); for (var e = 0; e < 8 && x + e < w; e++) rowBg[c][x + e] = a0 + (a1 - a0) * e / 8; } }
+      for (x = 0, k = y * w * 4; x < w; x++, k += 4) {
+        var R0 = rowBg[0][x], G0 = rowBg[1][x], B0 = rowBg[2][x];
+        if ((R0 * 299 + G0 * 587 + B0 * 114) / 1000 < P * 0.32) { d[k] = d[k + 1] = d[k + 2] = 255; continue; }      // off the paper: a dark desk
+        d[k] = Math.min(255, d[k] * 250 / Math.max(45, R0)); d[k + 1] = Math.min(255, d[k + 1] * 250 / Math.max(45, G0)); d[k + 2] = Math.min(255, d[k + 2] * 250 / Math.max(45, B0));
+        var yv = (d[k] * 299 + d[k + 1] * 587 + d[k + 2] * 114) / 1000 | 0; if (yv < 200) { hist[yv]++; tot++; }
+      }
+    }
+    // faint print is made darker, so it is not lost against the paper
+    var half = tot * 0.4, md = 0; while (md < 200 && (half -= hist[md]) > 0) md++;
+    var gain = md > 100 ? Math.min(2.4, 175 / (250 - md)) : 1;
+    if (gain > 1.05) for (i = 0, k = 0; i < w * h; i++, k += 4) { d[k] = 250 - (250 - d[k]) * gain; d[k + 1] = 250 - (250 - d[k + 1]) * gain; d[k + 2] = 250 - (250 - d[k + 2]) * gain; }
+    cx.putImageData(id, 0, 0);
+    return true;
+  }
+  // Highlighter (yellow, green, pink) over print is taken off the copy that is read; the print under it stays.
+  function dropMarker(cv) {
+    var cx = cv.getContext('2d'), id = cx.getImageData(0, 0, cv.width, cv.height), d = id.data, n = cv.width * cv.height, hit = [], i, k;
+    for (i = 0, k = 0; i < n; i++, k += 4) {
+      var r = d[k], g = d[k + 1], b = d[k + 2], mx = Math.max(r, g, b), y = (r * 299 + g * 587 + b * 114) / 1000;
+      if (mx < 170 || y < 140) continue;
+      if ((g - b >= 35 && g >= r * 0.86) || (r - g >= 35 && b - g >= 15)) hit.push(k);
+    }
+    if (hit.length < n * 0.002) return;
+    hit.forEach(function (q) { var m = Math.max(d[q], d[q + 1], d[q + 2]); d[q] = d[q + 1] = d[q + 2] = m; });
+    cx.putImageData(id, 0, 0);
+  }
+  // The tilt of the page: rows of print are sharpest when looked at along their own direction.
+  function tiltOf(cv) {
+    var k = Math.min(1, 900 / cv.width), c = W.document.createElement('canvas'); c.width = Math.round(cv.width * k); c.height = Math.round(cv.height * k);
+    var cx = c.getContext('2d'); cx.imageSmoothingQuality = 'high'; cx.drawImage(cv, 0, 0, c.width, c.height);
+    var d = cx.getImageData(0, 0, c.width, c.height).data, w = c.width, h = c.height, px = [], py = [], x, y;
+    for (y = Math.round(h * 0.04); y < h * 0.96; y++) for (x = Math.round(w * 0.06); x < w * 0.94; x++) if (d[(y * w + x) * 4 + 1] < 140) { px.push(x - w / 2); py.push(y); }
+    var st = Math.max(1, Math.floor(px.length / 60000)); if (px.length < 400) return 0;
+    function score(deg) { var t = Math.tan(deg * Math.PI / 180), bins = new Float32Array(h * 2), s = 0, off = h >> 1; for (var i = 0; i < px.length; i += st) { var b = Math.round(py[i] - px[i] * t) + off; if (b >= 0 && b < bins.length) bins[b]++; } for (var j = 1; j < bins.length; j++) { var q = bins[j] - bins[j - 1]; s += q * q; } return s; }
+    var best = 0, bs = score(0) * 1.02, a; for (a = -9; a <= 9; a += 0.5) { var s1 = score(a); if (s1 > bs) { bs = s1; best = a; } }
+    var b0 = best; for (a = b0 - 0.4; a <= b0 + 0.41; a += 0.1) { var s2 = score(a); if (s2 > bs) { bs = s2; best = a; } }
+    return best;
+  }
+  function turn(cv, deg) {
+    var c = W.document.createElement('canvas'); c.width = cv.width; c.height = cv.height; var cx = c.getContext('2d');
+    cx.fillStyle = '#fff'; cx.fillRect(0, 0, c.width, c.height); cx.imageSmoothingQuality = 'high'; cx.translate(c.width / 2, c.height / 2); cx.rotate(-deg * Math.PI / 180); cx.drawImage(cv, -c.width / 2, -c.height / 2); return c;
+  }
+  function wordsOf(blocks) { var o = []; (blocks || []).forEach(function (b) { (b.paragraphs || []).forEach(function (p) { (p.lines || []).forEach(function (l) { o.push(l.words || []); }); }); }); return o; }
+  function sureWords(blocks) { var n = 0; wordsOf(blocks).forEach(function (l) { l.forEach(function (w) { if (w.confidence >= 70 && String(w.text || '').replace(/[^\p{L}\p{N}]/gu, '').length >= 3) n++; }); }); return n; }
+  // A page that was not flat: the read lines show how it bends. Fitted as one smooth sheet, so words are never pulled apart.
+  function bendOf(cv, blocks) {
+    var w = cv.width, h = cv.height, rows = [], hs = [];
+    wordsOf(blocks).forEach(function (l) {
+      var ws = l.filter(function (q) { return q.confidence >= 55 && String(q.text || '').replace(/[^\p{L}\p{N}]/gu, '').length >= 2; }); if (ws.length < 4) return;
+      ws.forEach(function (q) { hs.push(q.bbox.y1 - q.bbox.y0); });
+      if (ws[ws.length - 1].bbox.x1 - ws[0].bbox.x0 < w * 0.25) return;
+      rows.push(ws.map(function (q) { var des = /[gjpqy,;()]/.test(q.text) ? 1 : 0; return { x: ((q.bbox.x0 + q.bbox.x1) / 2 - w / 2) / (w / 2), y: q.bbox.y1 - des * (q.bbox.y1 - q.bbox.y0) * 0.2, w: 1 }; }));
+    });
+    var tH = med(hs); if (rows.length < 5 || !tH) return null;
+    var N = 9, co = null;
+    function feat(x, y) { var Y = (y - h / 2) / (h / 2), a = [], xp = 1; for (var i = 1; i <= 3; i++) { xp *= x; a.push(xp, xp * Y, xp * Y * Y); } return a; }
+    for (var it = 0; it < 4; it++) {
+      var A = [], b = []; for (var i = 0; i < N; i++) { A.push(new Float64Array(N)); A[i][i] = 0.02 * (1 + i / 3); b.push(0); }
+      rows.forEach(function (r) {
+        var sw = 0, my = 0, mf = new Float64Array(N); r.forEach(function (p) { p.f = feat(p.x, p.y); sw += p.w; my += p.w * p.y; for (var i = 0; i < N; i++) mf[i] += p.w * p.f[i]; });
+        if (sw < 2) return; my /= sw; for (var i = 0; i < N; i++) mf[i] /= sw;
+        r.forEach(function (p) { for (var i = 0; i < N; i++) { var fi = p.f[i] - mf[i]; b[i] += p.w * fi * (p.y - my); for (var j = 0; j < N; j++) A[i][j] += p.w * fi * (p.f[j] - mf[j]); } });
+        r.my = my; r.mf = mf;
+      });
+      var M = A.map(function (r, i) { return Array.prototype.slice.call(r).concat(b[i]); });
+      for (var c = 0; c < N; c++) { var pi = c; for (var r1 = c + 1; r1 < N; r1++) if (Math.abs(M[r1][c]) > Math.abs(M[pi][c])) pi = r1; var tmp = M[c]; M[c] = M[pi]; M[pi] = tmp; if (Math.abs(M[c][c]) < 1e-9) return null; for (var r2x = 0; r2x < N; r2x++) if (r2x !== c) { var fm = M[r2x][c] / M[c][c]; for (var cc = c; cc <= N; cc++) M[r2x][cc] -= fm * M[c][cc]; } }
+      co = M.map(function (r, i) { return r[N] / r[i]; });
+      rows.forEach(function (r) { if (!r.mf) return; r.forEach(function (p) { var e = p.y - r.my; for (var i = 0; i < N; i++) e -= co[i] * (p.f[i] - r.mf[i]); p.w = Math.abs(e) > tH * 0.8 ? 0 : Math.abs(e) > tH * 0.3 ? 0.3 : 1; }); });
+    }
+    function bend(x, y) { var f = feat(x, y), s = 0; for (var i = 0; i < N; i++) s += co[i] * f[i]; return s; }
+    var mx = 0; for (var gy = 0.1; gy < 0.95; gy += 0.1) { var lo = 1e9, hi = -1e9; for (var gx = -0.8; gx <= 0.81; gx += 0.2) { var v = bend(gx, gy * h); lo = Math.min(lo, v); hi = Math.max(hi, v); } mx = Math.max(mx, hi - lo); }
+    if (mx < tH * 0.4 || mx > h * 0.2) return null;
+    bend.size = mx / tH; return bend;
+  }
+  function flatten(cv, bend) {
+    var w = cv.width, h = cv.height, s = cv.getContext('2d').getImageData(0, 0, w, h).data, c = W.document.createElement('canvas'); c.width = w; c.height = h;
+    var cx = c.getContext('2d'), id = cx.createImageData(w, h), d = id.data, S = 8, gw = Math.ceil(w / S) + 2, gh = Math.ceil(h / S) + 2, g = new Float32Array(gw * gh), x, y;
+    for (var j = 0; j < gh; j++) for (var i = 0; i < gw; i++) { var X = (i * S - w / 2) / (w / 2), Y = j * S, v = bend(X, Y); v = bend(X, Y + v); g[j * gw + i] = v; }
+    for (y = 0; y < h; y++) { var fj = y / S, j0 = fj | 0, aj = fj - j0; for (x = 0; x < w; x++) {
+      var fi = x / S, i0 = fi | 0, ai = fi - i0, q = j0 * gw + i0, D = (g[q] * (1 - ai) + g[q + 1] * ai) * (1 - aj) + (g[q + gw] * (1 - ai) + g[q + gw + 1] * ai) * aj;
+      var sy = y + D, y0 = Math.floor(sy), k = (y * w + x) * 4; if (y0 < 0 || y0 >= h - 1) { d[k] = d[k + 1] = d[k + 2] = d[k + 3] = 255; continue; }
+      var a = sy - y0, k0 = (y0 * w + x) * 4, k1 = k0 + w * 4; for (var z = 0; z < 3; z++) d[k + z] = s[k0 + z] * (1 - a) + s[k1 + z] * a; d[k + 3] = 255;
+    } }
+    cx.putImageData(id, 0, 0); return c;
+  }
+  // Lines of clear print in blue (a letterhead): kept when pen and stamp ink is painted out.
+  function bluePrint(cv, blocks) {
+    var m = inkMap(canvasPage(cv)), out = [];
+    wordsOf(blocks).forEach(function (l) {
+      var a = l.filter(function (q) { return q.confidence >= 70 && String(q.text || '').replace(/[^\p{L}\p{N}]/gu, '').length >= 3 && blueShare(m, q.bbox) > 0.3; }); if (a.length < 2) return;
+      var x0 = Math.min.apply(null, a.map(function (q) { return q.bbox.x0; })), x1 = Math.max.apply(null, a.map(function (q) { return q.bbox.x1; })); if (x1 - x0 < cv.width * 0.22) return;
+      l.forEach(function (q) { out.push({ x0: q.bbox.x0, y0: q.bbox.y0, x1: q.bbox.x1, y1: q.bbox.y1 }); });
+    });
+    return out;
+  }
   function readCanvas(cv, onp) {
-    var crop = cropper(cv.__orig || cv);
-    return worker(onp).then(function (w) { return w.recognize(cv, {}, { blocks: true, text: true }); }).then(function (r) {
-      return layout(canvasPage(cv), r.data.blocks || [], { crop: crop, debug: !!W.RLScanX_DEBUG });
+    function ocr(c) { return worker(onp).then(function (w) { return w.recognize(c, {}, { blocks: true, text: true }); }).then(function (r) { return r.data.blocks || []; }); }
+    function shape(c, bl) {            // the page set flat, or null when it already is
+      var bend = null, out, o2 = c.__orig || c;
+      try { bend = bendOf(c, bl); } catch (e) {}
+      if (!bend) return null;
+      out = flatten(c, bend); o2 = flatten(o2, bend);
+      out.__orig = o2; out.__bend = (c.__bend || 0) + bend.size; return out;
+    }
+    return ocr(cv).then(function (bl) {
+      // pen and stamp ink goes, blue print stays; the rest of the work is done on that copy
+      var np = 0, c1 = copyOf(cv); try { np = erasePen(c1, bluePrint(cv, bl)); } catch (e) {}
+      c1.__orig = cv.__orig; if (!np) c1 = cv;
+      var c2 = shape(c1, bl) || c1;
+      if (c2 === cv || (c2 === c1 && np < cv.width * cv.height * 0.0003)) return { cv: c1, bl: bl };
+      return ocr(c2).then(function (b2) {
+        var o = sureWords(b2) >= sureWords(bl) * 0.97 ? { cv: c2, bl: b2 } : { cv: c1, bl: bl };
+        if (o.cv !== c2 || !(c2.__bend > 1.5)) return o;
+        var c3 = shape(c2, b2); if (!c3) return o;      // a strongly curled page is set flat in two steps
+        return ocr(c3).then(function (b3) { return sureWords(b3) > sureWords(b2) ? { cv: c3, bl: b3 } : o; });
+      });
+    }).then(function (o) {
+      var opt = { crop: cropper(o.cv.__orig || o.cv), debug: !!W.RLScanX_DEBUG }, r = layout(canvasPage(o.cv), o.bl, opt), hl = r.holes.slice(0, 60);
+      if (!hl.length) return { o: o, r: r };
+      return worker(onp).then(function (w) {
+        var more = [], p = w.setParameters({ tessedit_pageseg_mode: '6' });
+        hl.forEach(function (b) { p = p.then(function () { return w.recognize(o.cv, { rectangle: b }, { blocks: true, text: true }); }).then(function (q) { more = more.concat(q.data.blocks || []); }); });
+        return p.then(function () { return w.setParameters({ tessedit_pageseg_mode: '3' }); }).then(function () { return more.length ? { o: o, r: layout(canvasPage(o.cv), o.bl.concat(more), opt) } : { o: o, r: r }; });
+      });
+    }).then(function (z) {
+      var o = z.o, r = z.r;
+      r.sure = sureWords(o.bl); r.how = { light: !!cv.__light, tilt: cv.__tilt || 0, bend: o.cv.__bend || 0 };
+      if (W.RLScanX_DEBUG) r.cv = o.cv;
+      return r;
     });
   }
   function prep(cv) {
-    // the pictures are cut from the untouched page; the page read is the cleaned copy
-    var orig = W.document.createElement('canvas'); orig.width = cv.width; orig.height = cv.height; orig.getContext('2d').drawImage(cv, 0, 0);
-    erasePen(cv); cv.__orig = orig; return cv;
+    // the pictures are cut from the straightened but otherwise untouched page; the page read is the cleaned copy
+    var orig = copyOf(cv), light = false, deg = 0;
+    try { light = evenLight(cv); deg = tiltOf(cv); if (Math.abs(deg) >= 0.3) { cv = turn(cv, deg); orig = turn(orig, deg); } else deg = 0; } catch (e) {}
+    try { dropMarker(cv); } catch (e) {}
+    cv.__orig = orig; cv.__light = light; cv.__tilt = deg; return cv;
   }
   function scaleTo(srcW) { return Math.max(1, Math.min(2.4, 2200 / Math.max(1, srcW))); }
   // An image (Blob / URL) → { html, text, pages }
@@ -2393,7 +2582,7 @@ if (typeof window !== 'undefined') window.RLPdfX = RLPdfX;
       s.onerror = function () { rej(new Error('Could not load the PDF reader.')); }; W.document.head.appendChild(s);
     });
     return lib.then(function (pdfjs) { return pdfjs.getDocument({ data: bytes, isEvalSupported: false }).promise; }).then(function (pdf) {
-      var outH = [], outT = [], tb = 0, pics = 0, p = Promise.resolve();
+      var outH = [], outT = [], tb = 0, pics = 0, sure = 0, p = Promise.resolve();
       for (var n = 1; n <= pdf.numPages; n++) (function (n) {
         p = p.then(function () { return pdf.getPage(n); }).then(function (page) {
           var vp0 = page.getViewport({ scale: 1 }), k = Math.max(1, Math.min(4, 2200 / vp0.width)), vp = page.getViewport({ scale: k });
@@ -2402,13 +2591,13 @@ if (typeof window !== 'undefined') window.RLPdfX = RLPdfX;
           if (onp && onp('Page ' + n + ' of ' + pdf.numPages, 0) === false) throw new Error('stopped');
           return page.render({ canvasContext: cx, viewport: vp }).promise.then(function () { return readCanvas(prep(cv), onp); });
         }).then(function (r) {
-          outH.push(r.html.replace(/^<div[^>]*>|<\/div>$/g, '')); outT.push(r.text); tb += r.tables; pics += r.pictures;
+          outH.push(r.html.replace(/^<div[^>]*>|<\/div>$/g, '')); outT.push(r.text); tb += r.tables; pics += r.pictures; sure += r.sure || 0;
         });
       })(n);
       return p.then(function () {
         try { pdf.destroy(); } catch (e) {}
         return { html: '<div data-rl-keepfmt="1" data-rl-scan="1" style="font-family: ' + FONT + ' !important; font-size: 11.5pt; line-height: 1.45;">' + outH.join('<hr style="border: 0; border-top: 1px dashed #bbb; margin: 0 !important; padding-bottom: 10px;">') + '</div>',
-          text: outT.join('\n\n'), pages: pdf.numPages, tables: tb, pictures: pics };
+          text: outT.join('\n\n'), pages: pdf.numPages, tables: tb, pictures: pics, sure: sure };
       });
     });
   }
@@ -2430,6 +2619,15 @@ if (typeof window !== 'undefined') window.RLPdfX = RLPdfX;
   }
   // Is the saved text the plain automatic one (safe to replace)? Hand-formatted or table-repaired text is kept.
   function plainSaved(html) { return !/data-rl-(keepfmt|scan|design)|<table/i.test(String(html || '')); }
+  // Words in a text, to compare a new reading with what the post already has.
+  function count(t) { return (String(t || '').replace(/<[^>]+>/g, ' ').match(/[A-Za-z]{3,}|[\u0900-\u097F]{2,}/g) || []).length; }
+  function wordsNow(o) {
+    return getJ(o.endpoint, 'ov=' + encodeURIComponent(o.id)).then(function (d) {
+      var v = (d && d.override) || {}, n = Math.max(count(v.text), count(v.html));
+      return n || getJ(o.endpoint, 'text=' + encodeURIComponent(o.id)).then(function (t) { return Math.max(count(t && t.text), count(t && t.html)); });
+    });
+  }
+  function less(got, had) { return had >= 25 && got < had * 0.85; }
   function savePost(o, res) {
     return getJ(o.endpoint, 'ov=' + encodeURIComponent(o.id)).then(function (d) {
       var srv = (d && d.override) || {};
@@ -2446,11 +2644,13 @@ if (typeof window !== 'undefined') window.RLPdfX = RLPdfX;
   //    later runs take only posts not done yet, so new scans are laid out too.
   var RUNK = 'rl_scanx_run', run = null, host = null, box = null;
   function stGet() { try { return JSON.parse(W.localStorage.getItem(RUNK) || 'null') || { done: {}, saved: 0, kept: 0, failed: 0 }; } catch (e) { return { done: {}, saved: 0, kept: 0, failed: 0 }; } }
+  // Posts that failed (no answer, no time) are taken again by the next Continue, up to three tries each.
+  function again(s) { s.tries = s.tries || {}; Object.keys(s.done).forEach(function (id) { if (s.done[id] === 'failed' && (s.tries[id] || 1) < 3) { delete s.done[id]; s.failed = Math.max(0, (s.failed || 0) - 1); } }); return s; }
   function stPut(s) { try { W.localStorage.setItem(RUNK, JSON.stringify(s)); } catch (e) {} }
   function paint() {
     if (!box) return;
-    var s = run || stGet(), items = (host && host.items()) || [], left = items.filter(function (x) { return !s.done[x.id]; }).length, on = !!(run && run.on);
-    box.querySelector('[data-k="stats"]').innerHTML = '<b>' + (items.length - left) + '</b> of ' + items.length + ' posts looked at · <b>' + s.saved + '</b> laid out from the scan · <b>' + (s.kept + s.failed) + '</b> left as they were';
+    var s = run || stGet(), items = (host && host.items()) || [], on = !!(run && run.on), left = items.filter(function (x) { return !s.done[x.id] || (!on && s.done[x.id] === 'failed' && ((s.tries || {})[x.id] || 1) < 3); }).length;
+    box.querySelector('[data-k="stats"]').innerHTML = '<b>' + (items.length - left) + '</b> of ' + items.length + ' posts looked at · <b>' + s.saved + '</b> laid out from the scan · <b>' + s.kept + '</b> left as they were' + (s.failed ? ' · <b>' + s.failed + '</b> could not be read' + (!on && left ? ' (Continue tries them again)' : '') : '');
     box.querySelector('[data-k="now"]').textContent = s.now || s.last || '';
     var b = box.querySelector('[data-k="go"]'); b.textContent = on ? 'Stop' : (items.length - left ? 'Continue' : 'Start');
     box.querySelector('[data-k="reset"]').style.display = on || !(items.length - left) ? 'none' : '';
@@ -2472,20 +2672,21 @@ if (typeof window !== 'undefined') window.RLPdfX = RLPdfX;
     var next = function (what, how) {
       if (settled || tok !== stepTok) return;
       settled = true; clearTimeout(watch); clearTimeout(cap);
-      s[what] = (s[what] || 0) + 1; s.done[x.id] = what; s.now = ''; s.last = name + ': ' + how; stPut(s); paint(); done();
+      s[what] = (s[what] || 0) + 1; s.done[x.id] = what; if (what === 'failed') { s.tries = s.tries || {}; s.tries[x.id] = (s.tries[x.id] || 0) + 1; } s.now = ''; s.last = name + ': ' + how; stPut(s); paint(); done();
       setTimeout(step, 400);
     };
     s.now = name + ': checking…'; paint(); beat();
     // A post that keeps reporting but never finishes (a very large scan) is also given up after POST_MAX_MS in all.
     cap = setTimeout(function () { if (!current()) return; done(); next('failed', 'took more than 10 minutes, left as it was'); }, POST_MAX_MS);
-    var scanned = isImage(x) ? Promise.resolve(true) : (s.marks && s.marks[x.id] === 'done') ? Promise.resolve(false) : (s.marks && s.marks[x.id] === 'scanned') ? Promise.resolve(true)
-      : getJ(ep, 'text=' + encodeURIComponent(x.id)).then(function (d) { return !!(d && d.ocr); }).catch(function () { return false; });
+    var scanned = isImage(x) ? Promise.resolve(true) : (s.marks && /^done/.test(s.marks[x.id] || '')) ? Promise.resolve(false) : (s.marks && /^scanned/.test(s.marks[x.id] || '')) ? Promise.resolve(true)
+      : getJ(ep, 'text=' + encodeURIComponent(x.id)).then(function (d) { if (!d || d.error) throw new Error('could not be checked'); return !!d.ocr; });
     scanned.then(function (isScan) {
       if (!isScan) return next('kept', 'has a text layer, not a scan');
       return getJ(ep, 'ov=' + encodeURIComponent(x.id)).then(function (d) {
         var o = (d && d.override) || {};
         if (!plainSaved(o.html)) return next('kept', 'already formatted (by hand or earlier), left alone');
-        return getJ(ep, 'text=' + encodeURIComponent(x.id)).catch(function () { return {}; }).then(function (t) {
+        return getJ(ep, 'text=' + encodeURIComponent(x.id)).then(function (t) {
+          if (!t || t.error) throw new Error('its present text could not be checked');
           if (!plainSaved(t && t.html) && !(o.html)) return next('kept', 'already laid out');
           var o2 = { id: x.id, name: x.name, mime: x.mime || x.mimeType, endpoint: ep, pin: pin };
           var pageNow = '', t1 = 0;
@@ -2502,7 +2703,9 @@ if (typeof window !== 'undefined') window.RLPdfX = RLPdfX;
             if (!current()) return;
             beat();
             var words = String(res.text || '').replace(/\s+/g, ' ').trim().length;
-            if (words < 40) return next('kept', 'too little text found on the scan');
+            if (words < 40 || res.sure < 8) return next('kept', 'too little clear text found on the scan');
+            var had = Math.max(count(o.text), count(o.html)) || Math.max(count(t.text), count(t.html)), got = count(res.text);
+            if (less(got, had)) return next('kept', 'the post already has more text (' + had + ' words) than this reading (' + got + '), left as it was');
             return savePost(o2, res).then(function (r) {
               if (r && r.ok) { try { if (host.saved) host.saved(x.id, res, r.override); } catch (e) {} next('saved', 'laid out (' + res.tables + ' table' + (res.tables === 1 ? '' : 's') + ', ' + (res.pictures || 0) + ' picture' + (res.pictures === 1 ? '' : 's') + ')'); }
               else next('failed', 'not saved: ' + ((r && r.error) || 'no reply'));
@@ -2514,7 +2717,7 @@ if (typeof window !== 'undefined') window.RLPdfX = RLPdfX;
   }
   function toggle() {
     if (run && run.on) { run.on = false; run.now = ''; stPut(run); paint(); return; }
-    run = stGet(); run.on = true; run.now = 'Starting…'; paint();
+    run = again(stGet()); run.on = true; run.now = 'Starting…'; paint();
     post(host.endpoint(), { action: 'pdfxDone', pin: host.pin() }).then(function (r) { run.marks = (r && r.done) || {}; }).catch(function () { run.marks = {}; }).then(step);
   }
   // h: { endpoint(), pin(), items() -> [{ id, name, mime, title }], saved(id, res, override) }
@@ -2534,7 +2737,7 @@ if (typeof window !== 'undefined') window.RLPdfX = RLPdfX;
     box.querySelector('[data-k="reset"]').onclick = function () { if (!W.confirm('Look at every post again from the start? Posts already laid out are skipped quickly.')) return; run = { done: {}, saved: 0, kept: 0, failed: 0 }; stPut(run); paint(); };
     paint();
   }
-  W.RLScanX = { layout: layout, readImage: readImage, readPdf: readPdf, readPost: readPost, savePost: savePost, plainSaved: plainSaved, panel: panel, done: done, imageUrl: imageUrl, isImage: isImage };
+  W.RLScanX = { layout: layout, readImage: readImage, readPdf: readPdf, readPost: readPost, savePost: savePost, wordsNow: wordsNow, count: count, less: less, plainSaved: plainSaved, panel: panel, done: done, imageUrl: imageUrl, isImage: isImage };
 })(typeof window !== 'undefined' ? window : globalThis);
 // Laptop / desktop: Classic fills the screen, and every design can show its phone layout in a phone frame.
 (function (W) {
@@ -3106,6 +3309,8 @@ window.RLDocFix = (function () {
       }
     });
     try { this.tblLook_(d); } catch (e) {}
+    // A document set out like its source (data-rl-exact, or laid out by the scan reader) keeps its own lines, order and places.
+    if (d.querySelector(':scope > div[data-rl-exact="1"], :scope > div[data-rl-scan="1"]')) return d.innerHTML;
     // Grey text left over from the source document reads black.
     d.querySelectorAll('[style*="color"], font[color]').forEach(el => {
       const c = el.style.color || el.getAttribute('color') || ''; if (!c) return;
