@@ -4903,6 +4903,7 @@ window.RLDocFix = (function () {
       fillSummary(id, cand[0]);
     }).catch(function () {
       var el = document.getElementById('docbody'); if (!el) return;
+      if (el.getAttribute('data-done') || el.getAttribute('data-blog')) return; // the saved post is on screen: keep it
       var known = C.state.byId[id];
       el.innerHTML = known && known.text ? plainPaper(known.text) : '<p class="muted">The text is taking too long to load. Use Download PDF above, or try again.</p>';
       fillSummary(id, (known && known.text) || '');
