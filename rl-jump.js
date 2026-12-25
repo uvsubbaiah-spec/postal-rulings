@@ -330,9 +330,14 @@
     var sc = scroller(host), off = under(host), at = function () { return el.getBoundingClientRect().top - (sc ? sc.getBoundingClientRect().top : 0) - off; };
     var by = at(), far = Math.abs(by) > innerHeight * 4, calmly = W.matchMedia && matchMedia('(prefers-reduced-motion:reduce)').matches;
     (sc || W).scrollBy({ top: by, behavior: far || calmly ? 'auto' : 'smooth' });
-    // pictures above may still be opening: settle on the place once they have
-    var user = false, stop = function () { user = true; }; ['wheel', 'touchstart', 'keydown'].forEach(function (v) { W.addEventListener(v, stop, { once: true, passive: true }); });
-    [700, 1500].forEach(function (ms) { setTimeout(function () { if (!user && el.isConnected && Math.abs(at()) > 6 && Math.abs(at()) < innerHeight * 3) (sc || W).scrollBy({ top: at(), behavior: 'auto' }); }, ms); });
+    // the page above may still be opening: keep the place until it has, or until the reader moves
+    var user = false, stop = function () { user = true; }, mine = move.turn = (move.turn || 0) + 1; ['wheel', 'touchstart', 'pointerdown', 'keydown'].forEach(function (v) { W.addEventListener(v, stop, { once: true, passive: true }); });
+    var pos = function () { return sc ? sc.scrollTop : W.scrollY; }, last = null;
+    [700, 1500, 2500, 4000, 6000].forEach(function (ms) { setTimeout(function () {
+      if (user || mine !== move.turn || !el.isConnected) return;
+      if (Math.abs(at()) > 6) { if (last !== null && Math.abs(pos() - last) > 4) { user = true; return; } (sc || W).scrollBy({ top: at(), behavior: 'auto' }); }
+      last = pos();
+    }, ms); });
     try { setTimeout(function () { (glow || el).animate([{ backgroundColor: 'rgba(255,203,5,.55)' }, { backgroundColor: 'rgba(255,203,5,0)' }], { duration: 1600, easing: 'ease-out' }); }, far ? 60 : 420); } catch (e) {}
   }
 
