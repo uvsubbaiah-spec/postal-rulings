@@ -4,6 +4,8 @@
 (function (W, D) {
   'use strict';
   if (W.RLForms) return;
+  // the printed page lines go from a blog post first; the app looks have that code of their own
+  var mf = D.currentScript && D.currentScript.src; if (mf && !W.RLPageClean) { var jf = D.createElement('script'); jf.src = mf.replace(/rl-forms\.js/, 'rl-foot.js'); jf.async = false; D.head.appendChild(jf); }
   // the "Jump to" list of a post travels with this file
   var me = D.currentScript && D.currentScript.src; if (me && !W.RLJump) { var js = D.createElement('script'); js.src = me.replace(/rl-forms\.js/, 'rl-jump.js'); js.async = false; D.head.appendChild(js); }
   // so do whole words in tables and white text on dark backgrounds
