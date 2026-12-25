@@ -1539,7 +1539,7 @@ if (typeof window !== 'undefined') window.RLPdfX = RLPdfX;
         if (!((an >= 2 && ev >= 0.5) || (inr && (ev >= 0.6 || (ch.length >= 5 && ev >= 0.33))) || (ch.length >= 8 && ev >= 0.5))) continue;
         if (!an && s < 700) continue;
         // few numbers and none of them set apart: pages are of one length, a list's items are not
-        if (an < 2 && ch.length < 8 && ch.some(function (e, q) { if (!q) return false; var o = ch[q - 1], z = (e.p - o.p) / (e.v - o.v); return z < s * 0.42 || z > s * 2.6; })) continue;
+        if (an < 2 && ch.length < 12 && ch.some(function (e, q) { if (!q) return false; var o = ch[q - 1], z = (e.p - o.p) / (e.v - o.v); return z < s * (ch.length < 8 ? 0.42 : 0.28) || z > s * (ch.length < 8 ? 2.6 : 4); })) continue;
         Object.keys(zz).forEach(function (k) { if (zz[k] >= Math.max(5, ch.length * 0.4)) HH[k] = 1; });
         ch.forEach(function (e, q) {
           if (gone[e.i]) return;
@@ -1549,6 +1549,11 @@ if (typeof window !== 'undefined') window.RLPdfX = RLPdfX;
             else if (Math.abs(B.v + (e.p - B.p) / (C2.p - B.p) * (C2.v - B.v) - e.v) > 0.6 + 0.3 * (C2.v - B.v) / 2) return;
           }
           gone[e.i] = 1;
+        });
+        // a very short page between two that are known
+        if (ch.length >= 8) ch.forEach(function (c, q) {
+          var b = ch[q - 1]; if (!b || c.v - b.v < 2 || c.v - b.v > 6) return;
+          for (var v = b.v + 1; v < c.v; v++) { var F = N.filter(function (e) { return e.v === v && e.p > b.p && e.p < c.p; }); if (F.length === 1 && !gone[F[0].i]) { gone[F[0].i] = 1; used[F[0].i] = 1; } }
         });
       }
       N.forEach(function (e) { if (!gone[e.i] && e.a && HH[e.z.slice(0, 18)]) gone[e.i] = 1; });
@@ -1572,7 +1577,7 @@ if (typeof window !== 'undefined') window.RLPdfX = RLPdfX;
       });
       Object.keys(C).forEach(function (k) { if (C[k] >= 5) act = k.split('|'); });
       if (act && D[act[1]] >= 8) ad = act[1];
-      if (act) full.forEach(function (x) { if (T[x].length < 80 && ((ad && /^A\.\s?[DR]\.\s?\d{3}\S{0,4}(\s*Section\.?)?$/.test(T[x])) || T[x] === 'Act, ' + act[1] + '.')) gone[x] = 1; });
+      if (act) full.forEach(function (x) { if (T[x].length < 80 && ((ad && /^A\.\s?[DR]\.\s?\d{3}\S{0,4}(\s*Section\.?)?$/.test(T[x])) || T[x] === 'Act, ' + act[1] + '.' || /^\[?\d{1,2}\W{0,2}\s?G\w{1,2}\W{0,2}\s?\d\W{1,4}$/.test(T[x]) || (T[x].length < act[0].length + 12 && /^\[?\w{2,3}\W{0,3}\d{1,2}\W{1,4}[A-Z]/.test(T[x]) && T[x].replace(/\W+$/, '').slice(-act[0].length) === act[0]))) gone[x] = 1; });
     })();
     full.forEach(function (x, j) { if (j > 7 && T[x].length < 110 && (/^\W{0,3}(\d{1,3}\s+)?\[?\s*भाग\s+[IVX]+.{0,24}\]?\s*भारत\s+का\s+राज.{0,34}$/.test(T[x]) || /^\W{0,3}.?Hkkx\s*[IVX]+.{0,24}Hkkjr\s+dk\s+jkti.{0,34}$/.test(T[x]))) gone[x] = 1; });
     for (var turn = 0, was = -1; turn < 4 && was !== Object.keys(gone).length; turn++) { was = Object.keys(gone).length; lone(); runs(); refl(); titles(at); if (M) titles(far, 1); }
@@ -1618,8 +1623,8 @@ if (typeof window !== 'undefined') window.RLPdfX = RLPdfX;
     if (S.dts) { re = new RegExp(DTIME.source, 'g'); while ((m = re.exec(t))) { var af = t.slice(m.index + m[0].length), sk = /^\s*/.exec(af)[0].length; if (S.dts > 1 && S.dtt.length > 3 && af.slice(sk, sk + S.dtt.length) === S.dtt) cut(m.index, m.index + m[0].length + sk + S.dtt.length); } re = /\s*\babout:blank\s+\d{1,3}\/\d{1,3}/g; while ((m = re.exec(t))) cut(m.index, m.index + m[0].length); }
     if (/\/20[12]\d/.test(t)) { re = /(^|[^\d\/.\-])([I1l|]\/\d{6,8}\/20[12]\d)(?!\s*(?:dated|dt|\/|-))/g; while ((m = re.exec(t))) if (!/\b(no|vide|letter|number)\W*$/i.test(t.slice(0, m.index + m[1].length))) cut(m.index + m[1].length, m.index + m[0].length); }
     if ((m = SCANT.exec(t))) cut(m.index, t.length);
-    if (S.act && (m = new RegExp('^\\s*\\[?[^\\][]{3,10}[\\])1]{0,2}\\W{0,3}' + S.act[0] + '\\.?\\s*\\[[^\\]]{2,11}?[\\])1]{0,2}\\s*-?\\s*Act, ' + S.act[1] + '\\.?(\\s*\\](?=\\s*$))?(\\s*Section\\.?\\s*$)?').exec(t))) cut(m.index, m.index + m[0].length);
-    if (S.ad) { re = new RegExp('(^|\\s)A\\.\\s?D\\.\\s?' + S.ad + '\\.(\\s*Section\\.?\\s*$)?', 'g'); while ((m = re.exec(t))) cut(m.index, m.index + m[0].length); }
+    if (S.act && (m = new RegExp('^\\s*\\[?[^\\][]{3,10}[\\])1]{0,2}\\W{0,3}' + S.act[0] + '\\.?\\s*\\[(?:[^\\]]{2,13}?[\\])1]{0,2}\\s*-?\\s*Act, ' + S.act[1] + '\\.?(\\s*\\](?=\\s*$))?|[^\\][]{2,10}\\])(\\s*Section\\.?\\s*$)?').exec(t))) cut(m.index, m.index + m[0].length);
+    if (S.ad) { re = new RegExp('(^|\\s)A\\.\\s?D\\.\\s?' + S.ad + '[.,](\\s*Section\\.?\\s*$)?', 'g'); while ((m = re.exec(t))) cut(m.index, m.index + m[0].length); }
     if (S.sig.length && S.sig.indexOf(t.replace(/[\u00a0\u200b]/g, ' ').replace(/\s+/g, ' ').trim()) >= 0) { var tl0 = t.replace(/\s+$/, ''), so = /A?digitally\s+signed\s+by\W*\s/i.exec(t); cut(so.index, so.index + so[0].length); if ((m = /\s*Date\W*\s*\d.{0,14}?\d\d?:\d.{0,12}?(?=\s[A-Za-z(]|$)|\s*Date\W*\s*\d[\d.\-\/]*/i.exec(tl0.slice(so.index + so[0].length)))) cut(so.index + so[0].length + m.index, so.index + so[0].length + m.index + m[0].length); return R.sort(function (a, b) { return a[0] - b[0]; }); }
     if ((m = SIGNT.exec(t))) cut(m.index, t.length);
     if ((m = /^\s*page\s*\d{1,3}\s*of\s*\d{1,3}\s*(?=[A-Z])/i.exec(t)) && !/^\s*page\s*\d+\s*of\s*\d+\s+of\b/i.test(t)) cut(m.index, m.index + m[0].length);
