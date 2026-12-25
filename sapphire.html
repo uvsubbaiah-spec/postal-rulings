@@ -69,6 +69,14 @@ h1,h2{font-family:var(--font-display);margin:0;text-wrap:balance}
 .docbox table{border-collapse:collapse;max-width:100%}
 .docbox td,.docbox th{border:1px solid #C9B9A3;padding:6px 8px;vertical-align:top}
 .docbox img{max-width:100%;height:auto}
+/* desktop: what follows the document text stands in a column on its right */
+@media (min-width:1000px){
+.wrap:has(.rtwo){max-width:1280px}
+.rtwo{display:grid;grid-template-columns:minmax(0,1fr) 320px;gap:0 28px;align-items:start}
+.rside{min-width:0;overflow-wrap:anywhere;padding-left:24px;border-left:1px solid var(--rule)}
+.rside>[data-rl-conn]{margin-top:0!important}.rside>.pbtns{margin:0 0 24px}
+}
+@media print{.wrap:has(.rtwo){max-width:none}.rtwo{display:block}.rside{padding-left:0;border-left:0}}
 /* saved rows */
 .srows{display:flex;flex-direction:column;gap:12px}
 .srow{background:var(--card);border-radius:12px;padding:14px 16px;box-shadow:var(--shadow);cursor:pointer;min-width:0;border-left:4px solid var(--accent)}
@@ -1358,6 +1366,46 @@ if (typeof window !== 'undefined') window.RLPdfX = RLPdfX;
   // Blanks of a form, list items and instructions: never a page title, however often they repeat.
   var KEEP = /(:|;|_{3,}|\.{4,}|…{2,})\s*$|_{4,}|\.{6,}|^[#*•∙▪◦➢⮚\u2022\uf0b7(]|^\[\s*(?!part\b|भाग)|^(place|signature|name|address|counter ?sign|designation|explanations?|important|press|click|select|view|enter|note|strike|government of india['’]?s? (decision|order|instruction)|s[lr]?\.?\s?no\b|code|amount|date|rs\b|total)/i;
   var GAZP = /^\[?\s*part\s+[ivx1l]+\s*[-–—]+\s*sec(tion)?\.?\s*\d.{0,20}\]$/i;
+  // ---- The same page marks where the reader misread them, or where they stand only once or twice. ----
+  // eOffice's reference on top of each page ("17-12/2025-GDS I/201812/2025"); a letter's own "No. …" line is not one.
+  var EOF = /^(.{0,100}?[\s)\/\-])?[\[(]?(?:[iIl|]\s?\/\s?\d{4,}|1\/\d{5,})\s?\/\s?20\d\d[\])]?$/;
+  var EOFNOT = /^\W{0,3}(f\s*\.?\s*)?(no|nos|number|file|letter|ref|sub|subject|copy)\b|\b(vide|dated?|dt|letter|order|circular|memo|memorandum|no|the|and|with)\b/i;
+  var PG = "(?:P\\s?[aA]\\s?[gBEGqs69]\\s?[ecE]|page|[Pp]g|PE(?=\\W{0,2}\\d))", PN = "[\\dIlLOSsZ?][\\dIlLOSsZi?&]{0,3}", OF = "(?:[o0aO]\\s?[fltJrI1i]'?|\\/|\\|)", PM = "'?:?\\s*[\\dIlLsSZOh][\\dIlLsSZOh']{0,3}";
+  var PGLINE = new RegExp('^[\\W_]{0,3}' + PG + '\\W{0,3}(?:[Nn]o\\.?)?\\W{0,3}' + PN + '(?:\\s*' + OF + '(?:\\s*' + PM + ')?)?(?:\\W{0,3}\\S{0,4}){0,2}$');
+  var PGTAIL = new RegExp('(?:\\s|^|(?=P))(?:\\S\\/)?' + PG + '\\W{0,3}' + PN + '\\s*' + OF + '\\s*' + PM + '\\W{0,3}\\S{0,4}(?:\\s\\S{1,3})?\\s*$');
+  var PGOM = /^page\s*\d{1,3}\s*of\s*(om|letter|order|circular)\b.{0,60}$/i;
+  var PGSP = /^\W{0,3}(\d{1,4}\s*\|?\s*P\s?a\s?g\s?e|P a g e\s*\|?\s*\d{1,4}(\s*\|\s*\d{1,4})?|\d{1,3}\s+of\s+\d{1,3})\W{0,3}$/;
+  var SCANL = /^\W{0,4}(scanned|generated|created|edited)\s+(with|by|using|from)\s+.{0,3}ca\s?m\s?s\s?ca\s?n.{0,26}$/i, SCANT = /\s*\bscanned\s+(with|by)\s+ca\s?m\s?s\s?ca\s?n.{0,9}\s*$/i;
+  var CONT = /^[\W_]{0,14}(\d{1,3}[\s.]{1,5})?(co?n?t['’]?d\b['’]?(\W{0,8}\b[a-z]{1,2}\b)?\W{0,10}((on\s*)?(pg|page|p)\W{0,3})?\S{0,5}\W{0,8}\S{0,5}|continued|(cont(d|inued)\W{0,3})?from (the )?pre(vious)?[-\s]{0,2}page)\W{0,4}$/i;
+  var DOTNO = /^\s*[.…·][\s.…·]*[.…·]\s*\d{1,3}\s*\/\s*[-–.]*$|^\s*…\s*\d{1,3}\s*\/\s*[-–.]*$/;
+  var CONTT = /(?:[\s.…\/\-–:;,(\[]+)C[o0]ntd?\b\W*(?:(?:on\s*)?(?:pg|page|p)\W{0,3})?\d{0,3}\W{0,6}[lJ]?[\s\-–.]*$/;
+  var SIGN1 = /^\W{0,3}(signature\s*(not\s*)?(verified|valid|invalid)|validity\s*unknown|digitally\s*signed(\s*by)?\b(?!.*\b(bill|batch|file|draft|sanction|success)).{0,50}|date\s*:?\s*20\d\d.{1,12}\d\d:\d\d(:\d\d)?.{0,14}|[\d:.\s\-]{0,12}\d\d:\d\d:\d\d\s*([+4]\s?['’]?0?5.{0,2}30['’]?|IST))$/i;
+  var SIGN2 = /^([A-Z.]{1,16}\s){1,3}([Dd]igitally\s+[Ss]igned(\s+[Bb]y)?|\d\d:\d\d:\d\d\s*([+4]\s?['’]?0?5.{0,2}30['’]?|IST))$/;
+  var SIGN = { test: function (t) { return SIGN1.test(t) || SIGN2.test(t); } };
+  var SIGNT = /\s*A?Digitally\s+signed\s+by\s*$/;
+  var DTIME = /\d{1,2}\/\d{1,2}\/\d{2,4},?\s+\d{1,2}:\d\d(?:\s*[AP]M)?/;
+  var MARKW = /\s*(?:\d{1,3}\s*)?:_:\s*www\.\S+\s*:_:(?:\s*\d{1,3}\b)?\s*/g;
+  var LISTNO = /^[\[(]?\s*([a-z]|[ivxlc]+|\d+(\.\d+)*)\s*[.)\]]/i;
+  var FNWORD = /\b(of|the|and|to|in|for|by|with|a|an|or|on|at|from|under|vide|dated|that|which|who|is|are|be|as|shall|may|been|has|have|had|was|were|this|these|said|their|its|any|all|per|not|such|other|than|into|upon|between|within|whether|if|no\.?|rs\.?|rule|para|section)$/i;
+  var COLS = /\bq\.?\s?no\b|\b(rates?|treatment|procedure|remarks|sub ?head|object head|minor head|detailed head|description|amount|accredited|non-? ?nabh|nabl|rupees?|designation|accepted|sl\.?|sr\.?)\b/i;
+  function eoffLine(t) { if (t.length > 125 || !EOF.test(t)) return false; var m = /(?:[iIl|]\s?\/\s?\d{4,}|1\/\d{5,})\s?\/\s?20\d\d[\])]?$/.exec(t), b = t.slice(0, m.index); return !/\($/.test(b) && !EOFNOT.test(b); }
+  // a line that is nothing but a page mark, wherever it stands
+  var DOTX = /^[\W_]*\.{3,}\s*\d{1,2}\s*(?:[\/l1]\s*)?[-~\/][\W_]*$/, DASHX = /^[.\s<>,\-]*-\s*\d{1,3}\s*-+[\s.,>\-]*$/, CNO = /^\(?computer no\.?\s*\d{4,}\)?$/i;
+  var EREF = /^\d{4,}\/20\d\d\/\S+$|not for sale|mobile ?number|@|^ver(sion)?\W*\d|^\[a\s?s\s+amended|connected matters/i;
+  // the running head of a gazette's later pages, however it was read
+  function gazHead(t) {
+    if (t.length > 95 || /published|[a-z]{4}/i.test(t.replace(/\b(THE|GAZETTE|EXTRAORDINARY|INDIA|PART|SEC)\b/g, '').replace(/[A-Z]+/g, '')) || /PUBLISHED/.test(t) || (/EXTRAORDINARY\s*[\u0900-\u097f]/.test(t))) return false;
+    return /(^|\W)G?A?ZET\w{0,3}\s+O[FP]\s+INDIA\W{0,4}EXTRA[A-Z\s]{4,14}/.test(t) || /^\W*\d{0,4}\s*भारत का राजपत्र\s*:\s*असाधारण\W*\d{0,4}$/.test(t);
+  }
+  var SIGNM = /^(.{0,60}?\bA?digitally\s+signed\s+by\W*\s)((?:Dr\.?\s+|Shri\s+|Smt\.?\s+)?[A-Z][A-Za-z.]*(?:\s+(?!Date\b)[A-Z][A-Za-z.]*){1,4})(\s*Date\W*\s*\d.{0,14}?\d\d?:\d.{0,12}?(?=\s[A-Za-z(]|$)|\s*Date\W*\s*\d[\d.\-\/]*|\s*$)/i;
+  function markLine(t) {
+    if (!t || t.length > 125) return false;
+    if (DOTX.test(t) || DASHX.test(t) || CNO.test(t)) return true;
+    if (eoffLine(t) || PGOM.test(t) || PGSP.test(t) || SCANL.test(t) || DOTNO.test(t) || /^\[(header|footer)[,:][^\]]*\]$/i.test(t)) return true;
+    if (t.length <= 34 && PGLINE.test(t) && /\d|\b[Il]\b/.test(t) && !/\d\s*[-–]\s*\d|\b(the|form|this|and|to|at|om)\b|\bNos?\.?\s*$/i.test(t)) return true;
+    if (/^\W*page\W.{0,14}\d\s*of\s*\d{1,3}\W*$/i.test(t)) return true;
+    return t.length <= 46 && CONT.test(t);
+  }
   // T: the text of each line of the post, in order. Gives back the lines that go.
   function scan(T) {
     var n = T.length, gone = {}, base = {}, cnt = {}, i, at = [], sum = 0, pg = {}, off = 0;
@@ -1365,12 +1413,22 @@ if (typeof window !== 'undefined') window.RLPdfX = RLPdfX;
     for (i = 0; i < n; i++) if (T[i] && T[i].length <= 160) { var k0 = key(T[i]); cnt[k0] = (cnt[k0] || 0) + 1; }
     var full = [];                                   // the lines with words or figures in them
     for (i = 0; i < n; i++) if (T[i]) full.push(i);
+    var sig = {}, sg0 = {};
+    for (i = 0; i < n; i++) { var sm = T[i] && T[i].length <= 200 && SIGNM.exec(T[i]); if (sm) { var sk0 = sm[2].toLowerCase().replace(/[^a-z]+/g, ''); if (sk0.length >= 6) sg0[sk0] = i; } }
+    Object.keys(sg0).forEach(function (s) { if (!T.some(function (x) { return x && !/digitally\s+signed|generated from e-?\s?office/i.test(x) && x.toLowerCase().replace(/[^a-z]+/g, '').indexOf(s) >= 0; })) sig[sg0[s]] = 1; });
     for (i = 0; i < n; i++) {
+      if (sig[i]) continue;
       var t = T[i]; if (!t || t.length > 260) continue;
       if (/^generated from e-?\s?office by\b/i.test(t)) { gone[i] = 1; off++; continue; }
       if (t.length > 200) continue;
       if (FOOT.test(t) || (cnt[key(t)] >= 3 && WEB.test(t))) base[i] = 1;
-      if (base[i] || STAMP.test(t) || (GAZP.test(t) && cnt[key(t)] >= 2)) gone[i] = 1;
+      if (base[i] || STAMP.test(t) || markLine(t) || SIGN.test(t) || (GAZP.test(t) && cnt[key(t)] >= 2)) gone[i] = 1;
+      else if (/^\d{1,4}\s*index$/i.test(t) && cnt[key(t)] >= 5) gone[i] = 1;
+      else if (i > 7 && gazHead(t)) { gone[i] = 1; for (var gq = i - 1; gq <= i + 1; gq += 2) if (T[gq] && /^\W{0,2}P\w{1,2}[RT]\w?\s*[IVX1l]+\W{1,5}\s*SEC\W{0,3}\s*\d.{0,8}$|^\W{0,2}भाग\s*\S{1,3}\s*[-–—]\s*खण्\s*ड\s*\d.{0,10}$/.test(T[gq])) gone[gq] = 1; }
+      else if (/^P[A-Za-z]{1,4}\s*[IVXHl.]+\W*-\s*cont\.?$/.test(t)) gone[i] = 1;
+      else if (/^https?:\/\/\S+\s+\d{1,2}\/\d{1,2}$/.test(t)) { gone[i] = 1; for (var hq = i - 2; hq <= i + 2; hq++) { var hd = T[hq] && /^\d{1,2}\/\d{1,2}\/20\d\d\s+(.{12,})$/.exec(T[hq]); if (hd && T.some(function (x, y) { return y !== hq && x.indexOf(hd[1].slice(0, 40)) >= 0; })) gone[hq] = 1; } }
+      // "No. 12-01/2022-SEA-II I/3234009/2024" stamped above the letter's own number
+      else if (/\s[I1l|]\/\d{3,8}\/20[12]\d$/.test(t) && t.length <= 90) { var pd = t.replace(/\s[I1l|]\/\d+\/\d+$/, '').replace(/\D/g, ''); if (pd.length >= 6 && T.some(function (x, y) { return y !== i && y > i - 12 && y < i + 12 && x.replace(/\D/g, '').indexOf(pd) >= 0; })) gone[i] = 1; }
       // the first page's own title line carries no page number and stays
       else if ((GAZ.test(t) || GAZH.test(t)) && /\d/.test(t) && (/part|sec\.|भाग/i.test(t) || /^\d|\d$/.test(t)) && !/no\.?\s*\d|सं/i.test(t)) gone[i] = 1;
     }
@@ -1382,6 +1440,34 @@ if (typeof window !== 'undefined') window.RLPdfX = RLPdfX;
       if (files[f] === undefined) { if (all === null) all = T.filter(function (x) { return !FILENO.test(x); }).join('\n').toLowerCase().replace(/[ \t]+/g, ''); files[f] = all.indexOf(f) >= 0 ? 1 : 0; }
       if (files[f]) gone[i] = 1; files[f]++;
     }
+    // beside a digital signature: its reason and place, and the signer's name when the letter gives it again below
+    var flat = null, eo = {}, eon = {}, dts = [], dtt = '';
+    for (i = 0; i < n; i++) {
+      if (!T[i]) continue;
+      if (gone[i] && eoffLine(T[i])) { eo[T[i]] = 1; eon[/\d{4,}\s?\/\s?20\d\d/.exec(T[i])[0]] = 1; }
+      var dm = DTIME.exec(T[i]); if (dm) dts.push(T[i].slice(dm.index + dm[0].length, dm.index + dm[0].length + 90).trim());
+      var sg = gone[i] ? SIGN.test(T[i]) : SIGNT.test(T[i]); if (!sg) continue;
+      for (var s1 = 1, i1 = i + 1; i1 < n && s1 <= 3; i1++) {
+        var y1 = T[i1]; if (!y1) continue; s1++; if (gone[i1]) continue;
+        if (/^(reason|location)\s*:.{0,40}$/i.test(y1) || /^by\s+[A-Z][A-Z .]{2,30}$/.test(y1)) { gone[i1] = 1; continue; }
+        if (/digitally\s+signed(\s+by)?\W*$/i.test(T[i]) && /^[A-Za-z][A-Za-z .]{3,34}$/.test(y1) && !LETTER.test(y1) && !/\b(director|secretary|officer|general|master|section|division|manager)\b/i.test(y1)) {
+          if (flat === null) flat = T.map(function (x) { return x.toLowerCase().replace(/[^a-z]+/g, ''); });
+          var nm = flat[i1]; if (nm.length >= 5 && flat.some(function (x, q) { return q > i1 && q < i1 + 12 && x.indexOf(nm) >= 0; })) gone[i1] = 1;
+        }
+        break;
+      }
+    }
+    // the date, title and address a web browser prints on each page
+    if (dts.length) {
+      dtt = dts.reduce(function (a, b) { var q = 0; while (q < a.length && a[q] === b[q]) q++; return a.slice(0, q); });
+      if (/\w$/.test(dtt) && dts.some(function (d) { return /\w/.test(d[dtt.length] || ''); })) dtt = dtt.replace(/\S*$/, '');
+      dtt = dtt.trim();
+      for (i = 0; i < n; i++) if (T[i] && !gone[i] && T[i].length <= 180) {
+        var d0 = DTIME.exec(T[i]); if (d0 && d0.index === 0 && (T[i].length === d0[0].length || (dts.length > 1 && dtt.length > 3 && T[i].slice(d0[0].length).trim() === dtt) || dts.length === 1 && T[i].length < 60)) gone[i] = 1;
+        if (/^(PDF\.js viewer|about:blank(\s+\d+\/\d+)?|https?:\/\/\S+\s+\d{1,3}\/\d{1,3})$/i.test(T[i])) gone[i] = 1;
+      }
+    }
+    for (i = 0; i < n; i++) if (T[i] && !gone[i] && /^20\d\d\/\d{1,2}\/\d{1,2}\s+\d{1,2}:\d\d$/.test(T[i])) gone[i] = 1;
     // Page numbers with a running title: "INDIA POST – APT Page 17 of 33".
     var tail = {}, rest = {}, tot = {};
     for (i = 0; i < n; i++) {
@@ -1399,10 +1485,11 @@ if (typeof window !== 'undefined') window.RLPdfX = RLPdfX;
       if (of ? tot[of[5]] >= 2 : bar) cutp[q] = 1;   // the page number alone goes, the words before it stay
     });
     // "CGHS MoA: Ver 1.0/Year - 2025 12 of 41": the same words, counting up to the same last page
-    var ofn = {}; for (i = 0; i < n; i++) { var y = !gone[i] && T[i].length <= 160 && /^(.{6,}?)\s(\d{1,4})\s*of\s*(\d{1,4})$/i.exec(T[i]); if (y && +y[2] <= +y[3]) (ofn[y[1] + '|' + y[3]] || (ofn[y[1] + '|' + y[3]] = [])).push([i, +y[2]]); }
+    var ofn = {}; for (i = 0; i < n; i++) { var y = !gone[i] && T[i].length <= 160 && /^(.{6,}?)\s(\d{1,4})\s*of\s*(\d{1,4})$/i.exec(T[i]), y2 = !y && !gone[i] && T[i].length <= 90 && (/^(\d{1,3})\s*of\s*(\d{1,3})\s*(\D.{3,})$/i.exec(T[i])), y3 = !y && !y2 && !gone[i] && T[i].length <= 90 && /^(.{6,}?)\s(\d{1,3})\/(\d{2,3})$/.exec(T[i]); if (y2) y = [0, y2[3], y2[1], y2[2]]; if (y3) y = [0, 'x', y3[2], y3[3]]; if (y && +y[2] <= +y[3]) (ofn[y[1] + '|' + y[3]] || (ofn[y[1] + '|' + y[3]] = [])).push([i, +y[2]]); }
     Object.keys(ofn).forEach(function (z) { var L = ofn[z]; if (L.length >= 3 && L.filter(function (x, q) { return q && x[1] <= L[q - 1][1]; }).length <= L.length * 0.2) L.forEach(function (x) { gone[x[0]] = 1; pg[x[0]] = 1; }); });
     // "7/26" on a line of its own, counting up to the same last page
     var sl = {}; for (i = 0; i < n; i++) { var h = !gone[i] && /^(\d{1,3})\s*\/\s*(\d{1,3})$/.exec(T[i]); if (h && +h[1] <= +h[2]) (sl[h[2]] || (sl[h[2]] = [])).push([i, +h[1]]); }
+    Object.keys(sl).forEach(function (z) { var L = sl[z]; if (+z >= 20 && L.length >= 6 && L.length >= z * 0.08 && L.filter(function (x, q) { return q && x[1] <= L[q - 1][1]; }).length <= L.length * 0.15) L.forEach(function (x) { gone[x[0]] = 1; pg[x[0]] = 1; }); });
     Object.keys(sl).forEach(function (z) { var L = sl[z]; if (L.length >= 3 && L.length >= z * 0.5 && L.every(function (x, q) { return !q || x[1] > L[q - 1][1]; })) L.forEach(function (x) { gone[x[0]] = 1; pg[x[0]] = 1; }); });
     // Lone page numbers: 2, 3, 4 … a page's length apart, with a repeated line or a cut sentence beside them.
     var nums = [];
@@ -1434,11 +1521,71 @@ if (typeof window !== 'undefined') window.RLPdfX = RLPdfX;
     // A title printed again at each page break goes with the page number beside it.
     var pos = {}; full.forEach(function (x, j) { pos[x] = j; });
     function edge(t) {                                // [title without its page number, page number]
+      var v0 = /^([A-Z]{4,}) (\d{1,3}) ([A-Z][A-Z.\s\-–'’]{6,}.{0,6})$/.exec(t); if (v0 && !HEADNO.test(v0[1])) return [v0[1] + ' ' + v0[3], +v0[2]];
       var m = /^(\d{1,4})\s+(\D.*)$/.exec(t); if (m && t.length > 8) return [m[2], +m[1]];
       m = /^(.*\D)\s*?(\d{1,4})$/.exec(t); if (m && !HEADNO.test(m[1]) && /[\s|:\-–\]]$/.test(m[1])) return [m[1].trim(), +m[2]];
       return [t, null];
     }
-    for (var round = 0; round < 6; round++) {
+    // A title that keeps standing in the middle of sentences, pages apart, is the page's own heading.
+    (function () {
+      var G = {};
+      full.forEach(function (x, j) {
+        var t = T[x]; if (gone[x] || t.length > 130 || t.length < 6 || /^[a-z]/.test(t) || LISTNO.test(t) || LETTER.test(t) || HEADS.test(t) || /:$/.test(t)) return;
+        if (KEEP.test(t) && !/^\((updated|corrected|amended|as amended)\b/i.test(t)) return;
+        if (t.replace(/[^A-Za-z\u0900-\u0d7f]/g, '').length < 2) return;
+        var e = edge(t), k = e[0].toLowerCase().replace(/\s+/g, ' '); (G[k] || (G[k] = [])).push({ i: x, j: j, v: e[1], t: e[0] });
+      });
+      Object.keys(G).forEach(function (k) {
+        var L = G[k], N = L.length; if (N < 4) return;
+        var w = L[0].t.match(/[A-Za-z]{4,}/g) || [], cap = w.filter(function (x) { return /^[A-Z]/.test(x); }).length;
+        if (!(/\d{3,}|@|\/\d/.test(L[0].t) || (w.length >= 2 && cap >= w.length * 0.6) || L.filter(function (e) { return e.v !== null; }).length >= N * 0.7)) return;
+        var g = [], c = 0;
+        L.forEach(function (e, q) {
+          if (q) g.push(at[e.i] - at[L[q - 1].i]);
+          var a = e.j - 1, b = e.j + 1; while (a >= 0 && (gone[full[a]] || /^\W*\d{1,4}\W*$/.test(T[full[a]]))) a--; while (b < full.length && (gone[full[b]] || /^\W*\d{1,4}\W*$/.test(T[full[b]]))) b++;
+          var u = T[full[a]] || '', z = T[full[b]] || ''; if (u.length > 30 && /[a-z,;\-]$/.test(u) && /^(?!([ivx]+|[a-z])[.)])[a-z]/.test(z)) c++;
+        });
+        g.sort(function (x, y) { return x - y; }); var md = g[g.length >> 1];
+        if (md < 900 || md > 12000 || c < 2 || c < N * 0.2 || N < (at[L[N - 1].i] - at[L[0].i]) / 30000) return;
+        L.forEach(function (e, q) { if (q === 0 && e.j < 12 && !EREF.test(T[e.i])) return; gone[e.i] = 1; pg[e.i] = 1; });
+      });
+    })();
+    // The same title a page's length apart all through the post: the page's own heading, whatever stands beside it.
+    (function () {
+      var G = {}, M = Object.keys(gone).length;
+      full.forEach(function (x, j) {
+        var t = T[x]; if (gone[x] || t.length > 130 || t.length < 5 || /:$/.test(t) || /^\W*(\d{1,3}\s*)?amended vide\b|^प्ररूप/i.test(t)) return;
+        if (LISTNO.test(t) && !/^\W*\d{1,4}\s*:+\s/.test(t) || (/^[a-z]/.test(t) && t.indexOf('@') < 0)) return;
+        if (KEEP.test(t) && !/^\[?\(?(updated|corrected|amended|a\s?s\s+amended|26 geo|ch\. ?\d|rule \d+$)/i.test(t)) return;
+        var m = /^::?\s*(\d{1,4})\s*::?\s*(\D.*)$/.exec(t), e = m ? [m[2], +m[1]] : edge(t), k = e[0].toLowerCase().replace(/\s+/g, ' ');
+        if (k.replace(/[^a-z0-9\u0900-\u0d7f]/g, '').length < 4) return;
+        (G[k] || (G[k] = [])).push({ i: x, j: j, v: e[1], t: e[0] });
+      });
+      var hit = {};
+      Object.keys(G).forEach(function (k) {
+        var L = G[k], N = L.length, t = L[0].t; if (N < 6 || COLS.test(t)) return;
+        var g = L.slice(1).map(function (e, q) { return at[e.i] - at[L[q].i]; }), s = g.slice().sort(function (x, y) { return x - y; }), md = s[s.length >> 1]; var lett = LETTER.test(t) && !/manual|handbook|sb order|principles and policies|volume/i.test(t);
+        if ((md < 900 || md > 8000) && N < 30) return;
+        var w = t.match(/[A-Za-z\u0900-\u097f]{3,}/g) || [], cap = w.filter(function (x) { return !/^[a-z]/.test(x); }).length; if (!(w.length || /\d{3,}/.test(t)) || (cap < w.length * 0.5 && !/\d{3,}\/\d/.test(t))) return;
+        var V = L.filter(function (e) { return e.v !== null; }), inc = 0; V.forEach(function (e, q) { if (q && e.v - V[q - 1].v >= 1 && e.v - V[q - 1].v <= 4) inc++; });
+        var FIX = /^a\.?d\.? ?\d{4}|^\[a\s?s\s+amended|^ver(sion)?\W*\d|\b(bench|court|tribunal)$|^clauses$|^sections$/i.test(t);
+        var tight = g.filter(function (x) { return x >= md * 0.5 && x <= md * 1.6; }).length / g.length, reg = N * md / Math.max(1, at[L[N - 1].i] - at[L[0].i]);
+        var A = md >= 900 && md <= 8000 && V.length >= N * 0.7 && inc >= (V.length - 1) * 0.7;
+        var B = md >= 900 && md <= 8000 && N >= 12 && tight >= 0.6 && reg >= 0.75 && reg <= 1.4 && (FIX || w.length >= 3 || /\d{3,}|@|\d\/\d/.test(t)) && !lett && !HEADS.test(t);
+        // a book's title on some seventy pages, however uneven their length
+        if (!A && !B && N >= 30 && w.length >= 3 && cap >= w.length * 0.75 && !lett && !/^(stat|see|rule)/i.test(t) && sum / N <= 8000) B = true;
+        if (!A && !B) return;
+        var own = /^(\d+(\.\d+)*[.)]?\s+\D|chapter|part|annex|append|rule \d)/i.test(k);
+        L.forEach(function (e, q) { if (q === 0 && (own || e.j < 12) && !EREF.test(T[e.i])) return; gone[e.i] = 1; pg[e.i] = 1; hit[e.i] = 1; });
+      });
+      if (full.some(function (x) { return hit[x] && /swamy/i.test(T[x]); })) full.forEach(function (x) { if (!gone[x] && /^\[ ?RULE \d+[A-Z-]*$|^RULE \d+[A-Z-]* \] [^a-z]+ \d{1,3}$/.test(T[x])) { gone[x] = 1; pg[x] = 1; } });
+      for (var turn = 0; turn < 3; turn++) {
+        var P = {}, more = 0; full.forEach(function (x, j) { if (!gone[x] && T[x].length >= 5 && T[x].length <= 110 && !KEEP.test(T[x]) && !COLS.test(T[x])) { var k = edge(T[x])[0].toLowerCase().replace(/\s+/g, ' '); (P[k] || (P[k] = [])).push({ i: x, a: hit[full[j - 1]], b: hit[full[j + 1]], j: j }); } });
+        Object.keys(P).forEach(function (k) { var L = P[k], a = L.filter(function (e) { return e.a; }), b = L.filter(function (e) { return e.b; }), by = a.length > b.length ? a : b; if (by.length >= 6 && by.length >= L.length * 0.75) by.forEach(function (e) { gone[e.i] = 1; pg[e.i] = 1; hit[e.i] = 1; more++; }); });
+        if (!more) break;
+      }
+    })();
+    function titles() { for (var round = 0; round < 6; round++) {
       var G = {}, brk = Object.keys(gone).length, more = 0; if (!brk) break;
       full.forEach(function (x, j) {
         var t = T[x]; if (gone[x] || t.length > 160 || KEEP.test(t) || LETTER.test(t) || HEADS.test(t) || t.replace(/[^A-Za-z\u0900-\u0d7f]/g, '').length < 4) return;
@@ -1465,7 +1612,8 @@ if (typeof window !== 'undefined') window.RLPdfX = RLPdfX;
         by.forEach(function (e, q) { if (q === 0 && (own || (e.j < 12 && !gone[full[e.j - 1]]))) return; gone[e.i] = 1; more++; });
       });
       if (!more) break;
-    }
+    } }
+    titles();
     // eOffice's own number for the paper, under its stamp
     if (off) for (i = 0; i < n; i++) if (!gone[i] && T[i] && ISSUE.test(T[i])) for (var o = 1; o <= 2; o++) if (gone[full[pos[i] - o]] || gone[full[pos[i] + o]]) { gone[i] = 1; break; }
     // a bare number right beside a page line: only the number of that page, or one that counts up with the others
@@ -1479,11 +1627,39 @@ if (typeof window !== 'undefined') window.RLPdfX = RLPdfX;
       if ((e.v > 1 && Math.abs(e.v - e.p) <= 1) || (up(a, e) && up(e, b)) || (up(e, b) && up(b, z)) || (up(c, a) && up(a, e))) e.ok = 1;
     });
     cand.forEach(function (e) { if (e.ok) gone[e.i] = 1; });
+    // A page number alone between two paragraphs, in posts too short for the counting rule above.
+    function lone() {
+      var U = /^(days?|months?|years?|per\s?cent|percent|lakhs?|crores?|hours?|weeks?|kms?|rupees|paise|times|minutes|hrs?|mins?|or|and|to|of|st|nd|rd|th|x|sq|kg|gms?|persons?|officials?|posts?)\b/i;
+      var TAKES = /\b(within|than|rule|rules|para|paras|section|clause|no|nos|rs|upto|least|exceeding|exceed|chapter|annexure|item|sl|level|grade|table|page|article|form|part|maximum|minimum|every|next|last|first|aged?)\.?$/i;
+      var own = {}, W3 = function (t) { return (t.match(/[A-Za-z\u0900-\u097f]{2,}/g) || []).length; }, C = [], five = 0, tot5 = 0;
+      full.forEach(function (x) { var m = /^(\d{1,2})\s*[.)]\s*\S|^(\d{1,2})\.$/.exec(T[x]); if (m) own[m[1] || m[2]] = 1; });
+      full.forEach(function (x, j) {
+        var m = !gone[x] && /^[-–—*•]?\s*(\d{1,3})\s*[-–—*]?$/.exec(T[x]); if (!m) return;
+        var a = j - 1, b = j + 1; while (a >= 0 && gone[full[a]]) a--; while (b < full.length && gone[full[b]]) b++;
+        var u = T[full[a]] || '', z = T[full[b]] || '', v = +m[1]; if (W3(u) < 3 || W3(z) < 3) return;
+        tot5++; if (v % 5 === 0 && v <= 60) five++;
+        C.push({ i: x, v: v, p: at[x], est: at[x] / 2500 + 1, nb: a !== j - 1 || b !== j + 1,
+          cut: u.length > 30 && /[a-z,;\-]$/.test(u) && !TAKES.test(u) && /^[a-z(]/.test(z) && !LISTNO.test(z) && !U.test(z) });
+      });
+      var bill = tot5 >= 40 && five >= tot5 * 0.65;          // a Bill's margin counts its lines 5, 10, 15 …
+      C.forEach(function (e, q) {
+        if (bill && e.v % 5 === 0) { gone[e.i] = 1; return; }
+        if (e.cut && e.v >= 1 && e.v >= e.est * 0.4 && e.v <= e.est * 2.2 + 1) { gone[e.i] = 1; return; }
+        e.fit = e.v >= 2 && e.v >= e.est * 0.4 && e.v <= e.est * 1.9 + 0.6 && e.p > 900 && (own[e.v] || !(own[e.v + 1] || own[e.v - 1]));
+      });
+      var F = C.filter(function (e) { return e.fit && !gone[e.i]; });
+      F.forEach(function (e) {
+        var kin = C.some(function (o) { return o !== e && (gone[o.i] || o.fit) && Math.abs(o.v - e.v) === 1 && (o.v > e.v) === (o.p > e.p) && Math.abs(o.p - e.p) >= 900 && Math.abs(o.p - e.p) <= 7000; });
+        if (kin || e.nb || (e.v === 2 && own[2] && C.length <= 2)) gone[e.i] = 1;
+      });
+    }
+    for (var turn = 0, was = -1; turn < 4 && was !== Object.keys(gone).length; turn++) { was = Object.keys(gone).length; lone(); titles(); }
     // what went at three page breaks or more goes from inside a table as well; an office reference also from the edge of a paragraph
     var ran = {}, refs = {};
     full.forEach(function (x) { if (!gone[x] || T[x].length < 10 || weak[x] || base[x]) return; var k = key(T[x]); ran[k] = (ran[k] || 0) + 1; if ((/\d{4,}\/20\d\d/.test(T[x]) && T[x].length <= 80) || (T[x].length >= 40 && /\bpage\s*\d/i.test(T[x]))) refs[T[x]] = (refs[T[x]] || 0) + 1; });
     Object.keys(ran).forEach(function (k) { if (ran[k] < 3 || k.indexOf('#') < 0 || KEEP.test(k)) delete ran[k]; });
-    return { gone: gone, base: base, cut: cutp, pages: tot, ran: ran, refs: Object.keys(refs).filter(function (r) { return refs[r] >= 3; }) };
+    Object.keys(sig).forEach(function (x) { delete gone[x]; });
+    return { gone: gone, sig: Object.keys(sig).map(function (x) { return T[x]; }), base: base, cut: cutp, pages: tot, ran: ran, eo: Object.keys(eo), eon: eon, dts: dts.length, dtt: dtt, refs: Object.keys(refs).filter(function (r) { return refs[r] >= 3; }) };
   }
   // The same marks when an earlier step ran them into a paragraph.
   function inlineCuts(t, S) {
@@ -1496,9 +1672,26 @@ if (typeof window !== 'undefined') window.RLPdfX = RLPdfX;
     });
     // the number before the header is the page's; one after it may be the next paragraph's ("14. (1) …")
     re = /(?:\b\d{1,4}\s+)?THE GAZETTE OF INDIA\s*:?\s*EXTRAORDINARY\s*\[\s*PART\s+[IVX]+\s*[-–—]+\s*SEC\.?\s*\d+\s*(?:\(\s*[ivx]+\s*\))?\s*\]/g;
+    if ((m = /^\W*THE GAZETTE OF INDIA\s*:\s*EXTRAORDINARY\s*(?=[\u0900-\u097f])/.exec(t))) R.push([m.index, m.index + m[0].length]);
     if (/THE GAZETTE OF INDIA/.test(t)) while ((m = re.exec(t))) R.push([m.index, m.index + m[0].length]);
     // the same header, misread or left open, at the head of a paragraph; after "SEC. 1" the page's number stands last
     if ((m = /^\s*(?:\d{1,4}\s+THE GAZETTER? OF INDIA\s*:?\s*EXTRAORDINARY\s*[\[{(]\s*PART\s+[IVX]+\s*[-–—]+(?!\s*SEC)|[\[{(]?\s*SEC\.?\s*\d+\s*[\]})]?\s*THE GAZETTER? OF INDIA\s*:?\s*EXTRAORDINARY\s*\d{1,4}(?![.)\d]))/i.exec(t)) && !R.length) R.push([m.index, m.index + m[0].length]);
+    // the same marks run into a paragraph
+    if ((m = /\s*\(computer no\.?\s*\d+\s*\)?\s*$/i.exec(t)) && /^file no/i.test(t) && t.length < 200 && !R.length) R.push([m.index, t.length]);
+    function cut(a, b) { if (b > a && !R.some(function (x) { return x[0] < b && a < x[1]; })) R.push([a, b]); }
+    S.eo.forEach(function (r) { for (var at = t.indexOf(r); at >= 0; at = t.indexOf(r, at + r.length)) if (!/^\s*(dated|dt)\b/i.test(t.slice(at + r.length)) && !/\b(no|vide)\.?\s*$/i.test(t.slice(0, at))) cut(at, at + r.length); });
+    if ((m = /^\s*(?:\S{3,60}(?:\s\S{1,30}){0,2}\s)?(?:[iIl|]\/\d{4,}|1\/\d{5,})\/20\d\d\s*(?=[A-Z(\u0900-\u097f])/.exec(t)) && !EOFNOT.test(m[0]) && t.length > m[0].length) cut(m.index, m.index + m[0].length);
+    if (/INDIA POST/.test(t)) { re = /INDIA POST\s*[-–—]\s*(?:APT|Advance Postal Technology)\s*Page\s*\d{1,3}\s*of\s*\d{1,3}/g; while ((m = re.exec(t))) cut(m.index, m.index + m[0].length); }
+    if (t.indexOf(':_:') >= 0) { MARKW.lastIndex = 0; while ((m = MARKW.exec(t))) cut(m.index, m.index + m[0].length); }
+    if (S.dts) { re = new RegExp(DTIME.source, 'g'); while ((m = re.exec(t))) { var af = t.slice(m.index + m[0].length), sk = /^\s*/.exec(af)[0].length; if (S.dts > 1 && S.dtt.length > 3 && af.slice(sk, sk + S.dtt.length) === S.dtt) cut(m.index, m.index + m[0].length + sk + S.dtt.length); } re = /\s*\babout:blank\s+\d{1,3}\/\d{1,3}/g; while ((m = re.exec(t))) cut(m.index, m.index + m[0].length); }
+    if (/\/20[12]\d/.test(t)) { re = /(^|[^\d\/.\-])([I1l|]\/\d{6,8}\/20[12]\d)(?!\s*(?:dated|dt|\/|-))/g; while ((m = re.exec(t))) if (!/\b(no|vide|letter|number)\W*$/i.test(t.slice(0, m.index + m[1].length))) cut(m.index + m[1].length, m.index + m[0].length); }
+    if ((m = SCANT.exec(t))) cut(m.index, t.length);
+    if (S.sig.length && S.sig.indexOf(t.replace(/[\u00a0\u200b]/g, ' ').replace(/\s+/g, ' ').trim()) >= 0) { var tl0 = t.replace(/\s+$/, ''), so = /A?digitally\s+signed\s+by\W*\s/i.exec(t); cut(so.index, so.index + so[0].length); if ((m = /\s*Date\W*\s*\d.{0,14}?\d\d?:\d.{0,12}?(?=\s[A-Za-z(]|$)|\s*Date\W*\s*\d[\d.\-\/]*/i.exec(tl0.slice(so.index + so[0].length)))) cut(so.index + so[0].length + m.index, so.index + so[0].length + m.index + m[0].length); return R.sort(function (a, b) { return a[0] - b[0]; }); }
+    if ((m = SIGNT.exec(t))) cut(m.index, t.length);
+    if ((m = /^\s*page\s*\d{1,3}\s*of\s*\d{1,3}\s*(?=[A-Z])/i.exec(t)) && !/^\s*page\s*\d+\s*of\s*\d+\s+of\b/i.test(t)) cut(m.index, m.index + m[0].length);
+    if ((m = PGTAIL.exec(t)) && /\d|\b[Il]\b/.test(m[0]) && !/\b(at|on|in|see|from|per|to|and|the|vide|same|refer|this|each|please)\s*$/i.test(t.slice(0, m.index))) cut(m.index, t.length);
+    if ((m = /\s*\bpage\s*\d{1,3}\s*of\s*\d{0,3}\w?\W{0,2}$/i.exec(t)) && m.index > 0 && !/\b(at|on|in|see|from|per|to|and|the|vide|same|refer|this|each|please)\s*$/i.test(t.slice(0, m.index))) cut(m.index, t.length);
+    if ((m = CONTT.exec(t)) && !/\b(be|is|are|was|were|not|to)\s*$/i.test(t.slice(0, m.index + 1))) cut(m.index + (/^[.;:,)]/.test(m[0]) && !/^\.\s*\./.test(m[0]) ? 1 : 0), t.length);
     S.refs.forEach(function (r) {
       if (/\bpage\s*\d/i.test(r)) { for (var at = t.indexOf(r); at >= 0; at = t.indexOf(r, at + r.length)) R.push([at, at + r.length]); return; }
       var q = r.replace(/[.*+?^${}()|[\]\\\/]/g, '\\$&').replace(/\s+/g, '\\s+');
@@ -1526,7 +1719,7 @@ if (typeof window !== 'undefined') window.RLPdfX = RLPdfX;
     var ch = false, pages = S.pages, C = {}, rows = [];
     [].forEach.call(d.querySelectorAll('tr'), function (tr) {
       if (tr.querySelector('table,img')) return; var t = txt(tr); if (!t || t.length > 200) return;
-      if (PGOF.test(t) || FOOT.test(t) || (STAMP.test(t) && t.length > 8) || FILENO.test(t) || S.ran[key(t)]) { rows.push([tr, t]); var k = key(t); C[k] = (C[k] || 0) + 1; }
+      if (PGOF.test(t) || FOOT.test(t) || markLine(t) || (STAMP.test(t) && t.length > 8) || FILENO.test(t) || S.ran[key(t)]) { rows.push([tr, t]); var k = key(t); C[k] = (C[k] || 0) + 1; }
     });
     rows.forEach(function (x) {
       var tr = x[0], m = PGOF.exec(x[1]), tb = tr.closest('table'); if (!tb) return;
@@ -1540,18 +1733,36 @@ if (typeof window !== 'undefined') window.RLPdfX = RLPdfX;
     // a page line at the end of a cell that holds the rest of the page
     [].forEach.call(d.querySelectorAll('td p,td div,td li,th p,th div'), function (el) {
       if (!el.isConnected || el.querySelector('p,div,li,table,img')) return; var t = txt(el); if (!t || t.length > 200) return;
-      var m = PGOF.exec(t); if (!(m ? (m.index < 2 || pages[m[5]] >= 2 || t.length < 90) : (FOOT.test(t) || S.ran[key(t)] || (STAMP.test(t) && t.length > 12)))) return;
+      var m = PGOF.exec(t); if (!(m ? (m.index < 2 || pages[m[5]] >= 2 || t.length < 90) : (FOOT.test(t) || (markLine(t) && !DOTNO.test(t)) || S.ran[key(t)] || (STAMP.test(t) && t.length > 12)))) return;
       if (txt(el.closest('td,th')) === t && el.closest('table').rows.length > 1 && !m) return;
       el.remove(); ch = true;
     });
+    // a page mark run into the words of a cell
+    [].forEach.call(d.querySelectorAll('td,th'), function (c) {
+      if (c.querySelector('table')) return; var t = c.textContent; if (t.length < 12 || !/INDIA POST|:_:|\/20\d\d/.test(t)) return;
+      var R = cellCuts(t, S); if (R.length) { snip(c, R); ch = true; }
+    });
     return ch;
+  }
+  function cellCuts(t, S) {
+    var R = [], m, re = /INDIA POST\s*[-–—]\s*(?:APT|Advance Postal Technology)\s*Page\s*\d{1,3}\s*of\s*\d{1,3}/g;
+    while ((m = re.exec(t))) R.push([m.index, m.index + m[0].length]);
+    MARKW.lastIndex = 0; while ((m = MARKW.exec(t))) R.push([m.index, m.index + m[0].length]);
+    S.eo.forEach(function (r) { for (var at = t.indexOf(r); at >= 0; at = t.indexOf(r, at + r.length)) if (!R.some(function (x) { return x[0] < at + r.length && at < x[1]; })) R.push([at, at + r.length]); });
+    return R.sort(function (a, b) { return a[0] - b[0]; });
   }
   function joins(a, b) {
     if (/^\(?([a-z]|[ivx]+|\d+(\.\d+)*)[.)]/i.test(b) || !/[a-z0-9,\-]$/i.test(a) || a.length < 12) return false;
+    if (a.length > 40 && FNWORD.test(a) && /^[A-Za-z0-9(“"‘'₹]/.test(b) && !HEADS.test(b)) return true;   // "… respective Heads of" / "Account."
     if (/^[a-z]/.test(b) || /^\([a-z]{3,}/.test(b)) return true;
     return /^\d/.test(b) && /[a-z,]$/i.test(a) && !/^\d+(\.\d+)*\s*([A-Z]|$)/.test(b) && /[a-z]{3}/i.test(b);
   }
+  var DONE = '<!--rl-pc6-->';
   function html(h) {
+    if (!h || typeof h !== 'string' || h.slice(-DONE.length) === DONE) return h;
+    var r = clean(h); return r && /<\w/.test(r) ? r + DONE : r;
+  }
+  function clean(h) {
     if (!h || typeof DOMParser === 'undefined' || !/<\w/.test(h)) return h;
     var d;
     try { d = new DOMParser().parseFromString('<div id="rl-pc">' + h + '</div>', 'text/html').getElementById('rl-pc'); } catch (e) { return h; }
@@ -1573,10 +1784,11 @@ if (typeof window !== 'undefined') window.RLPdfX = RLPdfX;
     // "(3)" counts only right beside a footer line; a plain "3" within three lines of one.
     var near = function (i, r) { for (var k = Math.max(0, i - r); k <= Math.min(leaves.length - 1, i + r); k++) if (S.base[k] && k !== i) return true; return false; };
     nums.forEach(function (n) { var t = txt(leaves[n.i]); if (near(n.i, /[()\[\]]/.test(t) ? 1 : 3)) gone[n.i] = 1; });
+    var ends = {};
     leaves.forEach(function (el, i) {
       if (gone[i]) return;
       var R = cutsOf(el.textContent, S.cut[i], S);
-      if (R.length) { snip(el, R); changed = true; if (!txt(el)) { gone[i] = 1; return; } }
+      if (R.length) { var tl = el.textContent.replace(/\s+$/, '').length; if (R[R.length - 1][1] >= tl) ends[i] = 1; snip(el, R); changed = true; if (!txt(el) || markLine(txt(el))) { gone[i] = 1; return; } }
       var r = inlineClean(el.innerHTML); if (r === null) return;
       el.innerHTML = r.replace(/^\s+|\s+$/g, ''); changed = true;
       var t = txt(el); if (!t || NUM.test(t)) gone[i] = 1;
@@ -1587,6 +1799,7 @@ if (typeof window !== 'undefined') window.RLPdfX = RLPdfX;
     // Where a page break was: empty lines go, a sentence cut in two is joined, and the gap closes.
     var brk = {}; cut.forEach(function (i) { brk[i] = 1; });
     var idx = leaves.map(function (el, i) { return i; }).filter(function (i) { return !gone[i]; });
+    function afterCut(ix, q) { return q > 0 && ix[q] - ix[q - 1] > 1; }
     for (var k = 0; k < idx.length; k++) {
       var el = leaves[idx[k]];
       if (!el.isConnected) continue;
@@ -1596,10 +1809,15 @@ if (typeof window !== 'undefined') window.RLPdfX = RLPdfX;
         if ((pe && !txt(pe) && !pe.querySelector('img,table')) || (idx[k] > 0 && brk[idx[k] - 1])) { el.remove(); changed = true; continue; }
       }
       if (topPt(el) > 24) { setTop(el, 10); changed = true; }
+      if (!afterCut(idx, k) && el.tagName === 'P' && k > 0 && /^[A-Za-z0-9().\-]+\/\S+\s+(dated|dt\.?)\s/i.test(t)) {
+        var pr = leaves[idx[k - 1]];
+        if (pr.isConnected && pr.tagName === 'P' && pr.nextElementSibling === el && txt(pr).length > 60 && /[A-Za-z,\-]$/.test(txt(pr))) { pr.innerHTML = pr.innerHTML.replace(/\s+$/, '') + ' ' + el.innerHTML.replace(/^\s+/, ''); el.remove(); changed = true; continue; }
+      }
       var afterBreak = false; for (var j = idx[k] - 1; j >= 0 && (gone[j] || !leaves[j].isConnected); j--) if (gone[j]) { afterBreak = true; break; }
-      if (afterBreak && k > 0 && el.tagName === 'P') {
+      if (k > 0 && ends[idx[k - 1]]) afterBreak = true;
+      if (afterBreak && k > 0 && /^(P|DIV)$/.test(el.tagName)) {
         var prev = null; for (var q = k - 1; q >= 0; q--) { var c = leaves[idx[q]]; if (c.isConnected && txt(c)) { prev = c; break; } }
-        if (prev && prev.tagName === 'P' && joins(txt(prev), t)) {
+        if (prev && /^(P|LI|DIV)$/.test(prev.tagName) && joins(txt(prev), t)) {
           prev.innerHTML = prev.innerHTML.replace(/\s+$/, '') + ' ' + el.innerHTML.replace(/^\s+/, '');
           el.remove(); changed = true;
         }
@@ -1747,7 +1965,7 @@ if (typeof window !== 'undefined') window.RLPdfX = RLPdfX;
       if (gone[i]) return;
       var R = cutsOf(l, S.cut[i], S);
       for (var q = R.length - 1; q >= 0; q--) l = l.slice(0, R[q][0]).replace(/\s+$/, ' ') + l.slice(R[q][1]);
-      if (R.length) { lines[i] = l.trim(); if (!lines[i]) { gone[i] = 1; return; } }
+      if (R.length) { lines[i] = l.trim(); if (!lines[i] || markLine(lines[i])) { gone[i] = 1; return; } }
       var r = inlineClean(l); if (r === null) return;
       r = r.replace(/\s{2,}/g, ' ').trim(); lines[i] = r; if (!r || NUM.test(r)) gone[i] = 1;
     });
@@ -1770,9 +1988,15 @@ if (typeof window !== 'undefined') window.RLPdfX = RLPdfX;
   function feet(root) {
     var L = [].slice.call(root.querySelectorAll('p,div,h1,h2,h3,h4,h5,h6,li')).filter(function (el) { return !el.closest('table,[data-rl-formbar],[data-rl-jumpnav]') && !el.querySelector('p,div,h1,h2,h3,h4,h5,h6,li,table,img'); });
     var S = scan(L.map(txt)), n = 0;
+    var was = false, pv = null;
     L.forEach(function (el, i) {
-      if (S.gone[i]) { el.remove(); n++; return; }
-      var R = cutsOf(el.textContent, S.cut[i], S); if (R.length) { snip(el, R); n++; if (!txt(el)) el.remove(); }
+      if (S.gone[i]) { el.remove(); n++; was = true; return; }
+      if (was && txt(el)) {
+        was = false;
+        if (pv && pv.isConnected && pv.tagName === 'P' && el.tagName === 'P' && pv.parentNode === el.parentNode && !S.cut[i] && joins(txt(pv), txt(el))) { pv.innerHTML = pv.innerHTML.replace(/\s+$/, '') + ' ' + el.innerHTML.replace(/^\s+/, ''); el.remove(); n++; return; }
+      }
+      if (txt(el)) pv = el;
+      var R = cutsOf(el.textContent, S.cut[i], S); if (R.length) { snip(el, R); n++; if (!txt(el) || markLine(txt(el))) el.remove(); }
     });
     return tableFeet(root, S) || n > 0;
   }
@@ -5192,7 +5416,7 @@ window.RLDocFix = (function () {
     if (v.blogUrl) h += '<a class="pdf ghost" href="' + esc(v.blogUrl) + '" target="_blank" rel="noopener">Read on the blog</a>';
     h += '</div>';
     h += '<div class="admwrap">' + admBar(id) + '</div>';
-    h += metaGrid(v);
+    h += '<div class="rtwo"><div class="rmain">' + metaGrid(v);
     var sum = ov && ov.summaryHtml ? fixSum(ov.summaryHtml) : (v.summary ? esc(v.summary) : '');
     // A saved "summary" that is really the order itself (a pasted schedule, the preamble) gives way to the crux.
     if (sum && window.RLCrux) { try { if (window.RLCrux.notSummary((ov && ov.summaryHtml) || v.summary)) { var txs = C.state.text && C.state.text[id];
@@ -5209,7 +5433,7 @@ window.RLDocFix = (function () {
     else if (ov && ov.text) h += plainPaper(ov.text);
     else if (tx && tx.text) h += plainPaper(tx.text);
     else h += '<p class="muted">Loading text…</p>';
-    h += '</div></section>';
+    h += '</div></section></div><aside class="rside" aria-label="About this ruling">';
     if (v.amend) h += '<section class="rsec"><h2 class="rsec-h">Amendment note</h2><div class="amend">' + esc(v.amend) + '</div></section>';
     var chain = (v.chain || []).filter(function (cid) { return cid && cid !== id; });
     if (chain.length) {
@@ -5223,6 +5447,7 @@ window.RLDocFix = (function () {
     }
     h += '<div class="pbtns" style="align-items:center"><span class="muted">Found a mistake in this post?</span><button class="back" data-rl-flagopen="' + esc(id) + '">Flag an issue</button></div>';
     h += '<div data-rl-conn="' + esc(id) + '" style="margin-top:26px;display:none"></div>';   // filled by rl-groups.js
+    h += '</aside></div>';
     return h;
   }
 
