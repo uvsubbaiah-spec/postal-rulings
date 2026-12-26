@@ -1700,6 +1700,84 @@ if (typeof window !== 'undefined') window.RLPdfX = RLPdfX;
     if (tailToo) { m = PGOF.exec(t.replace(/\s+$/, '')) || PGBAR.exec(t); if (m) { var s = m.index, e = m.index + m[0].length; if (!R.some(function (x) { return x[0] < e && s < x[1]; })) R.push([s, e]); R.sort(function (a, b) { return a[0] - b[0]; }); } }
     return R;
   }
+  // The title printed beside "Page 3 of 33" on every page, wherever the mark stands: in a small table of its own,
+  // in the middle of a paragraph, or run together with the words of the page.
+  var MARKN = /\bpage\s*(?:no\.?)?\s*[-–:|]?\s*(\d{1,4})\s*(?:of|\/)\s*(\d{1,4})(?!\d)\)?|\b(\d{1,4})\s*\|\s*p\s?a\s?g\s?e(?![a-z])/gi, BLK = 'p,div,h1,h2,h3,h4,h5,h6,li,td,th';
+  function beside(d) {
+    if (!/p\s?a\s?g\s?e/i.test(d.textContent)) return null;
+    var tw = d.ownerDocument.createTreeWalker(d, 4), nd, N = [], s = '', was = null, m, G = {}, cuts = [];
+    while ((nd = tw.nextNode())) {
+      var pe = nd.parentElement; if (!pe || /^(STYLE|SCRIPT)$/.test(pe.tagName) || pe.closest('[data-rl-formbar],[data-rl-jumpnav]')) continue;
+      var bl = pe.closest(BLK), tb = pe.closest('table'); if (tb && !d.contains(tb)) tb = null; if (bl !== was) s += '\n'; was = bl;
+      N.push({ n: nd, a: s.length, b: s.length + nd.length, bl: bl, tb: tb }); s += nd.nodeValue;
+    }
+    function at(p) { var lo = 0, hi = N.length - 1; while (lo < hi) { var c = (lo + hi + 1) >> 1; if (N[c].a <= p) lo = c; else hi = c - 1; } return N[lo]; }
+    MARKN.lastIndex = 0; while ((m = MARKN.exec(s))) { var g0 = m[2] || 'bar', v = +(m[1] || m[3]); if (m[2] && v > +m[2]) continue; (G[g0] || (G[g0] = [])).push({ a: m.index, b: m.index + m[0].length, v: v }); }
+    Object.keys(G).forEach(function (g0) {
+      var L = G[g0], n = L.length; if (n < 3 || (g0 !== 'bar' && n < g0 * 0.3) || L.some(function (x, q) { return q && x.v <= L[q - 1].v; })) return;
+      // the words next to each mark, nearest first; another table's words, or a long table's, are not a title
+      function words(q, side) {
+        var x = L[q], R = [], tbl = at(x.a).tb, small = tbl && txt(tbl).length < 300, from = side < 0 ? Math.max(q ? L[q - 1].b : 0, x.a - 260) : x.b, to = side < 0 ? x.a : Math.min(q < n - 1 ? L[q + 1].a : s.length, x.b + 260), re = /[^\s\u00a0\u200b]+/g, w; re.lastIndex = from;
+        while ((w = re.exec(s)) && w.index < to) R.push({ a: w.index, b: Math.min(to, w.index + w[0].length), k: w[0].toLowerCase().replace(/\d+/g, '#') });
+        if (side < 0) R.reverse();
+        for (var c = 0; c < R.length; c++) { var t0 = at(R[c].a).tb; if (t0 && !(t0 === tbl && small)) return R.slice(0, c); }
+        return R;
+      }
+      // the title a few words away from the mark on most pages, and found nowhere else
+      function near4(R, side) {
+        var W0 = R.map(function (r) { return side < 0 ? r.slice().reverse() : r; }), J = W0.map(function (r) { return ' ' + r.map(function (w) { return w.k; }).join(' ') + ' '; }), all = null;
+        for (var len = 14; len >= 4; len--) for (var q0 = 0; q0 < Math.min(3, n); q0++) for (var k0 = 0; k0 + len <= W0[q0].length; k0++) {
+          var g = W0[q0].slice(k0, k0 + len), ph = ' ' + g.map(function (w) { return w.k; }).join(' ') + ' ', hit = J.filter(function (x) { return x.indexOf(ph) >= 0; }).length;
+          if (hit < 4 || hit < 0.6 * n || hit < 0.75 * J.filter(function (x) { return x.trim(); }).length) continue;
+          var raw = s.slice(g[0].a, g[len - 1].b), lw = raw.match(/[A-Za-z]{3,}/g) || []; if (lw.length < 3 || /[:;]$/.test(raw) || lw.filter(function (w) { return /^[A-Z]/.test(w); }).length < 0.7 * lw.length) continue;
+          if (all === null) all = ' ' + s.toLowerCase().replace(/\d+/g, '#').replace(/[\s\u00a0\u200b]+/g, ' ') + ' ';
+          if (all.split(ph).length - 1 > hit + 3) continue;
+          // the words that most of them share before and after it are part of it
+          var at4 = []; W0.forEach(function (r, q) { for (var z = 0; z + len <= r.length; z++) if (' ' + r.slice(z, z + len).map(function (w) { return w.k; }).join(' ') + ' ' === ph) { at4.push({ r: r, q: q, a: z, b: z + len - 1 }); z += len - 1; } });
+          [-1, 1].forEach(function (way) {
+            for (var step = 0; step < 16; step++) {
+              var nx = {}; at4.forEach(function (x) { var w = x.r[way < 0 ? x.a - 1 : x.b + 1]; if (w && !x['e' + way]) nx[w.k] = (nx[w.k] || 0) + 1; });
+              var more = Object.keys(nx).sort(function (a, b) { return nx[b] - nx[a]; })[0]; if (!more || nx[more] < Math.max(3, 0.6 * at4.length) || /[:;]$/.test(more) || (/#/.test(more) && !/[a-z]/.test(more))) break;
+              at4.forEach(function (x) { var w = x.r[way < 0 ? x.a - 1 : x.b + 1]; if (w && !x['e' + way] && w.k === more) { if (way < 0) x.a--; else x.b++; } else x['e' + way] = 1; });
+            }
+          });
+          at4.forEach(function (x) { if (x.q === 0 && L[0].v <= 1) return; cuts.push([x.r[x.a].a, x.r[x.b].b]); });
+          return;
+        }
+      }
+      [-1, 1].forEach(function (side) {
+        var R = L.map(function (x, q) { return words(q, side); }), keep = L.map(function (x, q) { return q; }), len = 0;
+        for (var k = 0; k < 24; k++) {
+          var C = {}; keep.forEach(function (q) { var w = R[q][k]; if (w) (C[w.k] || (C[w.k] = [])).push(q); });
+          var top = Object.keys(C).sort(function (a, b) { return C[b].length - C[a].length; })[0];
+          if (!top || C[top].length < Math.max(3, 0.6 * n) || C[top].length < 0.85 * keep.length) break;
+          keep = C[top]; len = k + 1;
+        }
+        if (!len) { near4(R, side); return; }
+        var one = R[keep[1]].slice(0, len); if (side < 0) one.reverse();
+        var ph = one.map(function (w) { return s.slice(w.a, w.b); }).join(' '); if (ph.replace(/[^A-Za-z\u0900-\u097f]/g, '').length < 6) return;
+        var mine = keep.map(function (q) { var W0 = R[q].slice(0, len), a = Math.min(W0[0].a, W0[len - 1].a), b = Math.max(W0[0].b, W0[len - 1].b), ip = /^POST\b/.test(s.slice(a, b)) && /INDIA\s+$/.exec(s.slice(Math.max(0, a - 9), a)); return [ip ? a - ip[0].length : a, b]; });
+        // it is given once in the post: where it stands nowhere else, the first one stays
+        var pk = ph.toLowerCase().replace(/\d+/g, '#').replace(/[^a-z#\u0900-\u097f]/g, ''), fl = s.toLowerCase().replace(/\d+/g, '#').replace(/[^a-z#\u0900-\u097f]/g, ''), c0 = 0; for (var z = fl.indexOf(pk); z >= 0; z = fl.indexOf(pk, z + pk.length)) c0++;
+        if (c0 <= mine.length && L[keep[0]].v <= 2) mine.shift();
+        cuts = cuts.concat(mine);
+      });
+      // a mark in the middle of a paragraph goes here; one that ends or opens a line is a page break and is taken below
+      L.forEach(function (x) {
+        var b = at(x.a).bl; if (!b || at(x.a).tb) return; var l = s.lastIndexOf('\n', x.a) + 1, r = s.indexOf('\n', x.b); if (r < 0) r = s.length;
+        var by = cuts.filter(function (c) { return (c[1] <= x.a && c[1] >= l && !/\S/.test(s.slice(c[1], x.a))) || (c[0] >= x.b && c[0] < r && !/\S/.test(s.slice(x.b, c[0]))); }).length, bf = /\S/.test(s.slice(l, x.a)), af = s.slice(x.b, r).trim();
+        if (by ? af : bf && af.length >= 15 && !/INDIA\s+POST.{0,40}$/.test(s.slice(l, x.a))) cuts.push([x.a, x.b]);
+      });
+    });
+    if (!cuts.length) return null;
+    // nothing is taken yet: the lines are read first as they stand
+    return function () {
+    cuts.sort(function (a, b) { return a[0] - b[0]; });
+    var hit = [];
+    for (var i = N.length - 1; i >= 0; i--) { var e = N[i], t = e.n.nodeValue, ch = false; for (var c = cuts.length - 1; c >= 0; c--) { var a = Math.max(cuts[c][0], e.a), b = Math.min(cuts[c][1], e.b); if (a < b) { t = t.slice(0, a - e.a).replace(/\s+$/, ' ') + t.slice(b - e.a); ch = true; } } if (ch) { e.n.nodeValue = t; hit.push(e.bl); } }
+    hit.forEach(function (b) { if (b && b.isConnected && b.closest('table') && !/^T[DH]$/.test(b.tagName) && b !== d && !txt(b) && !b.querySelector('img,table')) b.remove(); });
+    };
+  }
   // Page lines kept in a table: a row, or a whole small table, that holds nothing else.
   function tableFeet(d, S) {
     var ch = false, pages = S.pages, C = {}, rows = [];
@@ -1743,7 +1821,7 @@ if (typeof window !== 'undefined') window.RLPdfX = RLPdfX;
     if (/^[a-z]/.test(b) || /^\([a-z]{3,}/.test(b)) return true;
     return /^\d/.test(b) && /[a-z,]$/i.test(a) && !/^\d+(\.\d+)*\s*([A-Z]|$)/.test(b) && /[a-z]{3}/i.test(b);
   }
-  var DONE = '<!--rl-pc6-->';
+  var DONE = '<!--rl-pc7-->';
   function html(h) {
     if (!h || typeof h !== 'string' || h.slice(-DONE.length) === DONE) return h;
     var r = clean(h); return r && /<\w/.test(r) ? r + DONE : r;
@@ -1759,11 +1837,13 @@ if (typeof window !== 'undefined') window.RLPdfX = RLPdfX;
       var w = +im.getAttribute('width') || 0, hh = +im.getAttribute('height') || 0;
       if (w && hh && w / hh > 14) { var p = im.parentElement; im.remove(); changed = true; if (p && p !== d && !txt(p) && !p.querySelector('img,table')) p.remove(); }
     });
+    var bs = beside(d);
     var leaves = [].slice.call(d.querySelectorAll('p,div,h1,h2,h3,h4,h5,h6,li')).filter(function (el) {
       return !el.closest('table') && !el.querySelector('p,div,h1,h2,h3,h4,h5,h6,li,table');
     });
     var PL = place(leaves, d), S = scan(leaves.map(txt), PL), gone = [];
     Object.keys(S.gone).forEach(function (i) { gone[i] = 1; });
+    if (bs) { var hadt = leaves.map(txt); bs(); changed = true; leaves.forEach(function (el, i) { if (hadt[i] && !txt(el) && !el.querySelector('img')) gone[i] = 1; }); }
     // A page number sits next to a footer/header line, or the lone numbers run in order (2, 3, 4 …).
     var nums = [];
     leaves.forEach(function (el, i) { var t = txt(el); if (!gone[i] && !PL.keep[i] && NUM.test(t)) nums.push({ i: i, v: +t.replace(/\D/g, '') }); });
@@ -1780,7 +1860,7 @@ if (typeof window !== 'undefined') window.RLPdfX = RLPdfX;
       var t = txt(el); if (!t || NUM.test(t)) gone[i] = 1;
     });
     var cut = [];
-    leaves.forEach(function (el, i) { if (gone[i]) { cut.push(i); if (!FOOT.test(txt(el))) for (var q = i + 1; q < leaves.length; q++) if (!gone[q]) { leaves[q].setAttribute('data-rl-brk', '1'); break; } el.remove(); changed = true; } });
+    leaves.forEach(function (el, i) { if (gone[i]) { cut.push(i); if (!FOOT.test(hadt ? hadt[i] : txt(el))) for (var q = i + 1; q < leaves.length; q++) if (!gone[q]) { leaves[q].setAttribute('data-rl-brk', '1'); break; } el.remove(); changed = true; } });
     if (tableFeet(d, S)) changed = true;
     // Where a page break was: empty lines go, a sentence cut in two is joined, and the gap closes.
     var brk = {}; cut.forEach(function (i) { brk[i] = 1; });
@@ -1973,7 +2053,8 @@ if (typeof window !== 'undefined') window.RLPdfX = RLPdfX;
   // The page lines only, taken out of a post that is on screen (the blog).
   function feet(root) {
     var L = [].slice.call(root.querySelectorAll('p,div,h1,h2,h3,h4,h5,h6,li')).filter(function (el) { return !el.closest('table,[data-rl-formbar],[data-rl-jumpnav]') && !el.querySelector('p,div,h1,h2,h3,h4,h5,h6,li,table,img'); });
-    var S = scan(L.map(txt), place(L, root)), n = 0;
+    var bs = beside(root), S = scan(L.map(txt), place(L, root)), n = 0;
+    if (bs) { var hadt = L.map(txt); bs(); n = 1; L.forEach(function (el, i) { if (hadt[i] && !txt(el)) S.gone[i] = 1; }); }
     var was = false, pv = null;
     L.forEach(function (el, i) {
       if (S.gone[i]) { el.remove(); n++; was = true; return; }
