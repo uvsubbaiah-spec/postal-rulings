@@ -2203,7 +2203,8 @@ if (typeof window !== 'undefined') window.RLPdfX = RLPdfX;
   function end(s) { s = s.replace(/[;,\s]+$/, ''); return /[.!?…:]$/.test(s) ? s : s + '.'; }
   function notSummary(s) {
     var t = clean(String(s || '').replace(/<[^>]+>/g, ' '));
-    return !!t && (t.length > 1400 || /<table/i.test(s || '') || PRE.test(t) || /^schedule\b/i.test(t));
+    // What the admin saved is shown, however long and with its tables; only a whole order pasted in from its first words is not a summary.
+    return t.length > 600 && /^(?:(?:and\s+)?whereas|the undersigned is directed to|sir|madam|schedule)\b/i.test(t);
   }
   function summary(html, text, title) {
     var paras = [], tables = [];
