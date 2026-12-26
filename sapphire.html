@@ -1735,6 +1735,8 @@ if (typeof window !== 'undefined') window.RLPdfX = RLPdfX;
     full.forEach(function (x) { if (!gone[x] || T[x].length < 10 || weak[x] || base[x]) return; var k = key(T[x]); ran[k] = (ran[k] || 0) + 1; if ((/\d{4,}\/20\d\d/.test(T[x]) && T[x].length <= 80) || (T[x].length >= 40 && /\bpage\s*\d/i.test(T[x]))) refs[T[x]] = (refs[T[x]] || 0) + 1; });
     Object.keys(ran).forEach(function (k) { if (ran[k] < 3 || k.indexOf('#') < 0 || KEEP.test(k)) delete ran[k]; });
     Object.keys(sig).forEach(function (x) { delete gone[x]; });
+    // every page mark counts here, also those on lines that have already gone
+    var all4 = {}; T.forEach(function (x) { var m4 = x && /\bpage\s*\d{1,4}\s*of\s*(\d{1,4})(?!\d)/i.exec(x); if (m4) all4[m4[1]] = (all4[m4[1]] || 0) + 1; }); Object.keys(all4).forEach(function (k) { if (all4[k] > (tot[k] || 0)) tot[k] = all4[k]; });
     return { gone: gone, act: act, ad: ad, sig: Object.keys(sig).map(function (x) { return T[x]; }), base: base, cut: cutp, pages: tot, ran: ran, eo: Object.keys(eo), eon: eon, dts: dts.length, dtt: dtt, refs: Object.keys(refs).filter(function (r) { return refs[r] >= 3; }) };
   }
   // Where each line stands: letters before it (tables counted), and whether it is centred or at the right.
@@ -1785,8 +1787,8 @@ if (typeof window !== 'undefined') window.RLPdfX = RLPdfX;
       var q = r.replace(/[.*+?^${}()|[\]\\\/]/g, '\\$&').replace(/\s+/g, '\\s+');
       if ((m = new RegExp('^\\s*' + q + '(?=\\s)').exec(t)) || (m = new RegExp('\\s' + q + '\\s*$').exec(t))) if (!R.some(function (x) { return x[0] < m.index + m[0].length && m.index < x[1]; })) R.push([m.index, m.index + m[0].length]);
     });
-    re = /([^\s(]*)([\s(]*)\bpage\s*[-–:]?\s*(\d{1,4})\s*of\s*(\d{1,4})\b\)?/gi;
-    if (/page/i.test(t)) while ((m = re.exec(t))) if (pages[m[4]] >= 2 && +m[3] <= +m[4] && !/^(at|on|in|see|from|per|to|and|the|of|vide|same|or|refer|this|each)$/i.test(m[1])) R.push([m.index + m[1].length + m[2].length, m.index + m[0].length]);
+    re = /([^\s(]*)([\s(]*)\bpage\s*[-–:]?\s*(\d{1,4})\s*of\s*(\d{1,4})(?!\d)(?:o\b)?\)?/gi;
+    if (/page/i.test(t)) while ((m = re.exec(t))) if (pages[m[4]] >= 2 && +m[3] <= +m[4] && !(pages[m[4]] >= 3 ? /^(at|see|vide|refer|from)$/i : /^(at|on|in|see|from|per|to|and|the|of|vide|same|or|refer|this|each)$/i).test(m[1])) cut(m.index + m[1].length + m[2].length, m.index + m[0].length);
     return R.sort(function (a, b) { return a[0] - b[0]; });
   }
   // Takes the letters from … to out of an element, whatever tags they are in.
@@ -1923,7 +1925,7 @@ if (typeof window !== 'undefined') window.RLPdfX = RLPdfX;
     if (/^[a-z]/.test(b) || /^\([a-z]{3,}/.test(b)) return true;
     return /^\d/.test(b) && /[a-z,]$/i.test(a) && !/^\d+(\.\d+)*\s*([A-Z]|$)/.test(b) && /[a-z]{3}/i.test(b);
   }
-  var DONE = '<!--rl-pc7-->';
+  var DONE = '<!--rl-pc8-->';
   function html(h) {
     if (!h || typeof h !== 'string' || h.slice(-DONE.length) === DONE) return h;
     var r = clean(h); return r && /<\w/.test(r) ? r + DONE : r;
