@@ -37,7 +37,7 @@
   }
   function idOf(e) { return e.id.$t.split('post-').pop(); }
   function add(e) {
-    var u = ''; (e.link || []).forEach(function (l) { if (l.rel === 'alternate') u = l.href; }); if (!u) return;
+    var u = ''; (e.link || []).forEach(function (l) { if (l.rel === 'alternate') u = l.href; }); if (!u || /\/all-rulings-by-year\.html/.test(u)) return;   // the list of all rulings is no ruling
     var t = (e.title || {}).$t || '', s = ((e.summary || {}).$t || '').replace(/<[^>]+>/g, ' '), O = W.RLOrder, id = idOf(e), old = P.filter(function (p) { return p.id === id; })[0];
     var b = /\bDate\s?(\d{1,2} [A-Z][a-z]{2} \d{4}|\d{1,2}[.\-\/]\d{1,2}[.\-\/]\d{2,4})/.exec(s.slice(0, 400));
     var k = O.lead(t) || (b ? O.iso(b[1]) : '') || O.title(t) || (old && old.k) || O.text(s, (e.published || {}).$t) || O.near(t) || '';
@@ -68,7 +68,9 @@
   };
 
   var bar = D.createElement('div'); bar.className = 'pager'; bar.style.display = 'none'; bar.innerHTML = '<button class="btn" type="button"></button>';
-  (pager || empty || grid).insertAdjacentElement('afterend', bar);
+  // the list of every ruling by year: one link that people and search engines can follow to all of them
+  var all = D.createElement('div'); all.style.cssText = 'text-align:center;margin:14px 0 4px'; all.innerHTML = '<a data-rl-list href="' + ORIGIN + '2026/12/all-rulings-by-year.html">All rulings by year</a>';
+  (pager || empty || grid).insertAdjacentElement('afterend', bar); bar.insertAdjacentElement('afterend', all);
   bar.firstChild.onclick = function () { var n = grid.children.length; cap += STEP; draw(); var a = grid.children[n] && grid.children[n].querySelector('a'); if (a) a.focus({ preventScroll: true }); };
 
   function picked() { return [].map.call(D.querySelectorAll('.rl-chip.on'), function (c) { return c.getAttribute('data-l'); }); }
