@@ -10,7 +10,7 @@
   if (W.RLFlag) return;
   var SRC = D.currentScript && D.currentScript.src, BASE = SRC ? SRC.replace(/rl-flag\.js.*$/, '') : '';
   var APPURL = 'https://uvsubbaiah-spec.github.io/postal-rulings/';
-  function onBlog() { return !W.RLApp && !W.RLCore && !!D.querySelector('.post-body'); }
+  function onBlog() { return !W.RLClassic && !W.RLCore && !!D.querySelector('.post-body'); }
   var KINDS = [['text', 'Words wrong or missing'], ['table', 'Table not right'], ['look', 'Fonts or alignment'], ['date', 'Wrong title, date or number'],
     ['missing', 'Page or picture missing'], ['link', 'Link not working'], ['old', 'No longer in force'], ['other', 'Something else']];
   var NAME = {}; KINDS.forEach(function (k) { NAME[k[0]] = k[1]; });
@@ -34,7 +34,7 @@
   function about(id) {
     var t = '', x;
     try {
-      if (W.RLApp) { x = W.RLApp.items().filter(function (i) { return i.id === id; })[0]; if (x) t = W.RLApp.info(x).title; }
+      if (W.RLClassic) { x = W.RLClassic.items().filter(function (i) { return i.id === id; })[0]; if (x) t = W.RLClassic.info(x).title; }
       else if (W.RLCore) { x = W.RLCore.state.byId[id]; if (x) t = W.RLCore.view(x).title; }
     } catch (er) {}
     if (onBlog()) {
@@ -116,7 +116,7 @@
 
   // ---------- the administrator's list ----------
   var got = null, showDone = false;
-  function pin() { try { if (W.RLApp && W.RLApp.pin) return W.RLApp.pin() || ''; } catch (y) {} try { return localStorage.getItem('rl_admin_pin') || localStorage.getItem('rulings_pin') || ''; } catch (x) { return ''; } }
+  function pin() { try { if (W.RLClassic && W.RLClassic.pin) return W.RLClassic.pin() || ''; } catch (y) {} try { return localStorage.getItem('rl_admin_pin') || localStorage.getItem('rulings_pin') || ''; } catch (x) { return ''; } }
   function when(ms) { try { return new Date(ms).toLocaleString('en-IN', { day: '2-digit', month: 'short', year: 'numeric', hour: 'numeric', minute: '2-digit' }); } catch (x) { return ''; } }
   function draw(h) {
     var r = h.shadowRoot, i = r.lastChild;

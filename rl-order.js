@@ -89,7 +89,7 @@
   function tell() { memo = {}; subs.forEach(function (f) { try { f(); } catch (e) {} }); }
   // A ruling added after the list was made: its own "Dated …" line is read once on this device.
   function learn() {
-    var A = W.RLApp, C = W.RLCore, items = A ? A.items() : C ? C.state.items || [] : [], read = A ? A.text : C ? function (id) { return C.loadText(id).then(function (t) { return (t && t.text) || ''; }); } : null;
+    var A = W.RLClassic, C = W.RLCore, items = A ? A.items() : C ? C.state.items || [] : [], read = A ? A.text : C ? function (id) { return C.loadText(id).then(function (t) { return (t && t.text) || ''; }); } : null;
     if (!read || !F.at || items.length < 50) return;
     var L = items.filter(function (x) { return String(x.date || '') > F.at && NEW[x.id] === undefined && !F.d[x.id] && !of(x, A ? { title: A.info(x).title, issueDate: A.info(x).date } : C.state.ov[x.id])[0]; }).slice(0, 8), any = false;
     (function next() {

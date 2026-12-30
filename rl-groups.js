@@ -104,7 +104,7 @@
     back: function () { if (history.length > 1) history.back(); else location.hash = '#home'; },
     text: function (id) { return W.RLCore.loadText(id).then(function (t) { return (t && t.text) || ''; }); }
   };
-  function app() { return W.RLApp || (W.RLCore ? CORE : BL); }
+  function app() { return W.RLClassic || (W.RLCore ? CORE : BL); }
   function stText(s) { return /^superseded/i.test(s || '') ? 'S' : /^repealed/i.test(s || '') ? 'R' : ''; }
   function seen() { try { return JSON.parse(localStorage.getItem(LSK) || '{}') || {}; } catch (e) { return {}; } }
 
@@ -328,7 +328,7 @@
     todo.forEach(function (h) { if (h.hasAttribute('data-rl-subjects') && !h.shadowRoot) room(h).innerHTML = '<p class="empty">Loading the subjects\u2026</p>'; });
     load().then(function () {
       again = false; model();
-      todo.forEach(function (h) { if (!h.isConnected) return; h.__key = keyOf(h); try { if (app() === W.RLApp || app() === BL) h.classList.add('cl'); if (h.hasAttribute('data-rl-subjects')) subjects(h, h.getAttribute('data-rl-subjects')); else connect(h, h.getAttribute('data-rl-conn')); } catch (er) { if (W.console) console.warn('groups', er); } });
+      todo.forEach(function (h) { if (!h.isConnected) return; h.__key = keyOf(h); try { if (app() === W.RLClassic || app() === BL) h.classList.add('cl'); if (h.hasAttribute('data-rl-subjects')) subjects(h, h.getAttribute('data-rl-subjects')); else connect(h, h.getAttribute('data-rl-conn')); } catch (er) { if (W.console) console.warn('groups', er); } });
     }, function () { todo.forEach(function (h) { if (h.isConnected && h.hasAttribute('data-rl-subjects')) room(h).innerHTML = backBtn('Back') + '<p class="empty">The subjects could not be loaded. Check the connection and open this page again.</p>'; }); });
   }
   // the page is drawn again when the app's list has arrived or grown

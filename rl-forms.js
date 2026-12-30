@@ -397,7 +397,14 @@
     if (!a.length) { var p = D.querySelector('.post-body'); if (p && !p.querySelector('[data-rl-sec]')) a = [p]; }
     return a;
   }
-  var timer; function soon() { clearTimeout(timer); timer = setTimeout(function () { roots().forEach(function (r) { try { dress(r); } catch (e) { if (W.console) console.warn('forms', e); } }); }, 250); }
+  // The Android app reloads the page when a finger pulls down at its top. While a post or its editor is open that would throw
+  // the reader back to the start, so the page asks the app not to; the lists keep it.
+  var pullT; function noPull() {
+    pullT = 0; var H = D.documentElement, on = Array.prototype.some.call(D.querySelectorAll('[data-rl-doc],#rbody,#admEdit,[contenteditable="true"]'), function (e) { return e.getClientRects().length > 0; });
+    if (on === H.hasAttribute('data-rl-nopull')) return;
+    if (on) H.setAttribute('data-rl-nopull', 'post'); else H.removeAttribute('data-rl-nopull');
+  }
+  var timer; function soon() { if (!pullT) pullT = setTimeout(noPull, 150); clearTimeout(timer); timer = setTimeout(function () { roots().forEach(function (r) { try { dress(r); } catch (e) { if (W.console) console.warn('forms', e); } }); }, 250); }
   function start() {
     // tables written with "no border" on the header cells still get lines between them
     var ls = D.createElement('style'), no = ['border:0;', 'border: 0;', 'border: 0px;', 'border-width: 0px;'].map(function (x) { return '[style*="' + x + '"]'; }).join(','), at = ':is(.post-body,[data-rl-doc]) ', ln = ':1px solid var(--rl-th-bd,rgba(255,255,255,.6))!important}';
