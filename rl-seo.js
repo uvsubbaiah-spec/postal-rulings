@@ -30,8 +30,11 @@
     if (day && !ISLIST && !row.querySelector('[data-rl-list]')) day.insertAdjacentHTML('afterend', '<span class="dot">·</span><a data-rl-list href="' + LIST + '">All rulings by year</a>');
     var own = D.head.querySelector('meta[name="description"][data-rl]');
     if (!own) meta('name', 'description', cut(S, 158));
-    meta('property', 'og:description', cut(S, 200)); meta('property', 'og:title', T); meta('property', 'og:url', U); meta('property', 'og:type', 'article'); meta('name', 'twitter:card', 'summary');
+    meta('property', 'og:description', cut(S, 200)); meta('property', 'og:title', T); meta('property', 'og:url', U); meta('property', 'og:type', 'article'); meta('property', 'og:site_name', 'Postal Rulings'); meta('name', 'twitter:card', 'summary');
     if (D.querySelector('script[type="application/ld+json"][data-rl-post]')) return;
+    // the theme's own short block about the same post gives way to the fuller one below; one canonical link is enough
+    D.querySelectorAll('script[type="application/ld+json"]').forEach(function (x) { try { var j = JSON.parse(x.textContent); if (j && j['@type'] === 'Article' && !j.datePublished) x.remove(); } catch (e) {} });
+    [].slice.call(D.querySelectorAll('link[rel="canonical"]'), 1).forEach(function (x) { if (x.href === U) x.remove(); });
     var when = '', M = D.querySelector('.meta'); if (M) { var d = /([A-Z][a-z]+ \d{1,2}, \d{4})/.exec(M.textContent), t = d ? new Date(d[1] + ' 12:00:00 GMT+0530') : null; if (t && !isNaN(t)) when = t.toISOString().slice(0, 10); }
     var lab = [].map.call(post.querySelectorAll('[data-rl-sec="labels"] span'), function (s) { return one(s.textContent); }).filter(function (x) { return x && !/^(?:active|superseded|repealed|amended)$/i.test(x); });
     if (!lab.length && M) lab = [].map.call(M.querySelectorAll('.pill'), function (s) { return one(s.textContent); });
