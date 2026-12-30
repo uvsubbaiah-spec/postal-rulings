@@ -18,7 +18,7 @@
   }
   // the list page: one full-width column, its own row of years in place of the "Jump to" box
   if (ISLIST) { var st = D.createElement('style'); st.textContent = '.post-body.rl-layout{display:block!important}.post-body.rl-layout>.rl-main,.post-body.rl-layout>.rl-side{width:auto!important;max-width:none!important}.post-body .rltoc,.post-body .rlgrip,.post-body .rl-grip{display:none!important}' +
-    '[data-rl-index]{font-size:16px;line-height:1.55;text-align:left}[data-rl-index] h2{font-size:20px;margin:26px 0 6px;scroll-margin-top:90px}[data-rl-index] ul{margin:0;padding-left:22px}[data-rl-index] li{margin:0 0 5px}[data-rl-index] a{text-decoration:none}[data-rl-index] a:hover{text-decoration:underline}'; D.head.appendChild(st); }
+    '[data-rl-index]{font-size:16px;line-height:1.55;text-align:left}[data-rl-index] h2{font-size:20px;margin:26px 0 6px;scroll-margin-top:90px}[data-rl-index] ul{margin:0;padding-left:22px}[data-rl-index] li{margin:0 0 5px;text-align:left!important;text-align-last:left!important}[data-rl-index] ul{list-style:disc outside!important}[data-rl-index] a{text-decoration:none}[data-rl-index] a:hover{text-decoration:underline}'; D.head.appendChild(st); }
   function run() {
     var post = D.querySelector('.post-body'), h1 = D.querySelector('#main h1, h1'); if (!post || !h1) return;
     var T = one(h1.textContent), can = D.querySelector('link[rel="canonical"]'), U = can ? can.href : location.href.split(/[?#]/)[0];
