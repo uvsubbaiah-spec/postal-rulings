@@ -5620,6 +5620,11 @@ window.RLDocFix = (function () {
     return '<div class="docpaper plain" data-rl-doc="1" style="' + paperStyle() + '">' + esc(text) + '</div>';
   }
   C.paper = function (html, text) { return html ? docPaper(html) : plainPaper(text || ''); };   // for the check of all posts (rl-check.js)
+  C.saved = function (id, res, ov) {   // a correction was saved from that check: show it at once
+    if (ov) { var lean = {}; Object.keys(ov).forEach(function (k) { if (k !== 'html' && k !== 'text') lean[k] = ov[k]; }); C.state.ovFull = C.state.ovFull || {}; C.state.ovFull[id] = ov; C.state.ov[id] = lean; }
+    C.state.text[id] = { html: res.html, text: res.text };
+    var rb = document.getElementById('rbody'); if (rb && location.hash.indexOf(encodeURIComponent(id)) > 0) { var y = window.scrollY; render(); window.scrollTo(0, y); }
+  };
   // The index made by hand for the open post, for the "Jump to" list (rl-jump.js).
   window.RLMarksFor = function () { try { var b = document.getElementById('sumbody'), i = b && b.getAttribute('data-id'), o = i && C.state.ovFull && C.state.ovFull[i]; return (o && o.marks) || null; } catch (e) { return null; } };
   function fixSum(html) { var out = sanitize(html); try { if (window.RLDocFix) out = window.RLDocFix.summary(out); } catch (e) {} try { if (window.RLPageClean && window.RLPageClean.mobile) out = window.RLPageClean.mobile(out); } catch (e) {} return out; }
@@ -5754,6 +5759,7 @@ window.RLDocFix = (function () {
       (q ? '<div class="srows">' + (hits.length ? hits.map(function (x) { var v = C.view(x); return '<article class="srow" data-act="open" data-id="' + esc(x.id) + '" role="button" tabindex="0"><div class="srow-title">' + esc(v.title) + '</div><div class="srow-meta">' + esc([v.omNo, v.depts.join(', ')].filter(Boolean).join(' · ')) + '</div></article>'; }).join('') : '<p class="muted">No ruling matches.</p>') + '</div>' : '') + '</section>';
     h += '<section class="pcard adm"><h2 class="rsec-h">Issues flagged by readers</h2><div data-rl-flags="1"></div></section>';   // rl-flag.js
     h += '<section class="pcard adm"><h2 class="rsec-h">Rulings not on the blog</h2><div data-rl-notblog="1"></div></section>';   // rl-blogged.js
+    h += '<section class="pcard adm"><h2 class="rsec-h">Check spelling, fonts, tables and alignment</h2><div data-rl-check="1"></div></section>';   // rl-check.js
     h += pxRunCard();
     h += scanRunCard();
     // Table repair
@@ -5796,7 +5802,7 @@ window.RLDocFix = (function () {
       '<button class="hlink" data-act="adm-px" data-id="' + esc(id) + '">' + (ADM.busy === 'px' ? 'Reading the PDF…' : 'Re-read PDF (no AI)') + '</button>' +
       '<button class="hlink" data-act="adm-tables" data-id="' + esc(id) + '">' + (ADM.busy === 'tables' ? 'Reading the PDF…' : 'Fix tables (AI)') + '</button>' +
       '<button class="hlink" data-act="adm-hide" data-id="' + esc(id) + '">Hide post</button>' +
-      '<a class="hlink" href="index.html?classic=1&admin=1&skin=' + currentTheme() + '&doc=' + encodeURIComponent(id) + '">Full editor</a></div>' +
+      '<a class="hlink" href="index.html?classic=1&admin=1&skin=' + currentTheme() + '&doc=' + encodeURIComponent(id) + '">Full editor</a></div><div data-rl-check="' + esc(id) + '" style="margin:10px 0 0"></div>' +
       (ADM.edit === id ? admEditForm(id) : '') + (ADM.note && ADM.noteFor === id ? '<p class="muted small" role="status">' + esc(ADM.note) + '</p>' : '');
   }
   function admNote(id, m) { ADM.note = m; ADM.noteFor = id; var rb = document.getElementById('rbody'); if (rb) { var ab = rb.querySelector('.admwrap'); if (ab) ab.innerHTML = admBar(id); } }
