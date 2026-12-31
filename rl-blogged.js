@@ -1,17 +1,19 @@
 /* Postal Rulings: which rulings are also posts on the blog.
    One file for the Classic, Cozy, Fireside and Sapphire looks; loaded by rl-forms.js.
-   The list is rl-onblog.json (file id -> address of the post; "x" = taken off the blog). A ruling published from the
+   The list is rl-onblog.json (file id -> address of the post; "x" = held back
+   by Blogger: file id -> number of the post; the blog is asked on each visit, and the link returns once the post shows). A ruling published from the
    app carries the post's address in its own record (blogUrl), so it counts at once, without a new list.
    A look uses:
      RLBlogged.url(id, blogUrl)      the post's address, or ''
      RLBlogged.icon(size)            the globe that stands for the blog; it turns when pointed at
-     RLBlogged.on(fn)                called once the list has come
+     RLBlogged.on(fn)                called once the list has come, and again when a post is back
+     RLBlogged.seen(id)              the blog shows this post to readers
      <div data-rl-notblog></div>     the administrator's list of rulings that are not on the blog */
 (function (W, D) {
   'use strict';
   if (W.RLBlogged) return;
   var SRC = D.currentScript && D.currentScript.src, BASE = SRC ? SRC.replace(/rl-blogged\.js.*$/, '') : '';
-  var HOME = 'https://postalrulings.blogspot.com/', map = {}, gone = {}, ready = false, wait = [];
+  var HOME = 'https://postalrulings.blogspot.com/', map = {}, gone = {}, ready = false, subs = [];
   function e(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
   function icon(n) { return '<span class="rl-globe" aria-hidden="true" style="font-size:' + n + 'px"></span>'; }   // the globe; its looks are in the CSS of each page
   function url(id, own) { return gone[id] ? '' : own || (map[id] ? HOME + map[id] + '.html' : ''); }
@@ -73,10 +75,22 @@
   function look() { D.querySelectorAll('[data-rl-notblog]').forEach(admin); }
   function again() { D.querySelectorAll('[data-rl-notblog]').forEach(function (h) { if (h.shadowRoot) fill(h); }); }
 
-  W.RLBlogged = { url: url, icon: icon, on: function (fn) { if (ready) fn(); else wait.push(fn); }, again: again };
-  function done() { ready = true; wait.splice(0).forEach(function (f) { try { f(); } catch (x) { if (W.console) console.warn('blogged', x); } }); again(); }
+  W.RLBlogged = { url: url, icon: icon, on: function (fn) { subs.push(fn); if (ready) fn(); }, seen: seen, again: again };
+  function tell() { subs.forEach(function (f) { try { f(); } catch (x) { if (W.console) console.warn('blogged', x); } }); again(); }
+  function done() { ready = true; tell(); Object.keys(gone).forEach(ask); }
+  function seen(id) { if (!gone[id]) return; delete gone[id]; if (ready) tell(); }
+  // Is a held post back? The blog answers with the post, or with "not found" (then nothing changes).
+  function ask(id) {
+    if (!/^\d+$/.test(gone[id])) return;
+    var cb = '__rlb' + gone[id], s = D.createElement('script');
+    function end() { s.remove(); try { delete W[cb]; } catch (x) { W[cb] = null; } }
+    W[cb] = function (d) {
+      ((d && d.entry && d.entry.link) || []).forEach(function (l) { var m = l.rel === 'alternate' && /blogspot\.com\/(\d{4}\/\d\d\/[^\/?#]+)\.html/.exec(l.href); if (m) { map[id] = m[1]; seen(id); } });
+    };
+    s.onload = s.onerror = end; s.src = HOME + 'feeds/posts/summary/' + gone[id] + '?alt=json-in-script&callback=' + cb; D.head.appendChild(s);
+  }
   fetch(BASE + 'rl-onblog.json', { cache: 'no-cache' }).then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); })
-    .then(function (d) { map = d.i || {}; (d.x || []).forEach(function (i) { gone[i] = 1; }); }).catch(function () {}).then(done);
+    .then(function (d) { map = d.i || {}; var x = d.x || {}; Object.keys(x).forEach(function (i) { gone[i] = x[i]; }); }).catch(function () {}).then(done);
   var t = 0; function soon() { if (!t) t = setTimeout(function () { t = 0; look(); }, 120); }
   function start() { look(); new MutationObserver(soon).observe(D.body, { childList: true, subtree: true }); }
   if (D.body) start(); else D.addEventListener('DOMContentLoaded', start);
