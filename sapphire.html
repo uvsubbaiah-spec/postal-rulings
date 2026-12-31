@@ -111,7 +111,7 @@ body[data-route="read"]{padding-bottom:40px}
 .sumbox p{margin:0 0 8px}
 .sumbox ul{margin:0;padding-left:20px}
 .sumbox li{margin:4px 0}
-.pbar{display:flex;justify-content:flex-end;margin:0 0 8px}
+.pbar{display:flex;justify-content:flex-end;align-items:center;gap:8px;margin:0 0 8px}
 .pbtn{display:inline-grid;place-items:center;width:40px;height:40px;border-radius:50%;background:var(--accent-fill);color:var(--accent-ink);font:800 16px var(--font-body);text-decoration:none}
 .pbtn:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 .pcard{background:var(--card);border-radius:16px;padding:18px;box-shadow:var(--shadow);margin:0 0 16px}
@@ -146,7 +146,8 @@ body[data-route="read"]{padding-bottom:40px}
 .dk-a{padding:0 0 12px}
 .dk-ask{position:sticky;bottom:calc(70px + env(safe-area-inset-bottom,0px));display:flex;gap:8px;padding:8px 0;background:var(--paper)}
 .dk-ask .search{margin:0}
-.dk-fab{position:fixed;right:max(16px,env(safe-area-inset-right,0px));bottom:calc(84px + env(safe-area-inset-bottom,0px));z-index:55;display:grid;place-items:center;width:56px;height:56px;border-radius:50%;background:var(--accent-fill);color:var(--accent-ink);box-shadow:0 8px 20px rgba(0,0,0,.3)}
+.dk-fab{position:fixed;right:max(16px,env(safe-area-inset-right,0px));bottom:calc(84px + env(safe-area-inset-bottom,0px));z-index:55;display:grid;place-items:center;width:76px;height:76px;border-radius:50%;background:var(--accent-fill);color:var(--accent-ink);box-shadow:0 8px 20px rgba(0,0,0,.3)}
+.dk-fab text{font:800 12.5px var(--font-body);letter-spacing:.4px;fill:currentColor}
 .dk-fab:focus-visible,.dk-q:focus-visible,.dk-src:focus-visible,.dk-ref:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 .dlbar ~ .dk-fab{bottom:calc(160px + env(safe-area-inset-bottom,0px))}
 .dgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
@@ -304,13 +305,29 @@ body[data-route="read"]{padding-bottom:40px}
 .sumpaper{font-family:'Literata','Mukta',Georgia,serif;font-size:15px;line-height:1.65;color:#1f1a15;background:#FFFBEB;border-left:3px solid #FFCB05;text-align:justify;text-align-last:left;hyphens:auto}
 .rsec-row{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;margin-bottom:10px}.rsec-row .rsec-h{margin:0}
 .fontbar{display:flex;align-items:center;gap:6px}.fontbar span{min-width:44px;text-align:center;font:700 12.5px var(--font-body);color:var(--ink-soft)}
-.chiprow{display:flex;align-items:flex-start;gap:8px;margin:0 0 20px;min-width:0}
-.chiprow .chips{flex:1;min-width:0;margin:0}
-.mtoggle{flex:0 0 auto;display:inline-flex;align-items:center;gap:6px;border-style:dashed}
-.mtoggle[aria-pressed="true"]{border-style:solid}
-.chip.tick{display:inline-flex;align-items:center;gap:7px}
-.cbox{display:inline-block;width:14px;height:14px;border-radius:4px;border:2px solid currentColor;opacity:.55;flex:0 0 auto}
-.chip.tick[aria-checked="true"] .cbox{opacity:1;background:currentColor;box-shadow:inset 0 0 0 2px var(--accent-fill)}
+.sbar{display:flex;align-items:stretch;margin:0 0 14px;border:1.5px solid var(--rule);border-radius:var(--search-r);background:var(--card);overflow:hidden}
+.sbar:focus-within{border-color:var(--accent)}
+.sbar .search{flex:1;min-width:0;margin:0;border:0;border-radius:0;background:transparent;box-shadow:none;padding:0 14px}
+.sdept{flex:0 1 auto;max-width:52%;display:inline-flex;align-items:center;gap:6px;min-height:50px;padding:0 12px 0 16px;border:0;border-right:1.5px solid var(--rule);background:transparent;color:var(--ink);font:700 13.5px var(--font-body);cursor:pointer}
+.sdept span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sdept svg{flex:0 0 auto;transition:transform .15s ease}.sdept[aria-expanded="true"] svg{transform:rotate(180deg)}
+.sdept:focus-visible{outline:2px solid var(--accent);outline-offset:-3px}
+.ddp{border:1.5px solid var(--rule);border-radius:14px;background:var(--card);color:var(--ink);padding:12px;margin:-4px 0 16px}
+.ddp .search{height:44px;margin:0 0 8px}
+.ddl{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:0 14px;max-height:300px;overflow-y:auto;overscroll-behavior:contain;margin:0}
+.ddr{display:flex;align-items:center;gap:10px;min-height:44px;padding:4px 6px;font:500 14px/1.3 var(--font-body);cursor:pointer;border-bottom:1px solid var(--rule)}
+.ddr input{width:18px;height:18px;margin:0;flex:0 0 auto;accent-color:var(--accent-fill)}
+.ddr span{flex:1;min-width:0;overflow-wrap:anywhere}.ddr small{flex:0 0 auto;font-size:12px;color:var(--ink-soft)}
+.ddr[hidden]{display:none}
+.ddf .pdf{border:0;margin:0}
+.ddf{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:12px 0 0}
+.blgtop{display:inline-grid;place-items:center;width:40px;height:40px;border-radius:50%;text-decoration:none}
+.blgtop:focus-visible,.blgcard:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.rack>article{position:relative}
+.blgcard{position:absolute;right:8px;bottom:8px;display:grid;place-items:center;width:44px;height:44px;border-radius:50%;z-index:2}
+.blgcard:hover svg{transform:scale(1.1)}
+.rack>article.onblog>:nth-last-child(2){padding-right:44px}
+@media (min-width:900px){.rack{grid-template-columns:repeat(2,minmax(0,1fr))!important}}
 
 /* Summary box inside a ruling: always a light paper with dark ink, whatever the theme (dark themes hid the text). */
 .sumbox.sumpaper{background:var(--doc-bg,#FFFBEB)!important;color:var(--doc-ink,#1f1a15)!important}
@@ -471,7 +488,7 @@ h1,h2{letter-spacing:-.01em}
 .nav a[aria-current="page"]{background:#EAF1FF;color:var(--accent)}
 .pdf{box-shadow:0 8px 18px -10px rgba(47,107,255,.7)}
 .dk-fab{background:linear-gradient(135deg,var(--sky2),var(--sky1))}
-@media (max-width:760px){.hero-grid{grid-template-columns:1fr}.hero-r{order:-1}.crystal{max-width:300px}.toplinks{display:none}.count{font-size:36px}}
+@media (max-width:760px){.hero-grid{grid-template-columns:1fr}.hero-r{order:-1}.crystal{max-width:300px}.toplinks{display:none}.topbar2{gap:6px;flex-wrap:nowrap}.topbar2 .blgtop{margin-left:auto;flex:0 0 auto}.brand{min-width:0;font-size:15px;letter-spacing:.04em;white-space:nowrap}.pill{padding:0 14px;flex:0 0 auto}.count{font-size:36px}}
 .nav a{font-size:9px;letter-spacing:-.02em;padding-left:0;padding-right:0}
 
 /* Compact hero: the page's content starts within the first screen */
@@ -746,6 +763,7 @@ h1,h2{letter-spacing:-.01em}
 
 </script>
 <script>
+window.RL_BLG_TOP = '<a class="blgtop" href="https://postalrulings.blogspot.com/" target="_blank" rel="noopener" title="Blog of Postal Rulings" aria-label="Blog of Postal Rulings"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true" style="display:block"><rect width="24" height="24" rx="4.6" fill="#F06A00"/><path fill="#fff" d="M9 4.6h3a4.6 4.6 0 0 1 4.6 4.4c0 .6.4 1 1 1h.8c.6 0 1 .4 1 1v4a4.4 4.4 0 0 1-4.4 4.4H9A4.4 4.4 0 0 1 4.6 15V9A4.4 4.4 0 0 1 9 4.6Z"/><path d="M9.2 9.3h3M9.2 14.8h5.6" stroke="#F06A00" stroke-width="1.9" stroke-linecap="round"/></svg></a>';
 window.RL_THEME = (function () {
   var APK = 'https://github.com/uvsubbaiah-spec/postal-rulings/releases/latest/download/postal-rulings.apk';
   var MON = ['JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN', 'JUL', 'AUG', 'SEP', 'OCT', 'NOV', 'DEC'];
@@ -796,7 +814,7 @@ window.RL_THEME = (function () {
       return '<header class="hero"><div class="hero-in">' +
         '<div class="topbar2"><a class="brand" href="#home"><img src="icons/icon-192.png" alt=""><span>POSTAL RULINGS</span></a>' +
         '<nav class="toplinks" aria-label="Sections"><a href="#search">Search</a><a href="#depts">Departments</a><a href="#summary">Summary</a><a href="#rates">CGHS rates</a><a href="#daksi">Ask DakSi</a></nav>' +
-        '<a class="pill" href="#profile">' + (ctx.initial ? 'Profile · ' + esc(ctx.initial) : 'Profile') + '</a></div>' +
+        window.RL_BLG_TOP + '<a class="pill" href="#profile">' + (ctx.initial ? 'Profile · ' + esc(ctx.initial) : 'Profile') + '</a></div>' +
         '<div class="hero-grid"><div class="hero-l"><p class="eyebrow">Department of Posts · always current</p>' +
         '<h1>Every Postal Ruling, One Search Away</h1>' +
         '<p class="lead">Orders, circulars and rulings with summaries, status and amendment history. CGHS hospitals and rates, pay fixation and DakSi answers in the same place.</p>' +
@@ -4876,9 +4894,11 @@ window.RLDocFix = (function () {
 
   // ---- Profile (same details, saved list and reading history as the classic app) ----
   function initials(p) { var n = String(p.name || p.email || p.mobile || '').trim(); return n ? n.charAt(0).toUpperCase() : ''; }
+  // The blog, in the top menu.
+  var BLG_TOP = window.RL_BLG_TOP;
   function profileBtn() {
     var p = C.profile(), ini = initials(p);
-    return '<div class="pbar"><a class="pbtn" href="#profile" aria-label="Profile">' + (ini ? esc(ini) :
+    return '<div class="pbar">' + BLG_TOP + '<a class="pbtn" href="#profile" aria-label="Profile">' + (ini ? esc(ini) :
       '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="8" r="4"></circle><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"></path></svg>') + '</a></div>';
   }
   var PAGES = { classic: { label: 'Classic', href: 'index.html?classic=1' }, cozy: { label: 'Cozy', href: 'cozy.html' }, fireside: { label: 'Fireside', href: 'fireside.html' }, sapphire: { label: 'Sapphire', href: 'sapphire.html' } };
@@ -5441,28 +5461,43 @@ window.RLDocFix = (function () {
   function cardItem(x) {
     var v = C.view(x);
     var od = C.omDate(x);
-    return { id: x.id, name: v.title, category: v.depts[0] || x.category, date: od || x.date, dateKind: od ? 'OM dated' : 'Added', status: v.status, omNo: v.omNo };
+    return { id: x.id, name: v.title, category: v.depts[0] || x.category, date: od || x.date, dateKind: od ? 'OM dated' : 'Added', status: v.status, omNo: v.omNo, blog: window.RLBlogged ? window.RLBlogged.url(x.id, v.blogUrl) : v.blogUrl };
   }
-  // Department chips: tap one, or switch on "Select several" and tick as many as you like.
-  function chips() {
-    var sel = C.state.catSel || [], multi = !!C.state.multiChips;
-    var out = '<div class="chiprow"><button class="chip mtoggle" data-act="mchips" aria-pressed="' + multi + '">' +
-      '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="8" height="8" rx="2"/><rect x="13" y="13" width="8" height="8" rx="2"/><path d="m14.5 6 2 2 3.5-4"/></svg>' +
-      (multi ? 'Done' + (sel.length ? ' (' + sel.length + ')' : '') : 'Select several') + '</button>';
-    out += '<div class="chips" role="group" aria-label="Departments">';
-    out += '<button class="chip" data-act="cat" data-cat="" aria-pressed="' + (!C.state.cat && !sel.length) + '">All</button>';
-    C.state.cats.forEach(function (c) {
-      var on = multi ? sel.indexOf(c) >= 0 : (C.state.cat === c || (sel.length === 1 && sel[0] === c));
-      out += '<button class="chip' + (multi ? ' tick' : '') + '" data-act="' + (multi ? 'mcat' : 'cat') + '" data-cat="' + esc(c) + '"' +
-        (multi ? ' role="checkbox" aria-checked="' + on + '"' : '') + ' aria-pressed="' + on + '">' + (multi ? '<span class="cbox" aria-hidden="true"></span>' : '') + esc(c) + '</button>';
-    });
-    return out + '</div></div>';
+  // The search bar, with the departments to search in beside it: all of them, or the ones ticked.
+  function picked() { return (C.state.catSel && C.state.catSel.length) ? C.state.catSel : C.state.cat ? [C.state.cat] : []; }
+  function searchBar() {
+    var sel = picked(), open = !!C.state.ddOpen, lab = !sel.length ? 'All departments' : sel.length === 1 ? sel[0] : sel.length + ' departments', n = {};
+    var h = '<div class="sbar"><button class="sdept" type="button" data-act="dd" aria-expanded="' + open + '" aria-label="Search in: ' + esc(lab) + '" title="' + esc(sel.join(', ') || lab) + '"><span>' + esc(lab) + '</span>' +
+      '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button>' +
+      '<label class="sr" for="q">Search rulings</label><input id="q" class="search" type="search" placeholder="Subject or OM No." value="' + esc(C.state.query) + '" data-act="q"></div>';
+    if (open) {
+      C.state.items.forEach(function (x) { n[x.category] = (n[x.category] || 0) + 1; });
+      h += '<section class="ddp" aria-label="Departments to search in"><label class="sr" for="ddq">Find a department</label><input id="ddq" class="search" type="search" data-act="ddq" placeholder="Find a department" autocomplete="off" value="' + esc(C.state.ddQ || '') + '">' +
+        '<div class="ddl"><label class="ddr"><input type="checkbox" data-dd=""' + (sel.length ? '' : ' checked') + '><span><b>All departments</b></span><small>' + C.state.items.length + '</small></label>' +
+        C.state.cats.map(function (c) { return '<label class="ddr"' + (ddHit(c) ? '' : ' hidden') + '><input type="checkbox" data-dd="' + esc(c) + '"' + (sel.indexOf(c) >= 0 ? ' checked' : '') + '><span>' + esc(c) + '</span><small>' + (n[c] || 0) + '</small></label>'; }).join('') + '</div>' +
+        '<div class="ddf"><button class="pdf" type="button" data-act="dd">Done</button></div></section>';
+    }
+    if (sel.length) h += '<div class="selchips">' + sel.map(function (d) { return '<button class="chip on" data-act="ddrop" data-cat="' + esc(d) + '" aria-label="Remove ' + esc(d) + '">' + esc(d) + ' ×</button>'; }).join('') + '<button class="hlink" data-act="dclear">Search all departments</button></div>';
+    return h;
+  }
+  function ddHit(c) { var s = c.toLowerCase(); return (C.state.ddQ || '').toLowerCase().split(/\s+/).every(function (w) { return s.indexOf(w) >= 0; }); }
+  function ddTick(el) {   // a department ticked or unticked: the list below follows at once
+    var c = el.getAttribute('data-dd'), sel = picked().slice(), i = sel.indexOf(c), box = document.querySelector('.ddl'), y = box ? box.scrollTop : 0, wy = window.scrollY;
+    if (!c) sel = []; else if (i >= 0) sel.splice(i, 1); else sel.push(c);
+    C.state.catSel = sel; C.state.pick = sel.slice(); C.state.cat = ''; C.state.limit = 40; C.state.still = true; render();
+    box = document.querySelector('.ddl'); if (box) { box.scrollTop = y; box.querySelectorAll('input').forEach(function (b) { if (b.getAttribute('data-dd') === c) b.focus({ preventScroll: true }); }); } window.scrollTo(0, wy);
   }
 
+  // A ruling that is also a post on the blog carries the Blogger mark, which opens the post.
+  function card(x) {
+    var c = cardItem(x), h = T.card(c, C.isSaved(x.id));
+    if (!c.blog || !window.RLBlogged) return h;
+    return h.replace(/^<article class="/, '<article class="onblog ').replace(/<\/article>$/, '<a class="blgcard" data-act="blog" href="' + esc(c.blog) + '" target="_blank" rel="noopener" title="Read on the blog" aria-label="Read on the blog: ' + esc(c.name) + '">' + window.RLBlogged.icon(26) + '</a></article>');
+  }
   function list(items, empty) {
     if (!C.state.loaded) return '';
     if (!items.length) return '<p class="empty show">' + esc(empty) + '</p>';
-    return '<div class="rack">' + items.map(function (x) { return T.card(cardItem(x), C.isSaved(x.id)); }).join('') + '</div>';
+    return '<div class="rack">' + items.map(card).join('') + '</div>';
   }
   function status() {
     if (C.state.error && !C.state.loaded) return '<p class="empty show">' + esc(C.state.error) + '</p>';
@@ -5478,7 +5513,6 @@ window.RLDocFix = (function () {
       { href: '#cghs', title: 'CGHS empanelled hospitals', sub: 'By state, city and accreditation', icon: 'hosp' },
       { href: '#rates', title: 'CGHS package rates', sub: 'By hospital type, city tier and ward', icon: 'rate' },
       { href: 'pay-fixation.html', title: 'Pay fixation', sub: '7th CPC pay fixation', icon: 'pay' },
-      { href: 'https://postalrulings.blogspot.com/', title: 'Blog of Postal Rulings', sub: 'Summaries of every ruling', icon: 'blog', ext: true },
       { href: '#daksi', title: 'Ask DakSi', sub: 'Ask about any ruling', icon: 'ask' },
       { href: '#admin', title: 'Admin', sub: isAdmin() ? 'Signed in · edit rulings, fix tables, visitors' : 'PIN sign-in for editing', icon: 'admin' }];
   }
@@ -5515,12 +5549,11 @@ window.RLDocFix = (function () {
   }
 
   function homeView() {
-    var cat = C.state.cat, multi = (C.state.catSel || []).length, items, heading, more = '', selbar = '';
+    var cat = C.state.cat, multi = (C.state.catSel || []).length, items, heading, more = '';
     if (multi) {
       var allm = C.sortedByDate(C.filtered()), limm = C.state.limit || 40;
       items = allm.slice(0, limm);
       heading = multi + ' departments <span class="count">' + allm.length + (allm.length === 1 ? ' ruling' : ' rulings') + '</span>';
-      selbar = C.state.multiChips ? '' : '<div class="selchips">' + C.state.catSel.map(function (d) { return '<button class="chip on" data-act="ddrop" data-cat="' + esc(d) + '" aria-label="Remove ' + esc(d) + '">' + esc(d) + ' ×</button>'; }).join('') + '<button class="hlink" data-act="dclear">Clear all</button><a class="hlink" href="#depts">Change</a></div>';
       if (allm.length > limm) more = '<button class="more" data-act="more">Show more (' + (allm.length - limm) + ' left)</button>';
     } else if (cat) {
       var all = C.sortedByDate(C.filtered());
@@ -5535,17 +5568,13 @@ window.RLDocFix = (function () {
     var latest = C.sortedByDate(C.state.items).slice(0, 5).map(cardItem);
     var hctx = { latest: latest, total: C.state.items.length, cats: C.state.cats.length, initial: initials(C.profile()), loaded: C.state.loaded };
     return (T.ownProfileBtn ? '' : profileBtn()) + T.header(hctx) +
-      '<label class="sr" for="q">Search rulings</label>' +
-      '<input id="q" class="search" type="search" placeholder="Search a subject, OM No. or ruling" value="' + esc(C.state.query) + '" data-act="q">' +
-      toolsRow() + chips() + '<h2 class="sec">' + heading + '</h2>' + selbar + status() +
+      searchBar() + toolsRow() + '<h2 class="sec">' + heading + '</h2>' + status() +
       list(items, cat ? 'No rulings in this department yet.' : 'No rulings yet.') + more;
   }
   function searchView() {
     var hits = C.sortedByDate(C.filtered());
     return '<h1 class="page">Search</h1>' +
-      '<label class="sr" for="q">Search rulings</label>' +
-      '<input id="q" class="search" type="search" placeholder="Search a subject, OM No. or ruling" value="' + esc(C.state.query) + '" data-act="q">' +
-      chips() + '<p class="note">' + hits.length + (hits.length === 1 ? ' ruling' : ' rulings') + '</p>' +
+      searchBar() + '<p class="note">' + hits.length + (hits.length === 1 ? ' ruling' : ' rulings') + '</p>' +
       status() + list(hits.slice(0, 80), 'Nothing matches that search.');
   }
 
@@ -5585,7 +5614,8 @@ window.RLDocFix = (function () {
     h += '<p class="note">' + (omd ? '<b class="omdate">OM dated ' + esc(fmtDate(omd)) + '</b> · ' : '') + 'Added ' + esc(fmtDate(x.date)) + '</p>';
     h += '<div class="ractions">';
     if (v.url) h += '<a class="pdf" href="' + esc(v.url) + '" target="_blank" rel="noopener">Download PDF</a>';
-    if (v.blogUrl) h += '<a class="pdf ghost" href="' + esc(v.blogUrl) + '" target="_blank" rel="noopener">Read on the blog</a>';
+    var bl = window.RLBlogged ? window.RLBlogged.url(x.id, v.blogUrl) : v.blogUrl;
+    if (bl) h += '<a class="pdf ghost" href="' + esc(bl) + '" target="_blank" rel="noopener">Read on the blog</a>';
     h += '</div>';
     h += '<div class="admwrap">' + admBar(id) + '</div>';
     h += '<div class="rtwo"><div class="rmain">' + metaGrid(v);
@@ -5813,6 +5843,7 @@ window.RLDocFix = (function () {
       '<label class="sr" for="admQ">Find a ruling</label><input id="admQ" class="search" type="search" data-act="adm-q" placeholder="Title, OM No. or department" value="' + esc(ADM.q) + '">' +
       (q ? '<div class="srows">' + (hits.length ? hits.map(function (x) { var v = C.view(x); return '<article class="srow" data-act="open" data-id="' + esc(x.id) + '" role="button" tabindex="0"><div class="srow-title">' + esc(v.title) + '</div><div class="srow-meta">' + esc([v.omNo, v.depts.join(', ')].filter(Boolean).join(' · ')) + '</div></article>'; }).join('') : '<p class="muted">No ruling matches.</p>') + '</div>' : '') + '</section>';
     h += '<section class="pcard adm"><h2 class="rsec-h">Issues flagged by readers</h2><div data-rl-flags="1"></div></section>';   // rl-flag.js
+    h += '<section class="pcard adm"><h2 class="rsec-h">Rulings not on the blog</h2><div data-rl-notblog="1"></div></section>';   // rl-blogged.js
     h += pxRunCard();
     h += scanRunCard();
     // Table repair
@@ -6876,7 +6907,7 @@ window.RLDocFix = (function () {
     if (act === 'dnone') { C.state.pick = []; render(); return true; }
     if (act === 'dshow') { C.state.catSel = (C.state.pick || []).slice(); C.state.cat = ''; C.state.limit = 40; go('#home'); return true; }
     if (act === 'dclear') { C.state.catSel = []; C.state.pick = []; C.state.cat = ''; render(); return true; }
-    if (act === 'ddrop') { var dd = el.getAttribute('data-cat'); C.state.catSel = C.state.catSel.filter(function (x) { return x !== dd; }); C.state.pick = C.state.catSel.slice(); render(); return true; }
+    if (act === 'ddrop') { var dd = el.getAttribute('data-cat'); C.state.catSel = picked().filter(function (x) { return x !== dd; }); C.state.cat = ''; C.state.pick = C.state.catSel.slice(); render(); return true; }
     if (act === 'cg-retry') { CG.hospTried = CG.ratesTried = false; CG.hospErr = CG.ratesErr = ''; render(); return true; }
     if (act === 'sumsort' && SUM.dragEnd && Date.now() - SUM.dragEnd < 300) return true;
     if (act === 'sumview') { SUM.group = el.getAttribute('data-v') === 'group'; if (!SUM.group) SUM.om = ''; SUM.cap = 100; render(); return true; }
@@ -6961,16 +6992,15 @@ window.RLDocFix = (function () {
     else if (r === 'rates') { route = 'rates'; view = ratesView(); }
     else if (r === 'admin') { route = 'admin'; view = adminView(); }
     else view = homeView();
-    var oldRow = document.querySelector('.chiprow .chips'), oldLeft = oldRow ? oldRow.scrollLeft : 0;
     app.innerHTML = '<main class="wrap">' + view + '</main>' + T.nav(route === 'read' ? '' : route) +
-      (route === 'home' || route === 'search' || route === 'saved' || route === 'alerts' ? '<a class="dk-fab" href="#daksi" aria-label="Ask DakSi"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"></rect><path d="m3 7 9 6 9-6"></path></svg></a>' : '');
+      (route === 'home' || route === 'search' || route === 'saved' || route === 'alerts' ? '<a class="dk-fab" href="#daksi" aria-label="Ask DakSi"><svg width="76" height="76" viewBox="0 0 76 76" aria-hidden="true"><path id="dkArc" d="M11.5 40a26.5 26.5 0 0 1 53 0" fill="none"></path><text text-anchor="middle"><textPath href="#dkArc" startOffset="50%">Ask DakSi</textPath></text><g transform="translate(25 29)" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="20" height="15.5" rx="2"></rect><path d="m3 7.4 10 6.6 10-6.6"></path></g></svg></a>' : '');
     document.body.setAttribute('data-route', route);
     var on = document.querySelector('.chip[aria-pressed="true"]');
     // Bring the chosen chip into view inside its row only; the page itself must not move.
-    if (C.state.keepScroll) { C.state.keepScroll = false; var nr = document.querySelector('.chiprow .chips'); if (nr) nr.scrollLeft = oldLeft; }
-    else if (on && route !== 'read') { var row = on.parentNode; if (row) row.scrollLeft = Math.max(0, on.offsetLeft - row.offsetLeft - (row.clientWidth - on.offsetWidth) / 2); }
+    if (on && route !== 'read') { var row = on.parentNode; if (row) row.scrollLeft = Math.max(0, on.offsetLeft - row.offsetLeft - (row.clientWidth - on.offsetWidth) / 2); }
     var q = document.getElementById('q');
-    if (q && r === 'search') { q.focus(); q.setSelectionRange(q.value.length, q.value.length); }
+    if (q && r === 'search' && !C.state.still) { q.focus(); q.setSelectionRange(q.value.length, q.value.length); }
+    C.state.still = false;
     if (route === 'read') window.scrollTo(0, 0);
   }
   // Re-render lists when data arrives, but never rebuild an open reader (it updates itself).
@@ -6985,10 +7015,13 @@ window.RLDocFix = (function () {
     }
   }
   if (window.RLOrder) window.RLOrder.on(refresh);   // the list of OM dates has come
+  (function blogged(n) { if (window.RLBlogged) window.RLBlogged.on(refresh); else if (n < 80) setTimeout(function () { blogged(n + 1); }, 150); })(0);   // rl-blogged.js: which rulings are on the blog
 
   var typing = null;
   document.addEventListener('input', function (e) {
     if (e.target && e.target.getAttribute && screens2Input(e.target.getAttribute('data-act'), e.target)) return;
+    if (e.target && e.target.id === 'ddq') { C.state.ddQ = e.target.value; document.querySelectorAll('.ddr').forEach(function (r) { var c = r.firstChild.getAttribute('data-dd'); r.hidden = !!(c || C.state.ddQ.trim()) && !ddHit(c || ' '); }); return; }
+    if (e.target && e.target.hasAttribute && e.target.hasAttribute('data-dd')) return ddTick(e.target);
     if (e.target && e.target.getAttribute('data-act') === 'q') {
       C.state.query = e.target.value;
       noteSearch(e.target.value);
@@ -7021,8 +7054,7 @@ window.RLDocFix = (function () {
       return;
     }
     if (act === 'open') { go('#read/' + encodeURIComponent(el.getAttribute('data-id'))); }
-    else if (act === 'mchips') { C.state.multiChips = !C.state.multiChips; if (C.state.multiChips && C.state.cat) { C.state.catSel = [C.state.cat]; C.state.cat = ''; } C.state.keepScroll = true; render(); }
-    else if (act === 'mcat') { var mc = el.getAttribute('data-cat'), cs = (C.state.catSel || []).slice(), ix = cs.indexOf(mc); if (ix >= 0) cs.splice(ix, 1); else cs.push(mc); C.state.catSel = cs; C.state.pick = cs.slice(); C.state.cat = ''; C.state.limit = 40; C.state.keepScroll = true; render(); }
+    else if (act === 'dd') { C.state.ddOpen = !C.state.ddOpen; C.state.ddQ = ''; var dy = window.scrollY; C.state.still = true; render(); window.scrollTo(0, dy); var db = document.querySelector('.sdept'); if (db) db.focus({ preventScroll: true }); }
     else if (act === 'cat') { C.state.catSel = []; C.state.cat = el.getAttribute('data-cat') || ''; C.state.limit = 40; render(); var h = document.querySelector('.sec'); if (h && h.scrollIntoView) h.scrollIntoView({ block: 'start', behavior: 'smooth' }); }
     else if (act === 'more') { C.state.limit = (C.state.limit || 40) + 40; render(); }
     else if (act === 'back') { history.length > 1 ? history.back() : go('#home'); }
