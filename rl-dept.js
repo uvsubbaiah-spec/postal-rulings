@@ -114,3 +114,26 @@
     if (b) b.insertAdjacentHTML('beforeend', ring());
   })();
 })(window, document);
+
+/* On a phone: CGHS hospitals and rates stand with the buttons at the top, and the padlock and the saved rulings in the
+   bottom bar. The buttons still do what the theme's own ones do. */
+(function (W, D) {
+  'use strict';
+  var I = function (d, n) { return '<svg width="' + n + '" height="' + n + '" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + d + '</svg>'; };
+  var CSS = '.brandrow>.rl-hb{display:none}@media (max-width:900px){.rl-tabs [data-a="cghs"],.rl-tabs [data-a="rates"],body:not(.rl-editing) .brandrow>:is(.rlock,.savedbtn){display:none!important}.brandrow>.rl-hb{display:inline-flex;order:9!important;gap:6px;cursor:pointer;font-family:var(--font-body)}}' +
+    '.rl-tabs .rl-bl.on{color:var(--red-600)}.rl-tabs .rl-bs{position:relative}.rl-tabs .rl-bs b{position:absolute;left:50%;top:1px;margin-left:5px;min-width:17px;height:17px;box-sizing:border-box;padding:0 4px;border-radius:999px;background:var(--red-600);color:#fff;font:800 10.5px/17px var(--font-body);text-align:center}.rl-tabs .rl-bs b:empty{display:none}';
+  var t = 0; (function go() {
+    var bar = D.querySelector('.rl-tabs'), row = D.querySelector('.brandrow'), lock = D.getElementById('rlock'), sv = row && row.querySelector('.savedbtn'), n = D.getElementById('savedCount');
+    if ((!bar || !row || D.readyState === 'loading') && t++ < 120) return setTimeout(go, 40);
+    if (!bar || !lock || !sv || !row.contains(lock) || !bar.querySelector('[data-a="cghs"]') || !bar.querySelector('[data-a="rates"]')) return;
+    var s = D.createElement('style'); s.textContent = CSS; D.head.appendChild(s);
+    [['cghs', 'Hospitals', '<rect x="3" y="3" width="18" height="18" rx="4"/><path d="M12 7v10M7 12h10"/>'], ['rates', 'CGHS rates', '<path d="M6 3h12M6 8h12M14 21 6 13h3a5 5 0 0 0 0-10"/>']].forEach(function (a) {
+      var b = D.createElement('button'); b.type = 'button'; b.className = 'brand-app rlsumbtn rl-hb'; b.innerHTML = I(a[2], 14) + a[1]; b.onclick = function () { bar.querySelector('[data-a="' + a[0] + '"]').click(); }; row.appendChild(b);
+    });
+    var L = D.createElement('button'); L.type = 'button'; L.className = 'rl-bl'; L.innerHTML = I('<rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/>', 22) + '<span>Admin</span>'; L.onclick = function () { lock.click(); };
+    var S = D.createElement('button'); S.type = 'button'; S.className = 'rl-bs'; S.innerHTML = I('<path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/>', 22) + '<span>Saved</span><b></b>'; S.onclick = function () { sv.click(); };
+    bar.appendChild(L); bar.appendChild(S);
+    var paint = function () { L.classList.toggle('on', lock.classList.contains('on')); var k = n ? n.textContent.trim() : ''; S.lastChild.textContent = k === '0' ? '' : k; }; paint();
+    var mo = new MutationObserver(paint); mo.observe(lock, { attributes: true, attributeFilter: ['class'] }); if (n) mo.observe(n, { childList: true, characterData: true, subtree: true });
+  })();
+})(window, document);
