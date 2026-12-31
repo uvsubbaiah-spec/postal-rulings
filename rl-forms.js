@@ -14,8 +14,9 @@
   if (me && !W.RLRead) { var jr = D.createElement('script'); jr.src = me.replace(/rl-forms\.js/, 'rl-read.js'); jr.async = false; D.head.appendChild(jr); }
   // and the "Flag an issue" button with the administrator's list
   if (me && !W.RLFlag) { var jx = D.createElement('script'); jx.src = me.replace(/rl-forms\.js/, 'rl-flag.js'); jx.async = false; D.head.appendChild(jx); }
-  // and what search engines read about a post on the blog
   if (me && !W.RLBlogged && !/blogspot/.test(location.hostname)) { var jb = D.createElement('script'); jb.src = me.replace(/rl-forms\.js/, 'rl-blogged.js'); jb.async = false; D.head.appendChild(jb); }   // which rulings are on the blog
+  if (me && !W.RLDept && /blogspot/.test(location.hostname)) { var je = D.createElement('script'); je.src = me.replace(/rl-forms\.js/, 'rl-dept.js'); je.async = false; D.head.appendChild(je); }   // the departments beside the blog's search box
+  // and what search engines read about a post on the blog
   if (me && !W.RLSeo && /blogspot/.test(location.hostname)) { var js2 = D.createElement('script'); js2.src = me.replace(/rl-forms\.js/, 'rl-seo.js'); js2.async = false; D.head.appendChild(js2); }
   var UI = '[data-rl-jumpnav],[data-rl-formbar],[data-rl-fitbar],[data-rl-anchor-btn],[data-rl-jump],.rltoc,.rl-side,.post-body .actions,script,style,template,button,svg';
   var BLOCK = 'p,div,table,ul,ol,li,h1,h2,h3,h4,h5,h6,section,blockquote';

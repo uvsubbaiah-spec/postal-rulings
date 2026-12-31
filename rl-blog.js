@@ -9,6 +9,8 @@
   var grid = D.getElementById('rlGrid'); if (!grid) return;
   W.RLBlogList = 1;
   var me = D.currentScript && D.currentScript.src, BASE = me ? me.replace(/rl-blog\.js.*$/, '') : '';
+  // the search box with the departments beside it
+  if (BASE && !W.RLDept) { var jd = D.createElement('script'); jd.src = BASE + 'rl-dept.js'; jd.async = false; D.head.appendChild(jd); }
   var MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'], STEP = 20;
   var ORIGIN = location.origin + '/', P = [], total = 0, cap = STEP, hits = null, hitQ = null, seq = 0;
   var esc = function (s) { return String(s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); };
@@ -18,7 +20,7 @@
 
   // the page: which posts belong on it
   var path = decodeURIComponent(location.pathname), qs = new URLSearchParams(location.search), Q = (qs.get('q') || '').trim(), m;
-  var LABEL = (m = /^\/search\/label\/(.+?)\/?$/.exec(path)) ? m[1].replace(/\+/g, ' ') : '', MONTH = (m = /^\/(\d{4}(?:\/\d\d)?)\/?$/.exec(path)) ? m[1] + '/' : '';
+  var LABEL = (m = /^\/search\/label\/(.+?)\/?$/.exec(path)) ? m[1].replace(/\+/g, ' ').trim() : '', MONTH = (m = /^\/(\d{4}(?:\/\d\d)?)\/?$/.exec(path)) ? m[1] + '/' : '';
   if (!LABEL && !MONTH && path !== '/' && path !== '/index.html' && path !== '/search') return;
   var pager = D.querySelector('.pager'), empty = D.getElementById('rlDeptEmpty'), head = D.querySelector('#main .h1') || D.querySelector('.h1'), sub = D.querySelector('#main .sub') || D.querySelector('.sub');
   var HEAD = head ? head.textContent : '', SUB = sub ? sub.textContent.replace('most recent first', 'newest OM date first') : '';
@@ -41,7 +43,7 @@
     var t = (e.title || {}).$t || '', s = ((e.summary || {}).$t || '').replace(/<[^>]+>/g, ' '), O = W.RLOrder, id = idOf(e), old = P.filter(function (p) { return p.id === id; })[0];
     var b = /\bDate\s?(\d{1,2} [A-Z][a-z]{2} \d{4}|\d{1,2}[.\-\/]\d{1,2}[.\-\/]\d{2,4})/.exec(s.slice(0, 400));
     var k = O.lead(t) || (b ? O.iso(b[1]) : '') || O.title(t) || (old && old.k) || O.text(s, (e.published || {}).$t) || O.near(t) || '';
-    var p = old || {}; p.id = id; p.u = u.replace(/^https?:\/\/[^\/]+\//, '').replace(/\.html$/, ''); p.t = t; p.l = (e.category || []).map(function (c) { return c.term; }); p.k = k;
+    var p = old || {}; p.id = id; p.u = u.replace(/^https?:\/\/[^\/]+\//, '').replace(/\.html$/, ''); p.t = t; p.l = (e.category || []).map(function (c) { return c.term.trim(); }); p.k = k;
     if (!old) { p.i = -1; P.unshift(p); }
   }
   function order(L, q) {
@@ -124,7 +126,7 @@
     if (W.rlSumRedraw) { W.rlSumRedraw(); W.RLOrder.on(W.rlSumRedraw); }
     return fetch(BASE + 'rl-blog.json').then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); });
   }).then(function (j) {
-    P = j.p.map(function (a, i) { return { id: a[0], u: a[1], t: a[2], l: a[3].map(function (n) { return j.l[n]; }), k: a[4], i: i }; });
+    P = j.p.map(function (a, i) { return { id: a[0], u: a[1], t: a[2], l: a[3].map(function (n) { return j.l[n].trim(); }), k: a[4], i: i }; });
     draw();
     var n = 0;
     return pages('&orderby=updated&updated-min=' + encodeURIComponent(j.at), 6, function (e) { add(e); n++; }).then(function () { return feed('', 1, 1); }).then(function (f) {

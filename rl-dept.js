@@ -1,0 +1,95 @@
+/* The blog's search box with the departments beside it, as in the app: all departments, or any number ticked; the
+   search and the list follow the choice. Loaded by rl-blog.js on the pages that list posts and by rl-forms.js on
+   a single post. The ticks are the theme's own department buttons (.rl-chip) and its saved choice (rl_depts), so
+   the lists work as before; the side panel that held those buttons is no longer shown. */
+(function (W, D) {
+  'use strict';
+  if (W.RLDept) return;
+  var me = D.currentScript && D.currentScript.src, BASE = me ? me.replace(/rl-dept\.js.*$/, '') : '';
+  var form = D.getElementById('rlSearchForm'), box = D.getElementById('rlSearchInput'); if (!form || !box) return;
+  W.RLDept = 1;
+  var esc = function (s) { return String(s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); };
+  var each = function (s, f) { [].forEach.call(D.querySelectorAll(s), f); };
+  var CSS = '#rlSearchForm{padding-left:0;overflow:hidden}' +
+    '#rlSearchForm .rl-dsel{flex:0 1 auto;display:inline-flex;align-items:center;gap:7px;max-width:44%;min-height:42px;margin:-10px 0;align-self:stretch;padding:0 13px 0 16px;border:0;border-right:1px solid var(--ink-200);border-radius:0;background:transparent;color:var(--ink-900);font:700 14px var(--font-body);cursor:pointer;box-shadow:none}' +
+    '#rlSearchForm .rl-dsel:hover{background:var(--rl-chip-bg,#f6f3ee)}#rlSearchForm .rl-dsel span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#rlSearchForm .rl-dsel svg{flex:0 0 auto;transition:transform .15s ease}#rlSearchForm .rl-dsel[aria-expanded="true"] svg{transform:rotate(180deg)}' +
+    '#rlSearchForm .rl-dsel:focus-visible{outline:3px solid var(--red-600);outline-offset:-4px}' +
+    '.rl-dpan{background:#fff;border:1px solid var(--ink-200);border-radius:14px;padding:12px;margin:-10px 0 18px;color:var(--ink-900);font-family:var(--font-body)}.rl-dpan[hidden],.rl-dr[hidden],.rl-dpk:empty{display:none}' +
+    '.rl-dpan input[type=search]{width:100%;height:44px;box-sizing:border-box;padding:0 14px;border:1px solid var(--ink-200);border-radius:10px;font:500 16px var(--font-body);color:var(--ink-900);background:#fff;margin:0 0 8px;-webkit-appearance:none;appearance:none}' +
+    '.rl-dl{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:0 16px;max-height:320px;overflow-y:auto;overscroll-behavior:contain}' +
+    '.rl-dr{display:flex;align-items:center;gap:10px;min-height:44px;padding:3px 6px;border-bottom:1px solid var(--ink-200);font-size:14.5px;font-weight:500;line-height:1.3;cursor:pointer}.rl-dr:hover{background:var(--rl-chip-bg,#f6f3ee)}.rl-dr input{width:18px;height:18px;margin:0;flex:0 0 auto;accent-color:var(--red-600)}.rl-dr span{flex:1;min-width:0;overflow-wrap:anywhere}.rl-dr small{flex:0 0 auto;font-size:12.5px;color:var(--ink-600)}' +
+    '.rl-dok{margin:12px 0 0;min-height:42px;padding:0 22px;border:0;border-radius:10px;background:var(--rl-grad,var(--red-600));color:#fff;font:700 14px var(--font-body);cursor:pointer}' +
+    '.rl-dpk{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:-8px 0 18px}.rl-dpk button{min-height:36px;padding:4px 14px;border-radius:999px;border:1px solid var(--red-600);background:var(--rl-chip-bg,#fff);color:var(--red-700,var(--red-600));font:700 13.5px var(--font-body);cursor:pointer}.rl-dpk button.rl-dall{border-color:transparent;background:none;text-decoration:underline;text-underline-offset:3px;padding:4px 8px}' +
+    '.rl-dok:focus-visible,.rl-dpk button:focus-visible,.rl-dr input:focus-visible{outline:3px solid var(--red-600);outline-offset:2px}' +
+    '.rl-home .rl-depts{display:none!important}.rl-home{display:block!important}.rl-picked .rl-intro{display:none!important}' +
+    '@media (max-width:640px){#rlSearchForm .rl-dsel{max-width:47%;margin:-5px 0;padding:0 9px 0 13px;font-size:13.5px;gap:5px}#rlSearchForm{gap:8px}#rlSearchForm button[type=submit]{width:42px;padding:0;font-size:0;line-height:0;display:flex;align-items:center;justify-content:center}#rlSearchForm button[type=submit]::before{content:"";width:19px;height:19px;background:currentColor;-webkit-mask:var(--rl-mag) center/contain no-repeat;mask:var(--rl-mag) center/contain no-repeat}}' +
+    '#rlSearchForm{--rl-mag:url("data:image/svg+xml,%3Csvg xmlns=\'http://www.w3.org/2000/svg\' viewBox=\'0 0 24 24\' fill=\'none\' stroke=\'%23000\' stroke-width=\'2.6\' stroke-linecap=\'round\'%3E%3Ccircle cx=\'10.5\' cy=\'10.5\' r=\'6.5\'/%3E%3Cpath d=\'m15.5 15.5 5 5\'/%3E%3C/svg%3E")}';
+
+  var names = [], count = null, total = 0, btn, pan, pk, chips = false;
+  function saved() { try { return JSON.parse(localStorage.getItem('rl_depts') || '[]') || []; } catch (e) { return []; } }
+  function keep(L) { try { if (L.length) localStorage.setItem('rl_depts', JSON.stringify(L)); else localStorage.removeItem('rl_depts'); } catch (e) {} }
+  function picked() { var L = []; if (chips) each('.rl-chip.on', function (c) { L.push(c.getAttribute('data-l')); }); else L = saved().filter(function (n) { return names.indexOf(n) >= 0; }); return L; }
+  function put(L) {
+    keep(L);
+    if (chips) { each('.rl-chip', function (c) { c.classList.toggle('on', L.indexOf(c.getAttribute('data-l')) >= 0); }); W.rlDeptQuery(); }
+    paint();
+  }
+  function paint() {
+    var L = picked(), lab = !L.length ? 'All departments' : L.length === 1 ? L[0] : L.length + ' departments';
+    btn.querySelector('span').textContent = lab; btn.title = L.join(', ') || lab; btn.setAttribute('aria-label', 'Search in: ' + (L.join(', ') || lab));
+    pk.innerHTML = L.map(function (n) { return '<button type="button" data-n="' + esc(n) + '" aria-label="Remove ' + esc(n) + '">' + esc(n) + ' ×</button>'; }).join('') + (L.length ? '<button type="button" class="rl-dall" data-n="">Search all departments</button>' : '');
+    D.documentElement.classList.toggle('rl-picked', chips && L.length > 0);
+    [].forEach.call(pan.querySelectorAll('input[type=checkbox]'), function (b) { var n = b.getAttribute('data-n'); b.checked = n ? L.indexOf(n) >= 0 : !L.length; });
+  }
+  function numbers() {
+    if (!count) return;
+    [].forEach.call(pan.querySelectorAll('small'), function (s) { var n = s.getAttribute('data-n'); s.textContent = n ? count[n] || 0 : total; });
+  }
+  function open(on) {
+    pan.hidden = !on; btn.setAttribute('aria-expanded', String(on)); if (!on) return;
+    if (!count) fetch(BASE + 'rl-blog.json').then(function (r) { return r.json(); }).then(function (j) { count = {}; total = j.p.length; j.p.forEach(function (p) { p[3].forEach(function (i) { var n = j.l[i].trim(); count[n] = (count[n] || 0) + 1; }); }); numbers(); }).catch(function () {});
+  }
+  function toList() {   // the rulings that were asked for, not the introduction above them
+    var g = D.querySelector('.rl-home') || D.getElementById('rlGrid'); if (g && chips) { var y = form.getBoundingClientRect().top + W.scrollY - 12; W.scrollTo({ top: Math.max(0, y), behavior: 'smooth' }); }
+  }
+  function start() {
+    chips = !!D.querySelector('.rl-chip'); var seen = {};
+    each('#navdepartments a', function (a) { var n = a.textContent.trim(); if (n && !seen[n]) { seen[n] = 1; names.push(n); } });
+    if (!names.length) { W.RLDept = 0; return; }
+    var st = D.createElement('style'); st.textContent = CSS; D.head.appendChild(st);
+    btn = D.createElement('button'); btn.type = 'button'; btn.className = 'rl-dsel'; btn.setAttribute('aria-expanded', 'false'); btn.setAttribute('aria-controls', 'rlDeptPan');
+    btn.innerHTML = '<span></span><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>';
+    form.insertBefore(btn, form.firstChild);
+    pan = D.createElement('section'); pan.className = 'rl-dpan'; pan.id = 'rlDeptPan'; pan.hidden = true; pan.setAttribute('aria-label', 'Departments to search in');
+    pan.innerHTML = '<input type="search" placeholder="Find a department" aria-label="Find a department" autocomplete="off"><div class="rl-dl"><label class="rl-dr" data-all="1"><input type="checkbox" data-n=""><span><b>All departments</b></span><small data-n=""></small></label>' +
+      names.map(function (n) { return '<label class="rl-dr"><input type="checkbox" data-n="' + esc(n) + '"><span>' + esc(n) + '</span><small data-n="' + esc(n) + '"></small></label>'; }).join('') + '</div><button class="rl-dok" type="button">Done</button>';
+    pk = D.createElement('div'); pk.className = 'rl-dpk';
+    form.insertAdjacentElement('afterend', pan); pan.insertAdjacentElement('afterend', pk);
+    if (W.matchMedia && W.matchMedia('(max-width:640px)').matches) box.placeholder = 'Title or OM No.';
+    btn.addEventListener('click', function () { open(pan.hidden); });
+    pan.addEventListener('change', function (ev) {
+      var n = ev.target.getAttribute('data-n'); if (n === null) return; var L = picked(), i = L.indexOf(n);
+      if (!n) L = []; else if (i >= 0) L.splice(i, 1); else L.push(n);
+      put(L);
+    });
+    pan.querySelector('input[type=search]').addEventListener('input', function () { var w = this.value.toLowerCase().split(/\s+/).filter(Boolean); [].forEach.call(pan.querySelectorAll('.rl-dr'), function (r) { var t = r.querySelector('span').textContent.toLowerCase(); r.hidden = !w.every(function (x) { return t.indexOf(x) >= 0; }); }); });
+    pan.querySelector('input[type=search]').addEventListener('keydown', function (ev) { if (ev.key === 'Enter') ev.preventDefault(); });
+    pan.querySelector('.rl-dok').addEventListener('click', function () { open(false); btn.focus({ preventScroll: true }); if (chips) toList(); else if (picked().length && !box.value.trim()) location.href = '/'; });
+    pan.addEventListener('keydown', function (ev) { if (ev.key === 'Escape') { open(false); btn.focus(); } });
+    pk.addEventListener('click', function (ev) { var b = ev.target.closest('button'); if (!b) return; var n = b.getAttribute('data-n'); put(n ? picked().filter(function (x) { return x !== n; }) : []); btn.focus({ preventScroll: true }); });
+    form.addEventListener('submit', function (ev) {
+      open(false);
+      if (chips) { if (picked().length) setTimeout(toList, 0); return; }
+      if (!box.value.trim()) { ev.preventDefault(); location.href = '/'; }
+    });
+    if (!chips) D.addEventListener('click', function (ev) {   // from a single post: a department or Home in the menu means that page, not the last choice
+      var a = ev.target.closest && ev.target.closest('a[href]'); if (!a) return; var u; try { u = new URL(a.href, location.href); } catch (e) { return; }
+      if (u.hostname === location.hostname && (u.pathname === '/' || /^\/search\/label\//.test(u.pathname))) { keep([]); paint(); }
+    }, true);
+    // the theme's own ways to change the choice (Home in the menu, Clear) show here too
+    if (chips) { var l = D.getElementById('rlDeptList'), t = 0; if (l) new MutationObserver(function () { clearTimeout(t); t = setTimeout(paint, 30); }).observe(l, { subtree: true, attributes: true, attributeFilter: ['class'] }); }
+    paint();
+  }
+  // the theme makes its department buttons once the page has been read; this waits for them
+  var tries = 0; (function go() { if ((D.readyState === 'loading' || (D.getElementById('rlDeptList') && !D.querySelector('.rl-chip'))) && tries++ < 120) return setTimeout(go, 40); start(); })();
+})(window, document);
