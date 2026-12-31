@@ -3,7 +3,9 @@
    screen only, never the saved post.
    1. Words in a table stay whole: one long entry that may not wrap no longer squeezes the
       other columns to a letter's width; a table too wide for the screen scrolls sideways.
-   2. Text on a dark background is white. */
+   2. Text on a dark background is white.
+   3. On a phone a blog post fills the whole screen: no side margins or boxes around it, and the
+      bars slide away while reading down and come back on scrolling up a little. */
 (function (W, D) {
   'use strict';
   if (W.RLRead) return;
@@ -76,6 +78,35 @@
     return seen;
   }
 
+  // ---------- 3. a blog post on a phone: the whole screen ----------
+  function phone() {
+    if (!/(^|\.)blogspot\.[a-z.]+$/.test(location.hostname) || !/^\/(\d{4}\/\d\d|p)\/.+\.html$/.test(location.pathname)) return;
+    var R = D.documentElement, st = D.createElement('style'), P = 'html[data-rl-full] ', L = 'max(12px,env(safe-area-inset-left,0px))', G = 'max(12px,env(safe-area-inset-right,0px))';
+    st.textContent = '@media screen and (max-width:700px),screen and (max-height:500px) and (pointer:coarse){'
+      + P + '.wrap{padding-left:0!important;padding-right:0!important;max-width:none!important}'
+      + P + '.wrap>:not(.main){margin-left:12px!important;margin-right:12px!important}'
+      + P + '.wrap>.main{margin-left:0!important;margin-right:0!important}'
+      + P + '.main .post{box-sizing:border-box!important;width:auto!important;max-width:none!important;margin-left:0!important;margin-right:0!important;border-left:0!important;border-right:0!important;border-radius:0!important;padding-left:' + L + '!important;padding-right:' + G + '!important}'
+      + P + '.post-body [data-rl-sec="document"]{margin-left:0!important;margin-right:0!important;padding-left:0!important;padding-right:0!important;border:0!important;border-radius:0!important;box-shadow:none!important}'
+      + P + ':is(.rl-tabs,.rl-top,[data-rl-jumpnav]){transition:transform .25s ease,opacity .25s ease}'
+      + P.replace(']', '][data-rl-away]') + '.rl-tabs{transform:translateY(calc(100% + 44px))}'
+      + P.replace(']', '][data-rl-away]') + '[data-rl-jumpnav]{transform:translateY(-160%);opacity:0;pointer-events:none}'
+      + P.replace(']', '][data-rl-away]') + '.rl-top{opacity:0!important;pointer-events:none!important}}'
+      + '@media (prefers-reduced-motion:reduce){' + P + ':is(.rl-tabs,.rl-top,[data-rl-jumpnav]){transition:none}}';
+    D.head.appendChild(st); R.setAttribute('data-rl-full', '1');
+    var last = W.scrollY, run = 0;
+    var show = function () { run = 0; if (R.hasAttribute('data-rl-away')) R.removeAttribute('data-rl-away'); };
+    // the Jump to list stays while it is open
+    var open = function () { return Array.prototype.some.call(D.querySelectorAll('[data-rl-jumpnav]'), function (h) { return h.shadowRoot && h.shadowRoot.querySelector('[aria-expanded="true"]'); }); };
+    W.addEventListener('scroll', function () {
+      var y = Math.max(0, W.scrollY), d = y - last; last = y;
+      if (y < 160 || y + W.innerHeight > R.scrollHeight - 60) { show(); return; }
+      if (!d) return; run = (run > 0) === (d > 0) ? run + d : d;
+      if (run < -24) show(); else if (run > 48 && !R.hasAttribute('data-rl-away') && !open()) R.setAttribute('data-rl-away', '1');
+    }, { passive: true });
+    D.addEventListener('focusin', function (e) { if (e.target.closest && e.target.closest('.rl-tabs,[data-rl-jumpnav]')) show(); });
+  }
+
   function roots() { return Array.prototype.filter.call(D.querySelectorAll('.post-body,[data-rl-doc]'), function (r) { return !(r.parentElement && r.parentElement.closest('.post-body,[data-rl-doc]')) && !r.closest('[data-rl-sheet]'); }); }
   function editing(r) { return !!(r.closest('[contenteditable="true"],[data-doc-editor]') || r.querySelector('[contenteditable="true"]')); }
   function read(r) { if (editing(r)) { if (r.querySelector('[' + A + ']')) undo(r); return; } try { wrap(r); light(r); } catch (e) { if (W.console) console.warn('read', e); } }
@@ -88,7 +119,7 @@
       + '@media screen{'   // paper is printed without the backgrounds
       + AT + '[' + A + '~="white"][' + A + ']{color:#fff!important;-webkit-text-fill-color:#fff!important}'
       + AT + '[' + A + '~="dark"][' + A + ']{color:#15110d!important;-webkit-text-fill-color:#15110d!important}}';
-    D.head.appendChild(st); soon();
+    D.head.appendChild(st); soon(); try { phone(); } catch (e) {}
     new MutationObserver(function (M) { for (var i = 0; i < M.length; i++) { var t = M[i].target; if (t.nodeType === 1 && !t.closest('[data-rl-jumpnav],[data-rl-formbar],[data-rl-sheet]') && (t.closest('.post-body,[data-rl-doc]') || t.querySelector('.post-body,[data-rl-doc]'))) { soon(); return; } } }).observe(D.body, { childList: true, subtree: true });
     new MutationObserver(function () { roots().forEach(function (r) { if (editing(r)) undo(r); }); soon(); }).observe(D.body, { attributes: true, attributeFilter: ['contenteditable', 'data-doc-editor'], subtree: true });
     var th = ''; var look = function () { var r = getComputedStyle(D.documentElement), t = r.getPropertyValue('--rl-grad') + r.getPropertyValue('--red-600') + D.documentElement.className + (D.documentElement.getAttribute('data-theme') || ''); if (t !== th) { if (th) { undo(); soon(); } th = t; } };
