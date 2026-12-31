@@ -93,3 +93,23 @@
   // the theme makes its department buttons once the page has been read; this waits for them
   var tries = 0; (function go() { if ((D.readyState === 'loading' || (D.getElementById('rlDeptList') && !D.querySelector('.rl-chip'))) && tries++ < 120) return setTimeout(go, 40); start(); })();
 })(window, document);
+
+/* "Ask DakSi" in an arc around the outside of the blog's DakSi icon, as in the app: the round button at the foot of
+   the page on a computer, and the middle of the bottom bar on a phone. */
+(function (W, D) {
+  'use strict';
+  var n = 0;
+  var ring = function () { n++; return '<svg class="rl-dkring" width="100" height="100" viewBox="0 0 100 100" aria-hidden="true" focusable="false"><path id="rlDkA' + n + '" d="M15.5 50a34.5 34.5 0 0 1 69 0" fill="none"></path><text><textPath href="#rlDkA' + n + '" startOffset="50%">Ask DakSi</textPath></text></svg>'; };
+  var CSS = '.rl-dkring{position:absolute;left:50%;top:50%;width:100px;height:100px;max-width:none;margin:-50px 0 0 -50px;overflow:visible;pointer-events:none}.rl-dkring text{font:800 15px "Baloo 2",var(--font-body);letter-spacing:1.4px;text-anchor:middle;fill:var(--red-600);stroke:var(--rl-dkpage,#fff);stroke-width:5px;stroke-linejoin:round;paint-order:stroke}' +
+    'body:has(#dk-panel.on) #dk-fab .rl-dkring{display:none}#dk-fab{right:22px;bottom:18px;border-radius:50%}#dk-fab .dk-tile{border-radius:50%;background:linear-gradient(135deg,#E23A2E,#B30000 55%,#6E0000)}#dk-fab .dk-tile svg{transform:scale(.8)}#dk-fab .dk-tile rect{fill:none}' +
+    '.rl-tabs .dk i{position:relative;border-radius:50%;margin-top:-12px}.rl-tabs .dk>span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}';
+  var t = 0; (function go() {
+    var f = D.getElementById('dk-fab'), b = D.querySelector('.rl-tabs .dk i');
+    if ((!f || !b || D.readyState === 'loading') && t++ < 120) return setTimeout(go, 40);
+    if (!f && !b) return;
+    var s = D.createElement('style'); s.textContent = CSS; D.head.appendChild(s);
+    var g = getComputedStyle(D.body).backgroundColor; if (g && !/rgba\(.*, 0\)|transparent/.test(g)) D.documentElement.style.setProperty('--rl-dkpage', g);
+    if (f) f.insertAdjacentHTML('beforeend', ring());
+    if (b) b.insertAdjacentHTML('beforeend', ring());
+  })();
+})(window, document);
