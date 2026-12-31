@@ -146,10 +146,13 @@ body[data-route="read"]{padding-bottom:40px}
 .dk-a{padding:0 0 12px}
 .dk-ask{position:sticky;bottom:calc(70px + env(safe-area-inset-bottom,0px));display:flex;gap:8px;padding:8px 0;background:var(--paper)}
 .dk-ask .search{margin:0}
-.dk-fab{position:fixed;right:max(16px,env(safe-area-inset-right,0px));bottom:calc(84px + env(safe-area-inset-bottom,0px));z-index:55;display:grid;place-items:center;width:76px;height:76px;border-radius:50%;background:var(--accent-fill);color:var(--accent-ink);box-shadow:0 8px 20px rgba(0,0,0,.3)}
-.dk-fab text{font:800 12.5px var(--font-body);letter-spacing:.4px;fill:currentColor}
-.dk-fab:focus-visible,.dk-q:focus-visible,.dk-src:focus-visible,.dk-ref:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
-.dlbar ~ .dk-fab{bottom:calc(160px + env(safe-area-inset-bottom,0px))}
+.dk-fab{position:fixed;right:max(2px,env(safe-area-inset-right,0px));bottom:calc(72px + env(safe-area-inset-bottom,0px));z-index:55;width:100px;height:100px;pointer-events:none;color:var(--accent-ink)}
+.dk-fab .dk-disc{position:absolute;left:21px;top:21px;width:58px;height:58px;border-radius:50%;background:var(--accent-fill);box-shadow:0 6px 16px rgba(0,0,0,.3);display:grid;place-items:center;pointer-events:auto}
+.dk-fab .dk-ring{position:absolute;inset:0;overflow:visible}
+.dk-fab text{font:800 15px var(--font-body);letter-spacing:1.4px;text-anchor:middle;fill:var(--accent);stroke:var(--paper);stroke-width:5px;stroke-linejoin:round;paint-order:stroke;pointer-events:auto}
+.dk-fab:focus-visible{outline:0}.dk-fab:focus-visible .dk-disc{outline:3px solid var(--accent);outline-offset:2px}
+.dk-q:focus-visible,.dk-src:focus-visible,.dk-ref:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.dlbar ~ .dk-fab{bottom:calc(148px + env(safe-area-inset-bottom,0px))}
 .dgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
 .dcell{display:flex;flex-direction:column;gap:2px;text-align:left;padding:14px;border-radius:12px;border:0;background:var(--card);color:var(--ink);box-shadow:var(--shadow);cursor:pointer;font:inherit}
 .dcell b{font-family:var(--font-display);font-size:16px}.dcell small{color:var(--ink-soft)}
@@ -325,7 +328,7 @@ body[data-route="read"]{padding-bottom:40px}
 .blgtop:focus-visible,.blgcard:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 .rack>article{position:relative}
 .blgcard{position:absolute;right:8px;bottom:8px;display:grid;place-items:center;width:44px;height:44px;border-radius:50%;z-index:2}
-.blgcard:hover svg{transform:scale(1.1)}
+.rl-globe{display:block;flex:0 0 auto;width:1em;height:1em;border-radius:50%;background:radial-gradient(circle at 30% 24%,rgba(255,255,255,.75) 0,rgba(255,255,255,0) 34%),radial-gradient(circle at 40% 36%,rgba(4,24,70,0) 48%,rgba(4,24,70,.55) 100%),url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23fff' stroke-opacity='.5' stroke-width='.7'%3E%3Cpath d='M0 12H24M2 6.5H22M2 17.5H22M12 0V24'/%3E%3Cellipse cx='12' cy='12' rx='6' ry='12'/%3E%3C/svg%3E"),url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 24' width='48' height='24'%3E%3Cpath fill='%23F4FBFF' d='M0 22.2Q12 21 24 22T48 22.2V24H0Z'/%3E%3Cpath fill='%2346C24B' stroke='%232C9A3C' stroke-width='.5' stroke-linejoin='round' d='M1.9 3.2L4 2.5L7.3 2.7L11.3 2.4L13.3 3.5L11.6 4.1L13.3 4.9L13.6 3.7L15.6 4.3L16.5 5.1L15.2 6.1L14 6.9L13.2 8.5L12.3 8L11.1 8.5L11.5 9.6L12.4 9.2L12.9 10.8L11.3 10L9.9 9.1L8.8 7.9L7.5 6.5L6.1 4.3L3.3 4.3ZM16.7 1.1L21.1 1.3L20.8 2.7L18.1 4L16.8 2.8ZM13.6 10.9L15.7 10.7L17.3 11.9L19.3 12.9L18.7 14.9L16.4 16.9L14.9 19.2L14.1 17.6L14.7 14.4L13.2 12.7ZM21.9 8.3L23.2 7.3L25.3 7.1L28 7.9L29.7 10.4L30.8 10.5L29.3 12.7L28.7 15.1L26.7 16.5L25.6 14.1L25.2 11.6L22.9 11.3L21.7 10.1ZM22.8 7.1L23.7 6.1L24.5 5.1L25.2 4.4L24.7 3.9L26.4 2.7L29.3 3.1L32.7 2.5L37.3 1.7L42.7 2.3L47.9 2.9L45.6 4L44.8 5.1L42.7 4.8L41.1 6.7L40.1 7.2L40.1 8.3L38.4 9.3L38.3 10.5L37.7 11.7L37.1 10L36.1 9.1L35.3 9.5L34.7 10.5L34.3 10.9L33.7 9.6L32.8 8.7L31.6 8.5L31.5 9.6L29.9 10.3L28.7 8.1L28.8 7.2L27.6 7.1L27.1 7.2L25.9 6.4L24.4 6.4ZM39.2 14.9L41.3 13.6L42.1 14L42.9 13.5L44.4 15.6L43.5 17.2L41.5 16.3L39.3 16.5ZM36.8 11.3L38 12.8L39.3 13.1L39.7 11.6L38.4 11.9ZM41.6 12.1L43.5 12.8L43.9 13.3L41.9 12.8ZM41.5 7.7L42.8 7.1L43.1 6.3L42.4 7.1ZM23.2 5.2L24.1 5.1L23.6 4.3ZM29.9 15.2L30.7 14L30.3 15.3Z'/%3E%3C/svg%3E"),linear-gradient(#35B6F5,#0B63C9);background-size:auto,auto,1em 1em,2em 1em,auto;background-repeat:no-repeat,no-repeat,no-repeat,repeat-x,no-repeat;background-position:0 0,0 0,0 0,-.93em 0,0 0;box-shadow:0 0 0 1.5px #FFCB05,0 1px 4px rgba(4,24,70,.45)}:is(a,button):is(:hover,:focus-visible,:active)>.rl-globe{animation:rl-globe 3.2s linear infinite}@keyframes rl-globe{from{background-position:0 0,0 0,0 0,-.93em 0,0 0}to{background-position:0 0,0 0,0 0,1.07em 0,0 0}}
 .rack>article.onblog>:nth-last-child(2){padding-right:44px}
 @media (min-width:900px){.rack{grid-template-columns:repeat(2,minmax(0,1fr))!important}}
 
@@ -731,7 +734,7 @@ body{background-image:radial-gradient(circle at 1px 1px,var(--rule) 1px,transpar
       '</g></svg>';
   };
 })();
-window.RL_BLG_TOP = '<a class="blgtop" href="https://postalrulings.blogspot.com/" target="_blank" rel="noopener" title="Blog of Postal Rulings" aria-label="Blog of Postal Rulings"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true" style="display:block"><rect width="24" height="24" rx="4.6" fill="#F06A00"/><path fill="#fff" d="M9 4.6h3a4.6 4.6 0 0 1 4.6 4.4c0 .6.4 1 1 1h.8c.6 0 1 .4 1 1v4a4.4 4.4 0 0 1-4.4 4.4H9A4.4 4.4 0 0 1 4.6 15V9A4.4 4.4 0 0 1 9 4.6Z"/><path d="M9.2 9.3h3M9.2 14.8h5.6" stroke="#F06A00" stroke-width="1.9" stroke-linecap="round"/></svg></a>';
+window.RL_BLG_TOP = '<a class="blgtop" href="https://postalrulings.blogspot.com/" target="_blank" rel="noopener" title="Blog of Postal Rulings" aria-label="Blog of Postal Rulings"><span class="rl-globe" aria-hidden="true" style="font-size:26px"></span></a>';
 window.RL_THEME = {
   header: function () {
     return '<header class="mast"><div class="stamp" aria-hidden="true"><img class="logo" src="icons/icon-192.png" alt=""></div>' +
@@ -5608,6 +5611,7 @@ window.RLDocFix = (function () {
     if (html) return '<div class="docpaper" data-rl-doc="1" style="' + paperStyle() + '">' + sanitize(html) + '</div>';
     return '<div class="docpaper plain" data-rl-doc="1" style="' + paperStyle() + '">' + esc(text) + '</div>';
   }
+  C.paper = function (html, text) { return html ? docPaper(html) : plainPaper(text || ''); };   // for the check of all posts (rl-check.js)
   // The index made by hand for the open post, for the "Jump to" list (rl-jump.js).
   window.RLMarksFor = function () { try { var b = document.getElementById('sumbody'), i = b && b.getAttribute('data-id'), o = i && C.state.ovFull && C.state.ovFull[i]; return (o && o.marks) || null; } catch (e) { return null; } };
   function fixSum(html) { var out = sanitize(html); try { if (window.RLDocFix) out = window.RLDocFix.summary(out); } catch (e) {} try { if (window.RLPageClean && window.RLPageClean.mobile) out = window.RLPageClean.mobile(out); } catch (e) {} return out; }
@@ -6891,7 +6895,7 @@ window.RLDocFix = (function () {
     else if (r === 'admin') { route = 'admin'; view = adminView(); }
     else view = homeView();
     app.innerHTML = '<main class="wrap">' + view + '</main>' + T.nav(route === 'read' ? '' : route) +
-      (route === 'home' || route === 'search' || route === 'saved' || route === 'alerts' ? '<a class="dk-fab" href="#daksi" aria-label="Ask DakSi"><svg width="76" height="76" viewBox="0 0 76 76" aria-hidden="true"><path id="dkArc" d="M11.5 40a26.5 26.5 0 0 1 53 0" fill="none"></path><text text-anchor="middle"><textPath href="#dkArc" startOffset="50%">Ask DakSi</textPath></text><g transform="translate(25 29)" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="20" height="15.5" rx="2"></rect><path d="m3 7.4 10 6.6 10-6.6"></path></g></svg></a>' : '');
+      (route === 'home' || route === 'search' || route === 'saved' || route === 'alerts' ? '<a class="dk-fab" href="#daksi" aria-label="Ask DakSi"><svg class="dk-ring" width="100" height="100" viewBox="0 0 100 100" aria-hidden="true"><path id="dkArc" d="M15.5 50a34.5 34.5 0 0 1 69 0" fill="none"></path><text><textPath href="#dkArc" startOffset="50%">Ask DakSi</textPath></text></svg><span class="dk-disc"><svg width="30" height="30" viewBox="-15 -15 30 30" aria-hidden="true"><g transform="translate(-13 -13)" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="20" height="15.5" rx="2"></rect><path d="m3 7.4 10 6.6 10-6.6"></path></g></svg></span></a>' : '');
     document.body.setAttribute('data-route', route);
     var on = document.querySelector('.chip[aria-pressed="true"]');
     // Bring the chosen chip into view inside its row only; the page itself must not move.
