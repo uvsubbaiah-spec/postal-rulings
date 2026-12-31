@@ -114,6 +114,8 @@ body[data-route="read"]{padding-bottom:40px}
 .pbar{display:flex;justify-content:flex-end;align-items:center;gap:8px;margin:0 0 8px}
 .pbtn{display:inline-grid;place-items:center;width:40px;height:40px;border-radius:50%;background:var(--accent-fill);color:var(--accent-ink);font:800 16px var(--font-body);text-decoration:none}
 .pbtn:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.pcorner{display:none}
+@media (max-width:760px){.wrap{position:relative}.pcorner{display:inline-grid;position:absolute;top:0;right:0;z-index:3}.pcorner+.page{padding-right:54px}.pcorner.in{top:12px;right:12px;background:var(--accent-ink);color:var(--accent-fill)}.pcorner.in+.phead{padding-right:62px}.pcorner.in~* .sumhero-h,.pcorner.in~* .sumhero-k{padding-right:50px}.pcorner.in~* .sumhero-h{font-size:clamp(20px,6vw,28px)}}
 .pcard{background:var(--card);border-radius:16px;padding:18px;box-shadow:var(--shadow);margin:0 0 16px}
 .prow{display:flex;align-items:center;gap:14px;margin-bottom:12px}
 .pavatar{display:grid;place-items:center;width:52px;height:52px;border-radius:50%;background:var(--accent-fill);color:var(--accent-ink);font:800 22px var(--font-display);flex:0 0 auto}
@@ -492,7 +494,8 @@ h1,h2{letter-spacing:-.01em}
 .nav a[aria-current="page"]{background:#EAF1FF;color:var(--accent)}
 .pdf{box-shadow:0 8px 18px -10px rgba(47,107,255,.7)}
 .dk-fab .dk-disc{background:linear-gradient(135deg,var(--sky2),var(--sky1))}
-@media (max-width:760px){.hero-grid{grid-template-columns:1fr}.hero-r{order:-1}.crystal{max-width:300px}.toplinks{display:none}.topbar2{gap:6px;flex-wrap:nowrap}.topbar2 .blgtop{margin-left:auto;flex:0 0 auto}.brand{min-width:0;font-size:15px;letter-spacing:.04em;white-space:nowrap}.pill{padding:0 14px;flex:0 0 auto}.count{font-size:36px}}
+@media (max-width:760px){.hero-grid{grid-template-columns:1fr}.hero-r{order:-1}.crystal{max-width:300px}.toplinks{display:none}.topbar2{gap:6px;flex-wrap:nowrap}.topbar2 .blgtop{margin-left:auto;flex:0 0 auto}.brand{min-width:0;font-size:15px;letter-spacing:.04em;white-space:nowrap}.pill{padding:0 14px;flex:0 0 auto}.ppill{width:40px;height:40px;min-height:0;padding:0;border-radius:50%;background:#fff;color:#1f4fd8;border:0;justify-content:center}.ppill .pp-t{display:none}.ppill .pp-i{display:grid;place-items:center;font-size:17px;font-weight:800}.count{font-size:36px}}
+@media (min-width:761px){.ppill .pp-i{display:none}}
 .nav a{font-size:9px;letter-spacing:-.02em;padding-left:0;padding-right:0}
 
 /* Compact hero: the page's content starts within the first screen */
@@ -818,7 +821,7 @@ window.RL_THEME = (function () {
       return '<header class="hero"><div class="hero-in">' +
         '<div class="topbar2"><a class="brand" href="#home"><img src="icons/icon-192.png" alt=""><span>POSTAL RULINGS</span></a>' +
         '<nav class="toplinks" aria-label="Sections"><a href="#search">Search</a><a href="#depts">Departments</a><a href="#summary">Summary</a><a href="#rates">CGHS rates</a><a href="#daksi">Ask DakSi</a></nav>' +
-        window.RL_BLG_TOP + '<a class="pill" href="#profile">' + (ctx.initial ? 'Profile · ' + esc(ctx.initial) : 'Profile') + '</a></div>' +
+        window.RL_BLG_TOP + '<a class="pill ppill" href="#profile" aria-label="Profile"><span class="pp-t">' + (ctx.initial ? 'Profile · ' + esc(ctx.initial) : 'Profile') + '</span><span class="pp-i">' + (ctx.initial ? esc(ctx.initial) : '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg>') + '</span></a></div>' +
         '<div class="hero-grid"><div class="hero-l"><p class="eyebrow">Department of Posts · always current</p>' +
         '<h1>Every Postal Ruling, One Search Away</h1>' +
         '<p class="lead">Orders, circulars and rulings with summaries, status and amendment history. CGHS hospitals and rates, pay fixation and DakSi answers in the same place.</p>' +
@@ -4900,6 +4903,11 @@ window.RLDocFix = (function () {
   function initials(p) { var n = String(p.name || p.email || p.mobile || '').trim(); return n ? n.charAt(0).toUpperCase() : ''; }
   // The blog, in the top menu.
   var BLG_TOP = window.RL_BLG_TOP;
+  // On phones: the round profile icon in the top right corner of the main pages (in = on the coloured band).
+  function profileCorner(on) {
+    var ini = initials(C.profile());
+    return '<a class="pbtn pcorner' + (on ? ' in' : '') + '" href="#profile" aria-label="Profile">' + (ini ? esc(ini) : svgI('<circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/>')) + '</a>';
+  }
   function profileBtn() {
     var p = C.profile(), ini = initials(p);
     return '<div class="pbar">' + BLG_TOP + '<a class="pbtn" href="#profile" aria-label="Profile">' + (ini ? esc(ini) :
@@ -6985,14 +6993,14 @@ window.RLDocFix = (function () {
     var r = (location.hash || '#home').replace(/^#/, '');
     var view, route = 'home';
     if (r.indexOf('read/') === 0) { route = 'read'; view = readView(decodeURIComponent(r.slice(5))); }
-    else if (r === 'search') { route = 'search'; view = searchView(); }
-    else if (r === 'saved') { route = 'saved'; view = savedView(); }
+    else if (r === 'search') { route = 'search'; view = profileCorner() + searchView(); }
+    else if (r === 'saved') { route = 'saved'; view = profileCorner() + savedView(); }
     else if (r === 'profile') { route = 'profile'; view = profileView(); }
     else if (r === 'daksi') { route = 'daksi'; view = daksiView(); }
-    else if (r === 'depts') { route = 'depts'; view = deptsView(); }
+    else if (r === 'depts') { route = 'depts'; view = profileCorner(true) + deptsView(); }
     else if (r === 'subjects' || r.indexOf('subject/') === 0) { route = 'subjects'; view = '<div data-rl-subjects="' + esc(r.slice(8).replace(/^\//, '')) + '"></div>'; }   // rl-groups.js
-    else if (r === 'summary') { route = 'summary'; view = summaryView(); }
-    else if (r === 'alerts') { route = 'alerts'; view = alertsView(); }
+    else if (r === 'summary') { route = 'summary'; view = profileCorner(true) + summaryView(); }
+    else if (r === 'alerts') { route = 'alerts'; view = profileCorner() + alertsView(); }
     else if (r === 'cghs') { route = 'cghs'; view = cghsView(); }
     else if (r === 'rates') { route = 'rates'; view = ratesView(); }
     else if (r === 'admin') { route = 'admin'; view = adminView(); }

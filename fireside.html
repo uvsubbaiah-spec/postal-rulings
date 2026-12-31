@@ -114,6 +114,8 @@ body[data-route="read"]{padding-bottom:40px}
 .pbar{display:flex;justify-content:flex-end;align-items:center;gap:8px;margin:0 0 8px}
 .pbtn{display:inline-grid;place-items:center;width:40px;height:40px;border-radius:50%;background:var(--accent-fill);color:var(--accent-ink);font:800 16px var(--font-body);text-decoration:none}
 .pbtn:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.pcorner{display:none}
+@media (max-width:760px){.wrap{position:relative}.pcorner{display:inline-grid;position:absolute;top:0;right:0;z-index:3}.pcorner+.page{padding-right:54px}.pcorner.in{top:12px;right:12px;background:var(--accent-ink);color:var(--accent-fill)}.pcorner.in+.phead{padding-right:62px}.pcorner.in~* .sumhero-h,.pcorner.in~* .sumhero-k{padding-right:50px}.pcorner.in~* .sumhero-h{font-size:clamp(20px,6vw,28px)}}
 .pcard{background:var(--card);border-radius:16px;padding:18px;box-shadow:var(--shadow);margin:0 0 16px}
 .prow{display:flex;align-items:center;gap:14px;margin-bottom:12px}
 .pavatar{display:grid;place-items:center;width:52px;height:52px;border-radius:50%;background:var(--accent-fill);color:var(--accent-ink);font:800 22px var(--font-display);flex:0 0 auto}
@@ -4751,6 +4753,11 @@ window.RLDocFix = (function () {
   function initials(p) { var n = String(p.name || p.email || p.mobile || '').trim(); return n ? n.charAt(0).toUpperCase() : ''; }
   // The blog, in the top menu.
   var BLG_TOP = window.RL_BLG_TOP;
+  // On phones: the round profile icon in the top right corner of the main pages (in = on the coloured band).
+  function profileCorner(on) {
+    var ini = initials(C.profile());
+    return '<a class="pbtn pcorner' + (on ? ' in' : '') + '" href="#profile" aria-label="Profile">' + (ini ? esc(ini) : svgI('<circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/>')) + '</a>';
+  }
   function profileBtn() {
     var p = C.profile(), ini = initials(p);
     return '<div class="pbar">' + BLG_TOP + '<a class="pbtn" href="#profile" aria-label="Profile">' + (ini ? esc(ini) :
@@ -6836,14 +6843,14 @@ window.RLDocFix = (function () {
     var r = (location.hash || '#home').replace(/^#/, '');
     var view, route = 'home';
     if (r.indexOf('read/') === 0) { route = 'read'; view = readView(decodeURIComponent(r.slice(5))); }
-    else if (r === 'search') { route = 'search'; view = searchView(); }
-    else if (r === 'saved') { route = 'saved'; view = savedView(); }
+    else if (r === 'search') { route = 'search'; view = profileCorner() + searchView(); }
+    else if (r === 'saved') { route = 'saved'; view = profileCorner() + savedView(); }
     else if (r === 'profile') { route = 'profile'; view = profileView(); }
     else if (r === 'daksi') { route = 'daksi'; view = daksiView(); }
-    else if (r === 'depts') { route = 'depts'; view = deptsView(); }
+    else if (r === 'depts') { route = 'depts'; view = profileCorner(true) + deptsView(); }
     else if (r === 'subjects' || r.indexOf('subject/') === 0) { route = 'subjects'; view = '<div data-rl-subjects="' + esc(r.slice(8).replace(/^\//, '')) + '"></div>'; }   // rl-groups.js
-    else if (r === 'summary') { route = 'summary'; view = summaryView(); }
-    else if (r === 'alerts') { route = 'alerts'; view = alertsView(); }
+    else if (r === 'summary') { route = 'summary'; view = profileCorner(true) + summaryView(); }
+    else if (r === 'alerts') { route = 'alerts'; view = profileCorner() + alertsView(); }
     else if (r === 'cghs') { route = 'cghs'; view = cghsView(); }
     else if (r === 'rates') { route = 'rates'; view = ratesView(); }
     else if (r === 'admin') { route = 'admin'; view = adminView(); }
