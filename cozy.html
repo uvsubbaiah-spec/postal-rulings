@@ -1185,10 +1185,34 @@ var RLPdfX = (function () {
       });
     })).then(function (l) { return l.filter(Boolean); });
   }
+  // rl-pdf.js sets the document out as printed (fonts, sizes, colours, alignment, pictures at their size): one file for
+  // all four looks, fetched when a PDF is read. Without it, or for a scan, the plain reading below is used.
+  var layP = null, freshAt = 0;
+  function lay() {
+    if (window.RLPdfLay) return Promise.resolve(window.RLPdfLay);
+    if (!layP) layP = new Promise(function (res) {
+      var f = document.querySelector('script[src*="rl-forms.js"]'), s = document.createElement('script');
+      s.src = f ? f.src.replace(/rl-forms\.js.*$/, 'rl-pdf.js') : 'rl-pdf.js';
+      s.onload = function () { res(window.RLPdfLay || null); }; s.onerror = function () { layP = null; res(null); };
+      document.head.appendChild(s);
+    });
+    return layP;
+  }
   function extract(data) {
     return lib().then(function (pdfjs) {
-      return pdfjs.getDocument({ data: data, isEvalSupported: false, disableFontFace: true }).promise;
+      return pdfjs.getDocument({ data: data, isEvalSupported: false, disableFontFace: true, fontExtraProperties: true }).promise;
     }).then(function (pdf) {
+      return lay().then(function (L) { return L ? L.read(pdf, window.pdfjsLib).catch(function () { return null; }) : null; }).then(function (r) { return r || plain(pdf); });
+    });
+  }
+  // PDFs added from 2027 on are set out as printed by themselves while the admin has the app open.
+  function fresh(h) {
+    if (Date.now() - freshAt < 60000) return; freshAt = Date.now();
+    var l = (h.items() || []).filter(function (x) { return String(x.date || '') >= '2027' && (!x.mimeType || /pdf/i.test(x.mimeType)) && !/\.(docx?|rtf|odt|png|jpe?g|gif|webp|heic|bmp|tiff?)$/i.test(x.file || x.name || ''); });
+    if (l.length) setTimeout(function () { lay().then(function (L) { if (L) L.fresh(h, l, extractBase64); }); }, 5000);
+  }
+  function plain(pdf) {
+    return Promise.resolve().then(function () {
       var pages = [], p = Promise.resolve();
       for (var n = 1; n <= pdf.numPages; n++) (function (n) {
         p = p.then(function () { return pdf.getPage(n); }).then(function (page) {
@@ -1233,7 +1257,7 @@ var RLPdfX = (function () {
     for (var i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i);
     return extract(u8);
   }
-  return { base: BASE, extract: extract, extractBase64: extractBase64 };
+  return { base: BASE, extract: extract, extractBase64: extractBase64, fresh: fresh };
 })();
 if (typeof window !== 'undefined') window.RLPdfX = RLPdfX;
 
@@ -1854,6 +1878,7 @@ if (typeof window !== 'undefined') window.RLPdfX = RLPdfX;
   }
   function clean(h) {
     if (!h || typeof DOMParser === 'undefined' || !/<\w/.test(h)) return h;
+    if (/^\s*<div\b[^>]*\bdata-rl-pdf="1"/.test(h)) return h;   // read by rl-pdf.js, which left the page lines out by their place on the page
     var d;
     try { d = new DOMParser().parseFromString('<div id="rl-pc">' + h + '</div>', 'text/html').getElementById('rl-pc'); } catch (e) { return h; }
     if (!d) return h;
@@ -2078,7 +2103,7 @@ if (typeof window !== 'undefined') window.RLPdfX = RLPdfX;
   }
   // The page lines only, taken out of a post that is on screen (the blog).
   function feet(root) {
-    var L = [].slice.call(root.querySelectorAll('p,div,h1,h2,h3,h4,h5,h6,li')).filter(function (el) { return !el.closest('table,[data-rl-formbar],[data-rl-jumpnav]') && !el.querySelector('p,div,h1,h2,h3,h4,h5,h6,li,table,img'); });
+    var L = [].slice.call(root.querySelectorAll('p,div,h1,h2,h3,h4,h5,h6,li')).filter(function (el) { return !el.closest('table,[data-rl-formbar],[data-rl-jumpnav],[data-rl-pdf="1"]') && !el.querySelector('p,div,h1,h2,h3,h4,h5,h6,li,table,img'); });
     var bs = beside(root), S = scan(L.map(txt), place(L, root)), n = 0;
     if (bs) { var hadt = L.map(txt); bs(); n = 1; L.forEach(function (el, i) { if (hadt[i] && !txt(el)) S.gone[i] = 1; }); }
     var was = false, pv = null;
@@ -6897,8 +6922,14 @@ window.RLDocFix = (function () {
     var a = e.target && e.target.closest && e.target.closest('a[href="#admin"]');
     if (a && !isAdmin()) { e.preventDefault(); admSheet(); }
   }, true);
+  // New PDFs: set out as printed by themselves (rl-pdf.js).
+  function pxFresh() {
+    if (!isAdmin() || !window.RLPdfX || !window.RLPdfX.fresh) return;
+    window.RLPdfX.fresh({ endpoint: ep(), pin: admPin(), items: function () { return C.state.items; }, saved: function (id, res) { C.state.text[id] = { html: res.html, text: res.text }; } });
+  }
   function render() {
     var r = (location.hash || '#home').replace(/^#/, '');
+    pxFresh();
     var view, route = 'home';
     if (r.indexOf('read/') === 0) { route = 'read'; view = readView(decodeURIComponent(r.slice(5))); }
     else if (r === 'search') { route = 'search'; view = profileCorner() + searchView(); }

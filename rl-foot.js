@@ -616,6 +616,7 @@
   }
   function clean(h) {
     if (!h || typeof DOMParser === 'undefined' || !/<\w/.test(h)) return h;
+    if (/^\s*<div\b[^>]*\bdata-rl-pdf="1"/.test(h)) return h;   // read by rl-pdf.js, which left the page lines out by their place on the page
     var d;
     try { d = new DOMParser().parseFromString('<div id="rl-pc">' + h + '</div>', 'text/html').getElementById('rl-pc'); } catch (e) { return h; }
     if (!d) return h;
@@ -840,7 +841,7 @@
   }
   // The page lines only, taken out of a post that is on screen (the blog).
   function feet(root) {
-    var L = [].slice.call(root.querySelectorAll('p,div,h1,h2,h3,h4,h5,h6,li')).filter(function (el) { return !el.closest('table,[data-rl-formbar],[data-rl-jumpnav]') && !el.querySelector('p,div,h1,h2,h3,h4,h5,h6,li,table,img'); });
+    var L = [].slice.call(root.querySelectorAll('p,div,h1,h2,h3,h4,h5,h6,li')).filter(function (el) { return !el.closest('table,[data-rl-formbar],[data-rl-jumpnav],[data-rl-pdf="1"]') && !el.querySelector('p,div,h1,h2,h3,h4,h5,h6,li,table,img'); });
     var bs = beside(root), S = scan(L.map(txt), place(L, root)), n = 0;
     if (bs) { var hadt = L.map(txt); bs(); n = 1; L.forEach(function (el, i) { if (hadt[i] && !txt(el)) S.gone[i] = 1; }); }
     var was = false, pv = null;

@@ -262,7 +262,7 @@ touch(k).forEach(function (c) { if ((M.u[c] || 0) >= 20) add(c, true); });
       var R = { t: tb, i: ti, G: G, name: name, full: full.length }; tb.__r = R;
       if (h >= 2 && w >= 2 && full.length >= 4) {
         var bare = full.filter(function (c) { var s = getComputedStyle(c); return !['Top', 'Right', 'Bottom', 'Left'].some(function (e) { return parseFloat(s['border' + e + 'Width']) && !/none|hidden/.test(s['border' + e + 'Style']); }); });
-        if (bare.length > full.length * 0.5) (h >= 3 && full.length >= cells.length * 0.6 && one(tb.textContent).length < full.length * 90 ? noLine : noLine2).push(R);
+        if (bare.length > full.length * 0.5 && !tb.closest('[data-rl-pdf="1"]')) (h >= 3 && full.length >= cells.length * 0.6 && one(tb.textContent).length < full.length * 90 ? noLine : noLine2).push(R);
       }
       var short = G.filter(function (r) { var n = 0; for (var i = 0; i < w; i++) if (r[i]) n++; return n < w; });
       if (w >= 2 && h >= 2 && short.length) { R.short = short.length; uneven.push(R); }
