@@ -2050,7 +2050,7 @@ if (typeof window !== 'undefined') window.RLPdfX = RLPdfX;
   // deep indents are reduced and empty lines are dropped.
   function phone(d) {
     var w = (W.innerWidth || (W.screen && W.screen.width) || 1024);
-    if (w >= 640) return false;
+    if (w >= 640 || W.RLWide) return false;   // RLWide: the checker asks for the full layout
     var ch = false;
     [].slice.call(d.querySelectorAll('p,div,li,h1,h2,h3,h4,h5,h6,blockquote')).forEach(function (el) {
       if (el.closest('table')) return;
@@ -2198,7 +2198,7 @@ if (typeof window !== 'undefined') window.RLPdfX = RLPdfX;
   }
   // Run last, on the finished post, after each reader's own layout steps.
   function mobile(h) {
-    if (!h || typeof DOMParser === 'undefined' || (W.innerWidth || 1024) >= 640) return h;
+    if (!h || typeof DOMParser === 'undefined' || W.RLWide || (W.innerWidth || 1024) >= 640) return h;
     var d; try { d = new DOMParser().parseFromString('<div id="rl-pm">' + h + '</div>', 'text/html').getElementById('rl-pm'); } catch (e) { return h; }
     if (!d) return h;
     var a = phone(d), b = trimEnd(d);
@@ -3043,7 +3043,7 @@ if (typeof window !== 'undefined') window.RLPdfX = RLPdfX;
     });
     return out;
   }
-  function readCanvas(cv, onp) {
+  function bestRead(cv, onp) {
     function ocr(c) { return worker(onp).then(function (w) { return w.recognize(c, {}, { blocks: true, text: true }); }).then(function (r) { return r.data.blocks || []; }); }
     function shape(c, bl) {            // the page set flat, or null when it already is
       var bend = null, out, o2 = c.__orig || c;
@@ -3064,7 +3064,12 @@ if (typeof window !== 'undefined') window.RLPdfX = RLPdfX;
         var c3 = shape(c2, b2); if (!c3) return o;      // a strongly curled page is set flat in two steps
         return ocr(c3).then(function (b3) { return sureWords(b3) > sureWords(b2) ? { cv: c3, bl: b3 } : o; });
       });
-    }).then(function (o) {
+    });
+  }
+  // One page as lines of words with their places, for the check of a post against its original file (rl-source.js)
+  function words(cv, onp) { return bestRead(prep(cv), onp).then(function (o) { return { cv: o.cv.__orig || o.cv, lines: wordsOf(o.bl) }; }); }
+  function readCanvas(cv, onp) {
+    return bestRead(cv, onp).then(function (o) {
       var opt = { crop: cropper(o.cv.__orig || o.cv), debug: !!W.RLScanX_DEBUG }, r = layout(canvasPage(o.cv), o.bl, opt), hl = r.holes.slice(0, 60);
       if (!hl.length) return { o: o, r: r };
       return worker(onp).then(function (w) {
@@ -3260,7 +3265,7 @@ if (typeof window !== 'undefined') window.RLPdfX = RLPdfX;
     box.querySelector('[data-k="reset"]').onclick = function () { if (!W.confirm('Look at every post again from the start? Posts already laid out are skipped quickly.')) return; run = { done: {}, saved: 0, kept: 0, failed: 0 }; stPut(run); paint(); };
     paint();
   }
-  W.RLScanX = { layout: layout, readImage: readImage, readPdf: readPdf, readPost: readPost, savePost: savePost, wordsNow: wordsNow, count: count, less: less, plainSaved: plainSaved, panel: panel, done: done, imageUrl: imageUrl, isImage: isImage };
+  W.RLScanX = { words: words, layout: layout, readImage: readImage, readPdf: readPdf, readPost: readPost, savePost: savePost, wordsNow: wordsNow, count: count, less: less, plainSaved: plainSaved, panel: panel, done: done, imageUrl: imageUrl, isImage: isImage };
 })(typeof window !== 'undefined' ? window : globalThis);
 // Laptop / desktop: Classic fills the screen, and every design can show its phone layout in a phone frame.
 (function (W) {

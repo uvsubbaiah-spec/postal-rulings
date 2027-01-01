@@ -709,7 +709,7 @@
   // deep indents are reduced and empty lines are dropped.
   function phone(d) {
     var w = (W.innerWidth || (W.screen && W.screen.width) || 1024);
-    if (w >= 640) return false;
+    if (w >= 640 || W.RLWide) return false;   // RLWide: the checker asks for the full layout
     var ch = false;
     [].slice.call(d.querySelectorAll('p,div,li,h1,h2,h3,h4,h5,h6,blockquote')).forEach(function (el) {
       if (el.closest('table')) return;
@@ -857,7 +857,7 @@
   }
   // Run last, on the finished post, after each reader's own layout steps.
   function mobile(h) {
-    if (!h || typeof DOMParser === 'undefined' || (W.innerWidth || 1024) >= 640) return h;
+    if (!h || typeof DOMParser === 'undefined' || W.RLWide || (W.innerWidth || 1024) >= 640) return h;
     var d; try { d = new DOMParser().parseFromString('<div id="rl-pm">' + h + '</div>', 'text/html').getElementById('rl-pm'); } catch (e) { return h; }
     if (!d) return h;
     var a = phone(d), b = trimEnd(d);
