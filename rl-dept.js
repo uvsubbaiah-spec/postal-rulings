@@ -6,6 +6,12 @@
   'use strict';
   if (W.RLDept) return;
   var me = D.currentScript && D.currentScript.src, BASE = me ? me.replace(/rl-dept\.js.*$/, '') : '';
+  // The top bar's "Pay fixation" button now leads to Postal Tools, where pay fixation stands beside the claim forms and the fund reports.
+  [].forEach.call(D.querySelectorAll('a.rlpaybtn'), function (a) {
+    a.href = BASE + 'postal-tools.html'; a.title = 'Postal Tools: pay fixation, claim forms and APT fund reports';
+    var g = a.querySelector('svg'); if (g) g.innerHTML = '<path d="M14.7 6.3a4 4 0 0 0-5.4 5.1L3.5 17.2a1.5 1.5 0 0 0 0 2.1l1.2 1.2a1.5 1.5 0 0 0 2.1 0l5.8-5.8a4 4 0 0 0 5.1-5.4l-2.6 2.6-2.5-.5-.5-2.5z"></path>';
+    [].forEach.call(a.childNodes, function (n) { if (n.nodeType === 3 && /pay fixation/i.test(n.nodeValue)) n.nodeValue = 'Postal Tools'; });
+  });
   var form = D.getElementById('rlSearchForm'), box = D.getElementById('rlSearchInput'); if (!form || !box) return;
   W.RLDept = 1;
   var esc = function (s) { return String(s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); };
@@ -47,7 +53,10 @@
   }
   function open(on) {
     pan.hidden = !on; btn.setAttribute('aria-expanded', String(on)); if (!on) return;
-    if (!count) fetch(BASE + 'rl-blog.json').then(function (r) { return r.json(); }).then(function (j) { count = {}; total = j.p.length; j.p.forEach(function (p) { p[3].forEach(function (i) { var n = j.l[i].trim(); count[n] = (count[n] || 0) + 1; }); }); numbers(); }).catch(function () {});
+    if (!count) fetch(BASE + 'rl-blog.json').then(function (r) { return r.json(); }).then(function (j) { count = {}; total = j.p.length; j.p.forEach(function (p) { p[3].forEach(function (i) { var n = j.l[i].trim(); count[n] = (count[n] || 0) + 1; }); }); numbers(); return j; }).then(function (j) {
+      var go = function () { W.RLMore().then(function (m) { var have = {}; j.p.forEach(function (p) { have[p[0]] = 1; }); m.p.forEach(function (a) { if (have[a[0]]) return; total++; a[3].forEach(function (n) { count[n] = (count[n] || 0) + 1; }); }); numbers(); }); };
+      if (W.RLMore) return go(); var s = D.createElement('script'); s.src = BASE + 'rl-more.js'; s.onload = go; D.head.appendChild(s);
+    }).catch(function () {});
   }
   function toList() {   // the rulings that were asked for, not the introduction above them
     var g = D.querySelector('.rl-home') || D.getElementById('rlGrid'); if (g && chips) { var y = form.getBoundingClientRect().top + W.scrollY - 12; W.scrollTo({ top: Math.max(0, y), behavior: 'smooth' }); }

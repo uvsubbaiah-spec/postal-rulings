@@ -144,7 +144,11 @@
     P = j.p.map(function (a, i) { return { id: a[0], u: a[1], t: a[2], l: a[3].map(function (n) { return j.l[n].trim(); }), k: a[4], i: i }; });
     draw();
     var n = 0;
-    return pages('&orderby=updated&updated-min=' + encodeURIComponent(j.at), 6, function (e) { add(e); n++; }).then(function () { return feed('', 1, 1); }).then(function (f) {
+    // posts of the bulk run (rl-more.js) first, then what the blog's own feed has besides
+    return need('rl-more.js', function () { return !!W.RLMore; }).then(function () { return W.RLMore(); }).then(function (m) {
+      var have = {}; P.forEach(function (p) { have[p.id] = 1; });
+      m.p.forEach(function (a) { if (!have[a[0]]) { P.push({ id: a[0], u: a[1], t: a[2], l: a[3], k: a[4], i: -1 }); n++; } }); if (n) draw();
+    }).catch(function () {}).then(function () { return pages('&orderby=updated&updated-min=' + encodeURIComponent(j.at), 6, function (e) { add(e); n++; }); }).then(function () { return feed('', 1, 1); }).then(function (f) {
       total = +((f.openSearch$totalResults || {}).$t || 0); if (n || total < P.length) draw();
     });
   }).catch(function (e) { if (W.console) console.warn('rl-blog', e); });

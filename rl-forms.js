@@ -17,6 +17,8 @@
   if (me && !W.RLBlogged && !/blogspot/.test(location.hostname)) { var jb = D.createElement('script'); jb.src = me.replace(/rl-forms\.js/, 'rl-blogged.js'); jb.async = false; D.head.appendChild(jb); }   // which rulings are on the blog
   // the check of spelling, fonts, tables and alignment: fetched only when the administrator's page shows its box
   if (me && !/blogspot/.test(location.hostname)) { var mc = new MutationObserver(function () { if (!D.querySelector('[data-rl-check]')) return; mc.disconnect(); var jc = D.createElement('script'); jc.src = me.replace(/rl-forms\.js/, 'rl-check.js'); D.head.appendChild(jc); }); mc.observe(D.documentElement, { childList: true, subtree: true }); }
+  // and bulk publishing to the blog, in the same way
+  if (me && !/blogspot/.test(location.hostname)) { var mb = new MutationObserver(function () { if (!D.querySelector('[data-rl-bulk]')) return; mb.disconnect(); var ju = D.createElement('script'); ju.src = me.replace(/rl-forms\.js/, 'rl-bulk.js'); D.head.appendChild(ju); }); mb.observe(D.documentElement, { childList: true, subtree: true }); }
   if (me && !W.RLDept && /blogspot/.test(location.hostname)) { var je = D.createElement('script'); je.src = me.replace(/rl-forms\.js/, 'rl-dept.js'); je.async = false; D.head.appendChild(je); }   // the departments beside the blog's search box
   // and what search engines read about a post on the blog
   if (me && !W.RLSeo && /blogspot/.test(location.hostname)) { var js2 = D.createElement('script'); js2.src = me.replace(/rl-forms\.js/, 'rl-seo.js'); js2.async = false; D.head.appendChild(js2); }

@@ -5496,8 +5496,7 @@ window.RLDocFix = (function () {
       { href: '#subjects', title: 'Rulings by subject', sub: 'Connected orders together, newest first', icon: 'subj' },
       { href: '#cghs', title: 'CGHS empanelled hospitals', sub: 'By state, city and accreditation', icon: 'hosp' },
       { href: '#rates', title: 'CGHS package rates', sub: 'By hospital type, city tier and ward', icon: 'rate' },
-      { href: 'pay-fixation.html', title: 'Pay fixation', sub: '7th CPC pay fixation', icon: 'pay' },
-      { href: 'postal-tools.html', title: 'Postal Tools', sub: 'APT fund reports and claim forms', icon: 'tool' },
+      { href: 'postal-tools.html', title: 'Postal Tools', sub: 'Pay fixation, claim forms, APT fund reports', icon: 'tool' },
       { href: '#daksi', title: 'Ask DakSi', sub: 'Ask about any ruling', icon: 'ask' },
       { href: '#admin', title: 'Admin', sub: isAdmin() ? 'Signed in · edit rulings, fix tables, visitors' : 'PIN sign-in for editing', icon: 'admin' }];
   }
@@ -5834,6 +5833,7 @@ window.RLDocFix = (function () {
       '<label class="sr" for="admQ">Find a ruling</label><input id="admQ" class="search" type="search" data-act="adm-q" placeholder="Title, OM No. or department" value="' + esc(ADM.q) + '">' +
       (q ? '<div class="srows">' + (hits.length ? hits.map(function (x) { var v = C.view(x); return '<article class="srow" data-act="open" data-id="' + esc(x.id) + '" role="button" tabindex="0"><div class="srow-title">' + esc(v.title) + '</div><div class="srow-meta">' + esc([v.omNo, v.depts.join(', ')].filter(Boolean).join(' · ')) + '</div></article>'; }).join('') : '<p class="muted">No ruling matches.</p>') + '</div>' : '') + '</section>';
     h += '<section class="pcard adm"><h2 class="rsec-h">Issues flagged by readers</h2><div data-rl-flags="1"></div></section>';   // rl-flag.js
+    h += '<section class="pcard adm"><h2 class="rsec-h">Bulk publish to blog</h2><div data-rl-bulk="1"></div></section>';   // rl-bulk.js
     h += '<section class="pcard adm"><h2 class="rsec-h">Rulings not on the blog</h2><div data-rl-notblog="1"></div></section>';   // rl-blogged.js
     h += '<section class="pcard adm"><h2 class="rsec-h">Check spelling, fonts, tables and alignment</h2><div data-rl-check="1"></div></section>';   // rl-check.js
     h += pxRunCard();
