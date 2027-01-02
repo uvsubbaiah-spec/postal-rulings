@@ -7,7 +7,7 @@
   function el(t, a) { var e = D.createElement(t), i; for (i in a || {}) if (i === 'text') e.textContent = a[i]; else if (i.slice(0, 2) === 'on') e.addEventListener(i.slice(2), a[i]); else if (a[i] != null && a[i] !== false) e.setAttribute(i, a[i] === true ? '' : a[i]); for (i = 2; i < arguments.length; i++) if (arguments[i] != null) e.append(arguments[i]); return e; }
   function endpoint() { return EP || (EP = fetch('config.json', { cache: 'no-cache' }).then(function (r) { return r.json(); }).then(function (c) { if (!c.endpoint) throw new Error('The server address is missing.'); return c.endpoint; })); }
   function ask(q) { return endpoint().then(function (u) { return fetch(u + (q ? '?' + q + '&_=' : '?_=') + Date.now()); }).then(function (r) { return r.json(); }); }
-  function pin() { try { return localStorage.getItem('rl_admin_pin') || localStorage.getItem('rulings_pin') || sessionStorage.getItem('rl_admin_pin') || ''; } catch (x) { return ''; } }
+  function pin() { try { return localStorage.getItem('rulings_admin') === '1' ? localStorage.getItem('rl_admin_pin') || localStorage.getItem('rulings_pin') || '' : ''; } catch (x) { return ''; } }
   function post(o) { o.pin = pin(); return endpoint().then(function (u) { return fetch(u, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(o) }); }).then(function (r) { return r.json(); }).then(function (r) { if (!r || !r.ok) throw new Error(r && /unauth|PIN/i.test(r.error || '') ? 'The PIN was not accepted. Sign in again as administrator in the app.' : (r && r.error) || 'The server did not answer.'); return r; }); }
   function bytes(b64) { var b = atob(b64), u = new Uint8Array(b.length); for (var i = 0; i < b.length; i++) u[i] = b.charCodeAt(i); return u; }
   function b64(u) { var t = ''; for (var i = 0; i < u.length; i += 8190) t += btoa(String.fromCharCode.apply(null, u.subarray(i, i + 8190))); return t; }
@@ -117,5 +117,5 @@
   // ---------- start ----------
   fetch('tools/claims/forms.json', { cache: 'no-cache' }).then(function (r) { return r.json(); }).then(function (r) { OWN = r.forms || []; list(); manage(); }).catch(function () { note('The ready-made forms could not be loaded. Load the page again.', 'no'); });
   ask('tool=claims').then(function (r) { if (r && r.ok && r.state) { SRV = { set: r.state.set || {}, add: r.state.add || [] }; list(); manage(); } }).catch(function () {});
-  if (pin()) { show($('adm'), true); post({ action: 'checkPin' }).catch(function () { show($('adm'), false); }); }
+  if (pin()) post({ action: 'checkPin' }).then(function () { show($('adm'), true); }).catch(function () {});
 })(window, document);

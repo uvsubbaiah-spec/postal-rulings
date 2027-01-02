@@ -3,10 +3,54 @@
               Fund Consumption Detailed Report https://app.indiapost.gov.in/budget/fund-consumption-detailed-report
     Runs in the APT page itself, with the sign-in of the person who uses it. It reads only what that person may see,
     changes nothing in APT, and sends nothing anywhere: the Excel files are made in the browser.
-    The Postal Tools add-on starts it. Without the add-on it can be pasted into the Console of the report page;
-    the choices then stand in window.__ptJob (the "Copy the script" button fills them in). */
+    No browser extension is needed: the "Fund reports" button of the Postal Tools page is kept in the bookmarks bar and
+    pressed on the report page. The same text can also be pasted into the Console of that page. */
 (async () => {
   'use strict';
+  const VERSION = '2.0.0', HOST = /(^|\.)indiapost\.gov\.in$/;
+
+  // ---------- started from the bookmark or the Console: a small box asks what is wanted ----------
+  const askBox = async () => {
+    if (!HOST.test(location.hostname)) { alert('This button works in APT. Sign in to APT, open the Fund Received Report or the Fund Consumption Detailed Report, and press the button there.'); return null; }
+    const S = window.__ptSet || {}, P = { received: S.receivedPath || '/budget/fundreceived-report', consumption: S.consumptionPath || '/budget/fund-consumption-detailed-report' }, N = { received: 'Fund Received Report', consumption: 'Fund Consumption Detailed Report' };
+    const K = Object.keys(P).find(k => location.pathname.replace(/\/+$/, '').endsWith(P[k].replace(/\/+$/, ''))), old = document.getElementById('__pt_box'); if (old) old.remove();
+    const el = (t, css, text, into) => { const e = document.createElement(t); e.style.cssText = css; if (text) e.textContent = text; if (into) into.appendChild(e); return e; }, F = 'font-family:Arial,sans-serif;color:#15110d;';
+    const d = el('dialog', F + 'width:min(460px,calc(100vw - 32px));max-height:calc(100vh - 32px);overflow:auto;box-sizing:border-box;margin:auto;padding:22px;border:0;border-radius:16px;background:#fff;text-align:left;font-size:15px;line-height:1.45'); d.id = '__pt_box'; d.setAttribute('aria-label', 'Postal Tools');
+    const head = (a, b) => { el('div', F + 'font-size:13px;font-weight:700;color:#B30000;margin:0 0 2px', 'Postal Tools', d); el('h2', F + 'font-size:20px;line-height:1.25;font-weight:700;margin:0 0 6px;padding:0', a, d); if (b) el('p', F + 'font-size:14px;color:#4c443c;margin:0 0 14px', b, d); };
+    const button = (text, main, into) => { const b = el('button', 'font:700 15px Arial,sans-serif;border-radius:999px;padding:11px 20px;margin:0;cursor:pointer;' + (main ? 'background:#B30000;color:#fff;border:1px solid #B30000' : 'background:#fff;color:#15110d;border:1px solid #8a8178'), text, into); b.type = 'button'; return b; };
+    const goTo = (k, text, into) => { const a = el('a', F + 'display:inline-block;font-weight:700;font-size:15px;color:#B30000;text-decoration:underline;margin:0 0 10px', text, into); a.href = P[k]; return a; };
+    return new Promise(ok => {
+      const end = v => { try { d.close(); } catch (e) {} d.remove(); ok(v); }; d.addEventListener('cancel', e => { e.preventDefault(); end(null); });
+      if (!K) {
+        head('Open a report page first', 'Choose the report. When its page is open, press the Fund reports button in the bookmarks bar again.');
+        Object.keys(P).forEach(k => { const r = el('div', '', '', d); goTo(k, N[k], r); }); button('Close', false, el('div', 'margin-top:8px', '', d)).onclick = () => end(null);
+      } else {
+        const C = K === 'consumption', now = new Date(), p2 = n => String(n).padStart(2, '0'), iso = x => x.getFullYear() + '-' + p2(x.getMonth() + 1) + '-' + p2(x.getDate()), y0 = now.getMonth() < 3 ? now.getFullYear() - 1 : now.getFullYear(), IN = F + 'display:block;width:100%;box-sizing:border-box;height:42px;margin:4px 0 0;padding:8px 12px;border:1px solid #8a8178;border-radius:10px;background:#fff;font-size:15px';
+        head(N[K], 'Reads the report for your offices and puts it into Excel files. Nothing is changed in APT.');
+        const field = (text, e, into) => { const l = el('label', F + 'display:block;flex:1 1 150px;font-size:14px;font-weight:700;margin:0 0 12px', text, into || d); l.appendChild(e); return e; };
+        const fy = field('Financial year', el('select', IN)); for (let y = y0; y >= 2023; y--) { const o = document.createElement('option'); o.value = o.textContent = y + '-' + p2((y + 1) % 100); fy.appendChild(o); }
+        let a, b; if (C) { const r = el('div', 'display:flex;flex-wrap:wrap;gap:0 12px', '', d); a = field('From date', el('input', IN), r); b = field('To date', el('input', IN), r); a.type = b.type = 'date'; }
+        const year = () => { if (!C) return; const y = +fy.value.slice(0, 4), A = y + '-04-01', B = (y + 1) + '-03-31', t = iso(now); [a, b].forEach(i => { i.min = A; i.max = B; }); a.value = A; b.value = t < B ? t : B; }; fy.onchange = year; year();
+        const off = field('Offices (leave empty for all)', el('input', IN)); off.type = 'text'; off.placeholder = 'Parts of names or IDs, with commas';
+        const tick = text => { const l = el('label', F + 'display:flex;gap:10px;align-items:flex-start;font-size:14px;font-weight:400;margin:0 0 9px;cursor:pointer', '', d), c = el('input', 'width:18px;height:18px;margin:1px 0 0;flex:none;accent-color:#B30000', '', l); c.type = 'checkbox'; c.checked = true; el('span', F + 'font-size:14px', text, l); return c; };
+        el('p', F + 'font-size:14px;margin:2px 0 10px', 'You always get one consolidated file with all offices. Also:', d);
+        const per = tick('One file for each office'), osh = tick('A sheet for each office in the consolidated file'), dc = C ? null : tick('DO Consolidated (DO + HO) for division and region offices');
+        const bad = el('p', F + 'font-size:14px;font-weight:700;color:#B30000;margin:8px 0 0', '', d); bad.setAttribute('role', 'alert'); const row = el('div', 'display:flex;flex-wrap:wrap;gap:10px;margin:14px 0 14px', '', d);
+        const job = check => ({ report: K, fy: fy.value, from: C ? a.value : '', to: C ? b.value : '', offices: off.value.trim(), perOffice: per.checked, officeSheets: osh.checked, doCons: dc ? dc.checked : true, parallel: 6, check, set: S, book: true });
+        button('Get the report', true, row).onclick = () => { if (C && (!a.value || !b.value)) bad.textContent = 'Choose the From date and the To date.'; else if (C && a.value > b.value) bad.textContent = 'The From date is after the To date.'; else if (C && (a.value < a.min || b.value > b.max)) bad.textContent = 'The dates must lie in the financial year ' + fy.value + '.'; else end(job(false)); };
+        button('Close', false, row).onclick = () => end(null); goTo(C ? 'received' : 'consumption', 'Open the ' + N[C ? 'received' : 'consumption'] + ' instead', el('div', '', '', d));
+        const ck = el('button', F + 'display:block;background:none;border:0;padding:4px 0;margin:0;font-size:13px;color:#4c443c;text-decoration:underline;cursor:pointer', 'Something not working? Check this page', d); ck.type = 'button'; ck.onclick = () => end(job(true));
+      }
+      document.body.appendChild(d); try { d.showModal(); } catch (e) { d.setAttribute('open', ''); d.style.position = 'fixed'; d.style.inset = '0'; d.style.zIndex = '2147483647'; }
+    });
+  };
+  if (!window.__ptJob) {
+    if (window.__ptRunning) { alert('The reports are being fetched in this tab. Wait for it to finish. To stop, load the page again.'); return; }
+    // repairs made by the administrator, when APT lets the page ask for them; else the ones inside the button
+    if (window.__ptFrom && HOST.test(location.hostname)) try { const r = await Promise.race([fetch(window.__ptFrom, { credentials: 'omit', referrerPolicy: 'no-referrer' }).then(x => x.json()), new Promise(x => setTimeout(x, 3000))]); if (r && r.ok && r.tool && r.tool.settings) window.__ptSet = r.tool.settings; } catch (e) {}
+    const c = await askBox(); if (!c) return; window.__ptJob = c;
+  }
+
   const JOB = Object.assign({ report: '', fy: '', from: '', to: '', perOffice: true, officeSheets: true, doCons: true, parallel: 6, offices: '', check: false, set: {} }, window.__ptJob || {});
   const SET = JOB.set || {};
   const PATHS = { received: SET.receivedPath || '/budget/fundreceived-report', consumption: SET.consumptionPath || '/budget/fund-consumption-detailed-report' };
@@ -245,5 +289,5 @@
     banner('Postal Tools: ' + sum); keepBanner = 15000; console.log(sum); tell('done', sum, { files: saved.slice(-400), offices: offices.length, withData: D.length, rows: total, failed: failed.slice(0, 40).map(r => r.name + ': ' + r.status) });
   } catch (e) {
     if (!(e instanceof Stop)) console.error(e); const t = (e && e.message) || String(e); banner('Postal Tools: ' + t); keepBanner = 15000; tell('error', t);
-  } finally { window.__ptRunning = false; delete window.__ptJob; setTimeout(() => banner(null), keepBanner); }
+  } finally { window.__ptRunning = false; delete window.__ptJob; const b = document.getElementById('__pt_banner'); if (JOB.book && b) banner(b.textContent, 'Close').then(() => banner(null)); else setTimeout(() => banner(null), keepBanner); }
 })();

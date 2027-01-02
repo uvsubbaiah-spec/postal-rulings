@@ -119,7 +119,7 @@
         if (path.some(function (b) { return b.curve || b.p.length > 2 && fill && b.p.some(function (c, i) { var n = b.p[(i + 1) % b.p.length], u = pt(b.m, c[0], c[1]), v = pt(b.m, n[0], n[1]); return Math.abs(u[0] - v[0]) > 1 && Math.abs(u[1] - v[1]) > 1; }); })) {
           var ax = [], ay = [], an = 0; path.forEach(function (b) { b.p.forEach(function (c) { var d = pt(b.m, c[0], c[1]); ax.push(d[0]); ay.push(d[1]); an++; }); });
           var low = function (v, c) { return Math.max(c, v.reduce(function (a, b) { return Math.min(a, b); }, 1e9)); }, top = function (v, c) { return Math.min(c, v.reduce(function (a, b) { return Math.max(a, b); }, -1e9)); };
-          var q0 = { x0: low(ax, st.clip[0]), y0: low(ay, st.clip[1]), x1: top(ax, st.clip[2]), y1: top(ay, st.clip[3]), n: an, f: fill && !pale(st.fc) && st.ca > 0.74 && !(function (c) { return Math.min.apply(null, c) > 165 && Math.max.apply(null, c) - Math.min.apply(null, c) < 20; })(rgb(st.fc)) }; if (q0.x1 > q0.x0 - 0.1 && q0.y1 > q0.y0 - 0.1) P.art.push(q0);
+          var q0 = { x0: low(ax, st.clip[0]), y0: low(ay, st.clip[1]), x1: top(ax, st.clip[2]), y1: top(ay, st.clip[3]), n: an, fs: !!(fill && stroke), f: fill && !pale(st.fc) && st.ca > 0.74 && !(function (c) { return Math.min.apply(null, c) > 165 && Math.max.apply(null, c) - Math.min.apply(null, c) < 20; })(rgb(st.fc)) }; if (q0.x1 > q0.x0 - 0.1 && q0.y1 > q0.y0 - 0.1) P.art.push(q0);
         }
         path.forEach(function (sub) {
           if (sub.curve || sub.p.length < 2) return;
@@ -127,6 +127,7 @@
           var xs = q.map(function (c) { return c[0]; }), ys = q.map(function (c) { return c[1]; }), x0 = Math.min.apply(null, xs), x1 = Math.max.apply(null, xs), y0 = Math.min.apply(null, ys), y1 = Math.max.apply(null, ys);
           var axis = q.every(function (c, i) { var n = q[(i + 1) % q.length]; if (i === q.length - 1 && !sub.closed && !fill) return true; return Math.abs(c[0] - n[0]) < 0.6 || Math.abs(c[1] - n[1]) < 0.6; });
           if (!axis && fill && Math.min(x1 - x0, y1 - y0) < 2.6 && Math.max(x1 - x0, y1 - y0) > 6) axis = true;   // a ruling line with slanted ends
+          if (axis && fill && !pale(st.fc) && y1 - y0 > 3.5 && y1 - y0 < 24 && x1 - x0 < 22 && (q.length > 5 || x1 - x0 < 0.4 * (y1 - y0))) (P.ax = P.ax || []).push({ x0: x0, x1: x1, y0: y0, y1: y1, n: q.length, f: true });   // T, L, E, I drawn as shapes
           if (fill && q.length > 5 && Math.min(x1 - x0, y1 - y0) >= 4) {
             var E = [], area = 0, S = [], sum = 0; q.forEach(function (c, i) { var n = q[(i + 1) % q.length], dx = Math.abs(c[0] - n[0]), dy = Math.abs(c[1] - n[1]); area += c[0] * n[1] - n[0] * c[1]; if (dx < 0.3 && dy > 3) E.push({ v: 1, k: c[0], a: Math.min(c[1], n[1]), b: Math.max(c[1], n[1]) }); else if (dy < 0.3 && dx > 3) E.push({ v: 0, k: c[1], a: Math.min(c[0], n[0]), b: Math.max(c[0], n[0]) }); });
             E.forEach(function (e, i) { E.slice(i + 1).forEach(function (f) { var d = Math.abs(e.k - f.k), a = Math.min(e.a, f.a), b = Math.max(e.b, f.b), o = Math.min(e.b, f.b) - Math.max(e.a, f.a); if (e.v === f.v && d > 0.1 && d < 3 && o > 0.6 * (b - a)) { S.push(e.v ? [Math.min(e.k, f.k), a, Math.max(e.k, f.k), b] : [a, Math.min(e.k, f.k), b, Math.max(e.k, f.k)]); sum += d * (b - a); } }); });
@@ -203,7 +204,7 @@
       return page.getAnnotations().catch(function () { return []; }).then(function (an) {
         (an || []).forEach(function (l) { if (l.subtype !== 'Link' || !l.url || !/^(https?|mailto):/i.test(l.url)) return; var r = vp.convertToViewportRectangle(l.rect); P.links.push({ x0: Math.min(r[0], r[2]), x1: Math.max(r[0], r[2]), y0: Math.min(r[1], r[3]), y1: Math.max(r[1], r[3]), u: l.url }); });
         var most = Math.max(side[0], side[1]); if (!turn && most > 60 && most > 1.5 * (P.vis + P.inv)) return collect(page, lib, fonts, side[0] > side[1] ? 90 : 270);
-        P.pics = pics; P.get = get; P.rot = rot; unseen(P); straight(P); twice(P); braces(P); gaps(P); chart(P); drawn(P); even(P); return P;
+        P.pics = pics; P.get = get; P.rot = rot; unseen(P); straight(P); twice(P); braces(P); gaps(P); chart(P); outlines(P); drawn(P); even(P); return P;
       });
     });
   }
@@ -248,6 +249,24 @@
     });
     if (n) P.runs = P.runs.filter(function (r) { return r.t; });
   }
+  // Words that are drawn as shapes, with no letters behind them: where they stand. The app's own reader reads them (shapes, below).
+  function outlines(P) {
+    var E = {}; P.art.forEach(function (a) { if (a.n > 3 && !a.f && !a.fs) E[[a.x0, a.y0, a.x1, a.y1].map(Math.round).join()] = 1; });
+    var A = P.art.filter(function (a) { if (a.f && E[[a.x0, a.y0, a.x1, a.y1].map(Math.round).join()]) a.fs = true; return a.f && a.n > 3 && a.y1 - a.y0 > 0.8 && a.y1 - a.y0 < 26 && a.x1 - a.x0 < 620; }), L = [], ax = P.ax || []; if (A.length < 3 || P.art.length > 20000 || P.full) return;
+    A = A.concat(ax.filter(function (a) { return a.n > 5; })); A.sort(function (a, b) { return (a.y0 + a.y1) - (b.y0 + b.y1) || a.x0 - b.x0; }).forEach(function (a) {
+      for (var i = L.length - 1, hit = null; i >= 0 && i > L.length - 60; i--) { var c = L[i]; if (Math.min(a.y1, c.y1) - Math.max(a.y0, c.y0) > 0.4 * Math.min(a.y1 - a.y0, c.y1 - c.y0) && a.x0 < c.x1 + 9 && a.x1 > c.x0 - 9) { if (hit) { add(c, hit); L.splice(L.indexOf(hit), 1); i = Math.min(i, L.length); } else add(c, a); hit = c; } }
+      if (!hit) L.push({ x0: a.x0, x1: a.x1, y0: a.y0, y1: a.y1, n: a.n, fs: a.fs ? 1 : 0 });
+    });
+    function add(c, a) { c.x0 = Math.min(c.x0, a.x0); c.x1 = Math.max(c.x1, a.x1); c.y0 = Math.min(c.y0, a.y0); c.y1 = Math.max(c.y1, a.y1); c.n += a.n; c.fs = c.fs || a.fs ? 1 : 0; }
+    L = L.filter(function (c) { var h = c.y1 - c.y0, w = c.x1 - c.x0; return h > 4 && h < 27 && w > 1.5 * h && c.n > 12 * w / h; });
+    if (L.length < 3) L = L.filter(function (c) { return (c.n >= 24 && c.y1 - c.y0 < 15 && P.vis > 100) || P.runs.some(function (r) { return r.t.trim().length > 2 && Math.abs(r.y - 0.3 * r.s - (c.y0 + c.y1) / 2) < 0.35 * r.s && c.y1 - c.y0 < 1.4 * r.s && r.x0 < c.x1 + 14 && r.x1 > c.x0 - 14; }); });   // one or two: only beside typed words, for it may be a name plate
+    if (!L.length) return;
+    // I and l are mere strokes: they belong to the row when they stand close by and are no taller
+    L.forEach(function (c) { for (var k = 0, hit = true; hit && k < 40; k++) { hit = false; ax.forEach(function (a) { if (!a.in_ && a.y0 > c.y0 - 1.2 && a.y1 < c.y1 + 1.2 && a.x0 < c.x1 + 5 && a.x1 > c.x0 - 5) { a.in_ = 1; if (a.x0 < c.x0 || a.x1 > c.x1) hit = true; add(c, a); } }); } });
+    var inr = function (x0, x1, y0, y1) { return L.some(function (c) { return x0 > c.x0 - 1 && x1 < c.x1 + 1 && y0 > c.y0 - 1.5 && y1 < c.y1 + 1.5; }); };
+    P.fills = P.fills.filter(function (f) { return f.x1 - f.x0 > 22 || !inr(f.x0, f.x1, f.y0, f.y1); }); P.V_ = P.V_.filter(function (v) { return !inr(v.x, v.x, v.y0, v.y1); }); P.H_ = P.H_.filter(function (h) { return h.x1 - h.x0 > 16 || !inr(h.x0, h.x1, h.y, h.y); });
+    P.outl = L;
+  }
   // A flow chart: words in boxes that stand apart, joined by lines. It is shown as it is drawn, as a picture; its words stay in the search text.
   function chart(P) {
     var B = [], I = function (r, b) { var x = (r.x0 + r.x1) / 2, y = r.y - 0.3 * r.s; return x > b.x0 && x < b.x1 && y > b.y0 && y < b.y1; }, R = P.runs.filter(function (r) { return r.t.trim(); });
@@ -280,7 +299,7 @@
     for (var hit = true; hit;) { hit = false; var O = []; R.forEach(function (a) { for (var i = O.length - 1; i >= 0; i--) { var b = O[i]; if (a.x0 < b.x1 + 9 && a.x1 > b.x0 - 9 && a.y0 < b.y1 + 9 && a.y1 > b.y0 - 9) { b.x0 = Math.min(a.x0, b.x0); b.y0 = Math.min(a.y0, b.y0); b.x1 = Math.max(a.x1, b.x1); b.y1 = Math.max(a.y1, b.y1); b.n += a.n; hit = true; return; } } O.push(a); }); R = O; }
     R.forEach(function (b) {
       var w = b.x1 - b.x0, h = b.y1 - b.y0; if (b.n < 60 || w < 22 || h < 22 || w * h > 0.45 * P.W * P.H || P.runs.some(function (r) { return r.x1 > b.x0 + 1 && r.x0 < b.x1 - 1 && r.y > b.y0 + 1 && r.y - 0.7 * r.s < b.y1 - 1; }) || P.pics.some(function (f) { return f.x0 < b.x1 && f.x1 > b.x0 && f.y0 < b.y1 && f.y1 > b.y0; })) return;
-      P.pics.push({ o: { v: 1 }, x0: b.x0 - 1, x1: b.x1 + 1, y0: b.y0 - 1, y1: b.y1 + 1, clip: [0, 0, P.W, P.H] });
+      P.pics.push({ o: { v: 1, n: b.n }, x0: b.x0 - 1, x1: b.x1 + 1, y0: b.y0 - 1, y1: b.y1 + 1, clip: [0, 0, P.W, P.H] });
     });
   }
   function blank(c) { var t = document.createElement('canvas'), x = t.getContext('2d'); t.width = 40; t.height = 40; x.drawImage(c, 0, 0, 40, 40); var d = x.getImageData(0, 0, 40, 40).data, lo = [255, 255, 255], hi = [0, 0, 0]; for (var i = 0; i < d.length; i++) if (i % 4 < 3) { if (d[i] < lo[i % 4]) lo[i % 4] = d[i]; if (d[i] > hi[i % 4]) hi[i % 4] = d[i]; } return hi[0] - lo[0] < 4 && hi[1] - lo[1] < 4 && hi[2] - lo[2] < 4; }
@@ -328,7 +347,7 @@
     var out = (P.add || []).slice(), p = Promise.resolve(); if (!P.own_) stacks(P, skip, first);
     P.pics.forEach(function (f) {
       var vx0 = Math.max(f.x0, f.clip[0]), vx1 = Math.min(f.x1, f.clip[2]), vy0 = Math.max(f.y0, f.clip[1]), vy1 = Math.min(f.y1, f.clip[3]), w = vx1 - vx0, h = vy1 - vy0;
-      if (w < 14 || h < 12 || (w < 24 && h < 24) || !f.o.v && ((w > P.W * 0.96 && h > P.H * 0.85 && P.vis + P.inv >= 40) || skip(f))) return;
+      if (!f.o.row && (w < 14 || h < 12 || (w < 24 && h < 24)) || !f.o.v && ((w > P.W * 0.96 && h > P.H * 0.85 && P.vis + P.inv >= 40) || skip(f))) return;
       if (f.o.v) { p = p.then(function () { return draw(P, f); }).then(function (m) { if (m && !(f.o.alt == null && w * h > 0.01 * P.W * P.H && tone(m.cv).faint)) { m.alt = f.o.alt; out.push(m); } }); return; }
       p = p.then(function () { return f.o.d ? f.o.d : P.get(f.o.id); }).then(function (o) {
         if (!o) return;
@@ -1184,7 +1203,7 @@
     ls.forEach(function (l) { var m = /^(\(?\d{1,2}[.)])([A-Z][A-Za-z]{2,}\W*|PPS\/?)$/.exec(l[0].t); if (m) l[0].t = m[1] + ' ' + m[2]; });
     // a lone figure that breaks the count of its column
     var C = T.filter(function (w) { return /^\d{1,2}$/.test(w.t); }).sort(function (a, b) { return a.y0 - b.y0; }); C.forEach(function (w) { var s = C.filter(function (o) { return Math.abs((o.x0 + o.x1) - (w.x0 + w.x1)) < 1.6 * h; }), i = s.indexOf(w); if (i > 1 && i < s.length - 2 && +s[i - 1].t + 2 === +s[i + 1].t && +s[i + 2].t === +s[i + 1].t + 1 && +s[i - 2].t === +s[i - 1].t - 1) w.t = String(+s[i - 1].t + 1); });
-    var M = []; ls.forEach(function (l) { var w = l[0], m = /^([(\[]?)([0-9lIiJoOtTSsZzBgqa]{1,2})([.)]{1,2})$/.exec(w.t); if (!m && l[1] && l[1].x0 - w.x1 < 3 * h) m = /^(\(?)(\d{1,2}|[lIiJtSZB])(,?)$/.exec(w.t); if (m) M.push({ w: w, a: m[1], n: /^\d+$/.test(m[2]) ? +m[2] : NaN, z: m[3] || '.', x: w.x0 }); });
+    var M = []; ls.forEach(function (l) { var w = l[0], m = /^([(\[]?)([0-9lIiJoOtTSsZzBgqa]{1,2})([.)]{1,2})$/.exec(w.t); if (l[1] && l[1].t === 'am' && /^\(?\d{1,2}[.)]$/.test(w.t)) { l[1].t = 'I am'; return; } if (/^[Il1|]$/.test(w.t) && l[1] && /^(am|have|had|has|do|did|was|will|would|shall|should|may|can|could|hereby|hope|wish|take|find|feel|thank|request|congratulate|also|certify|declare|agree|undertake|understand|solemnly|further|authori[sz]e|confirm)$/.test(l[1].t)) { w.t = 'I'; return; } if (!m && l[1] && l[1].x0 - w.x1 < 3 * h) m = /^(\(?)(\d{1,2}|[lIiJtSZB])(,?)$/.exec(w.t); if (m) M.push({ w: w, a: m[1], n: /^\d+$/.test(m[2]) ? +m[2] : NaN, z: m[3] || '.', x: w.x0 }); });
     M.forEach(function (c, i) { var side = M.filter(function (q) { return q !== c && Math.abs(q.x - c.x) < 1.2 * h && q.a === c.a; }), a = side.filter(function (q) { return M.indexOf(q) < i; }).pop(), b = side.filter(function (q) { return M.indexOf(q) > i; })[0], v = a && a.n === a.n ? a.n + 1 : b && b.n > 1 ? b.n - 1 : 0;
       if (!v || c.n === v) return; if (a && b && b.n === v + 1 || c.n !== c.n && (a && a.n === v - 1 || b && b.n === v + 1)) { c.n = v; c.w.t = c.a + v + (/[.)]/.test(c.z) ? c.z : '.'); } });
   }
@@ -1279,6 +1298,40 @@
     }).catch(function (e) { P.readErr = String(e && e.stack || e); return false; });
   }
 
+  // words drawn as shapes among typed ones: each row is put on a clean sheet by itself, read there, and set back where it stands
+  function shapes(P) {
+    var X = W.RLScanX, L = P.outl, typed = P.runs.filter(function (r) { return r.t.trim(); }); if (!X || !X.marks) return Promise.resolve(false);
+    // a name plate or emblem stays one picture, with the words in it
+    P.pics.forEach(function (f) { if (!f.o.v || !f.o.n) return; var I = L.filter(function (l) { var X = (l.x0 + l.x1) / 2, Y = (l.y0 + l.y1) / 2; return X > f.x0 && X < f.x1 && Y > f.y0 && Y < f.y1; }); if (I.reduce(function (n, l) { return n + l.n; }, 0) < 0.7 * f.o.n || I.some(function (l) { return l.y1 - l.y0 > 17; })) { f.o.stay = 1; L = L.filter(function (l) { return I.indexOf(l) < 0; }); } });
+    if (!L.length) return Promise.resolve(false);
+    if (P.vis < 40 && L.length >= 6) return reread1(P).then(function (ok) {
+      if (!ok) { P.runs = []; P.H_ = []; P.V_ = []; P.fills = []; P.links = []; P.add = null; P.own_ = 1; P.pics = [{ o: { v: 1, alt: '' }, x0: 0, x1: P.W, y0: 0, y1: P.H, clip: [0, 0, P.W, P.H], mx: 1500 }]; }   // not read surely: the page as it is printed
+      return ok; });
+    var k = 4, ox = (P.ox || 0) + (P.dx || 0), c = document.createElement('canvas'), x = c.getContext('2d'), g = document.createElement('canvas'), y = g.getContext('2d'); c.width = Math.round(P.W * k); c.height = Math.round(P.H * k); x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height);
+    return P.pg.render({ canvasContext: x, viewport: P.pg.getViewport({ scale: k, rotation: P.rot }), annotationMode: 0 }).promise.then(function () {
+      // the ruling lines are known: a letter that touches one is read right without it
+      var on = function (a, b) { var f = P.fills.filter(function (f) { return a > f.x0 && a < f.x1 && b > f.y0 && b < f.y1; }).pop(); return f && Math.min.apply(null, rgb(f.c)) > 150 ? f.c : '#fff'; };
+      P.V_.forEach(function (v) { if (v.y1 - v.y0 < 9 || v.w > 3) return; var w = (v.w || 0.6) * k + 1; x.fillStyle = on(v.x + 1.5, (v.y0 + v.y1) / 2); x.fillRect((v.x - ox) * k - w / 2, v.y0 * k, w, (v.y1 - v.y0) * k); });
+      var h = 40; L.forEach(function (l) { l.at = h; h += Math.ceil((l.y1 - l.y0 + 14) * k); }); g.width = Math.max(1200, Math.ceil(Math.max.apply(null, L.map(function (l) { return l.x1 - l.x0; })) * k) + 160); g.height = h + 40; y.fillStyle = '#fff'; y.fillRect(0, 0, g.width, g.height);
+      L.forEach(function (l) { var w = (l.x1 - l.x0 + 2) * k, e = (l.y1 - l.y0 + 2) * k; y.drawImage(c, (l.x0 - ox - 1) * k, (l.y0 - 1) * k, w, e, 80, l.at, w, e); }); c.width = c.height = 1;
+      return Promise.all([X.marks(g, null, P), dict()]); }).then(function (z) {
+      var U = z[1], F = null, N = {}, n = 0, got = []; typed.forEach(function (r) { var q = r.f.n; (N[q] = N[q] || { f: r.f, n: 0 }).n += r.t.length; if (!F || N[q].n > F.n) F = N[q]; });
+      var body = +major(typed, function (r) { return r1(r.s); }) || 11, f = F ? F.f : { n: 'Times New Roman', alt: '', b: false, i: false, w: {}, sym: false };
+      L.forEach(function (l) {
+        var bot = l.at + (l.y1 - l.y0 + 2) * k, w = z[0].words.filter(function (w) { var m = (w.y0 + w.y1) / 2; return m > l.at - 8 && m < bot + 8; }).sort(function (a, b) { return a.x0 - b.x0; }), put = function (v) { return (v - 80) / k + l.x0 - 1; };
+        var wd = w.reduce(function (n, w) { return n + w.x1 - w.x0; }, 0), bad = w.reduce(function (n, w) { return n + (w.c < 45 && good(w.t, U) < 1.2 ? w.x1 - w.x0 : 0); }, 0), none = !typed.some(function (r) { return Math.abs(r.y - (l.y0 + l.y1) / 2 - 0.3 * r.s) < 0.6 * r.s && Math.min(r.x1, l.x1) - Math.max(r.x0, l.x0) > 0.35 * (l.x1 - l.x0); });
+        if (none && (wd < 0.45 * (l.x1 - l.x0) * k || bad > 0.3 * wd)) { P.pics = P.pics.filter(function (f) { return !(f.o.v && Math.min(f.x1, l.x1) - Math.max(f.x0, l.x0) > 0.6 * (f.x1 - f.x0) && Math.min(f.y1, l.y1) - Math.max(f.y0, l.y0) > 0.5 * (f.y1 - f.y0)); }); P.pics.push({ o: { v: 1, alt: '', row: 1 }, x0: l.x0 - 1, x1: l.x1 + 1, y0: l.y0 - 1.5, y1: l.y1 + 1.5, clip: [0, 0, P.W, P.H] }); P.kept = (P.kept || 0) + 1; return; }
+        w = w.filter(function (w) { var a = put(w.x0), b = put(w.x1); return !typed.some(function (r) { return Math.abs(r.y - (l.y0 + l.y1) / 2 - 0.3 * r.s) < 0.4 * r.s && Math.min(r.x1, b) - Math.max(r.x0, a) > 0.35 * (b - a); }); });
+        if (!w.length) return; var flat = w.filter(function (w) { return !/[gjpqyQ,;()\[\]{}\/@_|]/.test(w.t) && /[A-Za-z0-9]/.test(w.t); }), by = flat.length ? (midOf(flat.map(function (w) { return w.y1; })) - l.at) / k + l.y0 - 1 : l.y1 - 0.2 * (l.y1 - l.y0);
+        var hs = flat.filter(function (w) { return /[A-Z0-9bdfhkl]/.test(w.t); }).map(function (w) { return (w.y1 - w.y0) / k / 0.71; }), s = hs.length ? midOf(hs) : body; if (Math.abs(s / body - 1) < 0.17) s = body; else s = Math.max(6, Math.round(2 * s) / 2);
+        // it may stand in one line with typed words
+        typed.some(function (r) { if (Math.abs(r.y - by) < 0.3 * r.s) { by = r.y; return true; } return false; });
+        w.forEach(function (w) { var t = mend(w.t, U), a = put(w.x0), b = put(w.x1), cx = []; if (/^[cosuvwxzi]{2,4}$/i.test(t) && t !== t.toUpperCase() && !(U.u[t.toLowerCase()] > 8) && (w.y1 - w.y0) / k > 0.64 * s) t = t.toUpperCase(); for (var i = 0; i < t.length; i++) cx.push(a + (b - a) * i / t.length); P.runs.push({ x0: a, x1: b, y: by, s: s, f: f, c: '#000000', t: t, cx: cx, b: !!(l.fs || w.b), i: false, o: 2, pre: 1, post: 1 }); n += t.length; }); got.push(l);
+      });
+      P.vis += n; P.pics = P.pics.filter(function (f) { if (!f.o.v || f.o.alt != null || !f.o.n || f.o.stay) return true; var q = 0; L.forEach(function (l) { var X = (l.x0 + l.x1) / 2, Y = (l.y0 + l.y1) / 2; if (X > f.x0 && X < f.x1 && Y > f.y0 && Y < f.y1) q += l.n; }); return q < 0.7 * f.o.n; }); P.shp = got.length; return n > 0;
+    }).catch(function (e) { P.readErr = String(e && e.stack || e); return false; });
+  }
+
   /* ---- the whole document ---- */
   function join(pages, D) { // what a page break cut in two is put together again
     var out = [];
@@ -1313,6 +1366,7 @@
       // scanned pages among the typed ones are read by the app's own reader
       var S = pages.filter(function (P) { var big = P.full || P.pics.some(function (f) { return (f.x1 - f.x0) * (f.y1 - f.y0) > 0.5 * P.W * P.H; }); return big && (P.inv >= 40 && P.inv > P.vis || P.vis + P.inv < 40); }), q0 = Promise.resolve();
       S.forEach(function (P, i) { q0 = q0.then(function () { if (onPage) onPage(i + 1, S.length, 'scan'); return reread(P); }).then(function (ok) { if (ok) reads++; }); });
+      pages.filter(function (P) { return P.outl && S.indexOf(P) < 0; }).forEach(function (P) { q0 = q0.then(function () { if (onPage) onPage(pages.indexOf(P) + 1, pages.length, 'scan'); return shapes(P); }).then(function (ok) { if (ok) reads++; }); });
       return q0.then(function () {
       pages = halves(pages); dropRunning(pages);
       var q = Promise.resolve(); pages.forEach(function (P, i) { q = q.then(function () { if (onPage) onPage(i + 1, pages.length); return pictures(P, P.skip, !i && pages.length > 2); }).then(function (m) { P.imgs = m; P.pg.cleanup(); }); });
