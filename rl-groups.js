@@ -232,7 +232,9 @@
   }
   function away(o) { return app() === BL && !o.b; }
   function hrefOf(o) { return app().href(o.i, o); }
-  function a_(cls, n, inner) { var o = M.R[n]; return '<a class="' + cls + '" data-o="' + e(o.i) + '" href="' + e(hrefOf(o)) + '"' + (away(o) ? ' target="_blank" rel="noopener"' : '') + '>' + inner + '</a>'; }
+  // the app is for the administrator: on the blog, an order that is not there yet is named without a link
+  function shut(o) { return app() === BL && !(o && o.b); }
+  function a_(cls, n, inner) { var o = M.R[n]; if (shut(o)) return '<span class="' + cls + '" style="cursor:default">' + inner + '</span>'; return '<a class="' + cls + '" data-o="' + e(o.i) + '" href="' + e(hrefOf(o)) + '"' + (away(o) ? ' target="_blank" rel="noopener"' : '') + '>' + inner + '</a>'; }
   function pill(o) { return (o.k ? '<span class="k">' + o.k + '</span>' : '') + (o.s === 'S' ? '<span class="k S">Superseded</span>' : o.s === 'R' ? '<span class="k S">Repealed</span>' : '') + (o.c > 1 ? '<span>' + o.c + ' copies filed</span>' : ''); }
   function head(o) { return '<div class="top"><span class="d">' + (show(o.d) || 'Date not read') + '</span>' + (o.n ? '<span class="no">' + e(o.n) + '</span>' : '') + pill(o) + '</div>'; }
   function live(v) { return (v || []).filter(function (n) { return M.R[n].on; }).sort(function (a, b) { return (M.R[b].d || '0') < (M.R[a].d || '0') ? -1 : 1; }); }
@@ -335,7 +337,7 @@
     if (t.length < 8 || !/\d\s?[\/\-\u2013(]/.test(t)) return;
     findNos(t).reverse().forEach(function (q) {
       if (!q.d && /^[\s\u2060]*(?:(?:f|file|letter|circular)?\.?\s*no\.?\s*[:.\-]*\s*)?$/i.test(t.slice(0, q.a))) return;   // the letter's own number at its head
-      var o = target(q, self); if (!o || q.z <= q.a) return;
+      var o = target(q, self); if (!o || q.z <= q.a || shut(o)) return;
       for (var i = N.length - 1; i >= 0; i--) {
         var x = N[i][0], s = Math.max(q.a, N[i][1]) - N[i][1], z = Math.min(q.z, N[i][1] + x.nodeValue.length) - N[i][1]; if (z <= s || !x.nodeValue.slice(s, z).trim()) continue;
         if (z < x.nodeValue.length) x.splitText(z); var y = s ? x.splitText(s) : x, a = D.createElement('a');
