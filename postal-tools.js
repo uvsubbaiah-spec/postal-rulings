@@ -22,13 +22,13 @@
   // without the remarks and the empty space at the start of the lines: a shorter bookmark
   function slim(t) { return t.replace(/\r/g, '').replace(/^\s*\/\*[\s\S]*?\*\/\s*/, '').split('\n').map(function (l) { return l.trim(); }).filter(function (l) { return l && l.slice(0, 2) !== '//'; }).join('\n'); }
   var EPU = '';
-  function make() { return current().then(function (t) { text = withSettings(t); $('bm').href = 'javascript:' + encodeURIComponent(withSettings(slim(t)) + '\nvoid 0'); }).catch(function (x) { note('bmsg', x.message + ' Load this page again.'); }); }
+  function make() { return current().then(function (t) { text = withSettings(t); var b = $('bm'); b.href = 'javascript:' + encodeURIComponent(withSettings(slim(t)) + '\nvoid 0'); b.textContent = 'Fund reports'; b.title = 'Drag me to the bookmarks bar'; b.draggable = true; b.removeAttribute('aria-disabled'); }).catch(function (x) { note('bmsg', x.message + ' Load this page again.'); }); }
   var phone = /Android|iPhone|iPad|Mobile/i.test(navigator.userAgent); if (phone) note('bmsg', 'Open this page on a computer: the reports cannot be fetched on a phone.');
-  $('bm').addEventListener('click', function (ev) { ev.preventDefault(); note('bmsg', 'Do not press it here: drag it onto the bookmarks bar. Then press it there, on the report page of APT.'); });
+  $('bm').addEventListener('click', function (ev) { ev.preventDefault(); note('bmsg', !text ? 'One moment, the button is getting ready.' : 'Do not press it here: drag it onto the bookmarks bar. Then press it there, on the report page of APT.'); });
   $('bm').addEventListener('dragstart', function () { note('bmsg', 'Let it go on the bookmarks bar at the top.'); });
   function copy(t, id, done) { navigator.clipboard.writeText(t).then(function () { note(id, done); }, function () { note(id, 'The browser did not allow copying. Press the button again.'); }); }
-  $('cbm').addEventListener('click', function () { copy($('bm').href, 'bmsg', 'Copied. Now add a page to the bookmarks bar and paste it as the address.'); });
-  $('copy').addEventListener('click', function () { if (text) copy(text, 'cmsg', 'Copied. Paste it into the Console of the report page in APT.'); });
+  $('cbm').addEventListener('click', function () { if (!text) return note('bmsg', 'One moment, the button is getting ready.'); copy($('bm').href, 'bmsg', 'Copied. Now add a page to the bookmarks bar and paste it as the address.'); });
+  $('copy').addEventListener('click', function () { if (!text) note('cmsg', 'One moment, the script is getting ready.'); else copy(text, 'cmsg', 'Copied. Paste it into the Console of the report page in APT.'); });
   function links() { var S = INFO.settings || {}, P = { received: S.receivedPath || '/budget/fundreceived-report', consumption: S.consumptionPath || '/budget/fund-consumption-detailed-report' }; D.querySelectorAll('[data-rep]').forEach(function (a) { a.href = 'https://app.indiapost.gov.in' + P[a.getAttribute('data-rep')]; }); }
 
   // ---------- administrator ----------
