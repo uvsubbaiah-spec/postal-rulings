@@ -133,6 +133,7 @@
             if (S.length && Math.abs(sum - Math.abs(area / 2)) < 0.35 * sum) { S.forEach(function (c) { rect(c[0], c[1], c[2], c[3], st.fc, true); }); return; }
           }
           if (!axis) return;
+          if (stroke && (sub.closed || fill) && q.length === 4 && x1 - x0 > 24 && y1 - y0 > 11) (P.bx = P.bx || []).push({ x0: x0, x1: x1, y0: y0, y1: y1 });
           if (fill) { if (q.length <= 5 || (x1 - x0 < 4 || y1 - y0 < 4)) rect(x0, y0, x1, y1, st.fc, true); }
           if (stroke) { var lw = Math.max(0.3, st.lw * Math.hypot(st.m[0], st.m[1])), h = lw / 2; for (var i = 0; i < q.length - (sub.closed ? 0 : 1); i++) { var a = q[i], b = q[(i + 1) % q.length]; if (Math.abs(a[1] - b[1]) < 0.6) rect(Math.min(a[0], b[0]), a[1] - h, Math.max(a[0], b[0]), a[1] + h, st.sc, false); else rect(a[0] - h, Math.min(a[1], b[1]), a[0] + h, Math.max(a[1], b[1]), st.sc, false); } }
         });
@@ -202,7 +203,7 @@
       return page.getAnnotations().catch(function () { return []; }).then(function (an) {
         (an || []).forEach(function (l) { if (l.subtype !== 'Link' || !l.url || !/^(https?|mailto):/i.test(l.url)) return; var r = vp.convertToViewportRectangle(l.rect); P.links.push({ x0: Math.min(r[0], r[2]), x1: Math.max(r[0], r[2]), y0: Math.min(r[1], r[3]), y1: Math.max(r[1], r[3]), u: l.url }); });
         var most = Math.max(side[0], side[1]); if (!turn && most > 60 && most > 1.5 * (P.vis + P.inv)) return collect(page, lib, fonts, side[0] > side[1] ? 90 : 270);
-        P.pics = pics; P.get = get; P.rot = rot; unseen(P); straight(P); twice(P); braces(P); gaps(P); drawn(P); even(P); return P;
+        P.pics = pics; P.get = get; P.rot = rot; unseen(P); straight(P); twice(P); braces(P); gaps(P); chart(P); drawn(P); even(P); return P;
       });
     });
   }
@@ -246,6 +247,27 @@
       }
     });
     if (n) P.runs = P.runs.filter(function (r) { return r.t; });
+  }
+  // A flow chart: words in boxes that stand apart, joined by lines. It is shown as it is drawn, as a picture; its words stay in the search text.
+  function chart(P) {
+    var B = [], I = function (r, b) { var x = (r.x0 + r.x1) / 2, y = r.y - 0.3 * r.s; return x > b.x0 && x < b.x1 && y > b.y0 && y < b.y1; }, R = P.runs.filter(function (r) { return r.t.trim(); });
+    if (!P.bx || P.bx.length > 1500 || P.full) return;
+    P.bx.forEach(function (r) { if (!B.some(function (b) { return Math.abs(r.x0 - b.x0) + Math.abs(r.y0 - b.y0) + Math.abs(r.x1 - b.x1) + Math.abs(r.y1 - b.y1) < 8; })) B.push(r); });
+    var C = B.filter(function (b) { return b.x1 - b.x0 < 420 && b.y1 - b.y0 < 260 && R.some(function (r) { return I(r, b); }); });
+    C = C.filter(function (r) { return !C.some(function (b) { return b !== r && (Math.min(r.y1, b.y1) - Math.max(r.y0, b.y0) > 3 && Math.min(Math.abs(r.x1 - b.x0), Math.abs(r.x0 - b.x1)) < 1.5 || Math.min(r.x1, b.x1) - Math.max(r.x0, b.x0) > 3 && Math.min(Math.abs(r.y1 - b.y0), Math.abs(r.y0 - b.y1)) < 1.5 || b.x0 >= r.x0 - 1 && b.x1 <= r.x1 + 1 && b.y0 >= r.y0 - 1 && b.y1 <= r.y1 + 1); }); });
+    var len = function (v) { return v.reduce(function (n, r) { return n + r.t.replace(/\s/g, '').length; }, 0); };
+    if (C.length < 5 || len(R.filter(function (r) { return C.some(function (b) { return I(r, b); }); })) < 0.25 * len(R)) return;
+    var g = { x0: 1e9, y0: 1e9, x1: -1e9, y1: -1e9 }, add = function (a) { g.x0 = Math.min(g.x0, a.x0); g.x1 = Math.max(g.x1, a.x1); g.y0 = Math.min(g.y0, a.y0); g.y1 = Math.max(g.y1, a.y1); }; C.forEach(add);
+    var L = B.concat(P.art, P.H_.map(function (h) { return { x0: h.x0, x1: h.x1, y0: h.y, y1: h.y }; }), P.V_.map(function (v) { return { x0: v.x, x1: v.x, y0: v.y0, y1: v.y1 }; })).filter(function (a) { return a.x1 - a.x0 < 0.97 * P.W || a.y1 - a.y0 < 0.97 * P.H; });
+    for (var n = 0, w = 0; n < 6 && w !== (w = g.x1 - g.x0 + g.y1 - g.y0); n++) L.forEach(function (a) { if (a.x0 < g.x1 + 3 && a.x1 > g.x0 - 3 && a.y0 < g.y1 + 3 && a.y1 > g.y0 - 3) add(a); });
+    R.forEach(function (r) { if (r.y > g.y0 + 0.3 * r.s && r.y - 0.5 * r.s < g.y1 && r.x1 > g.x0 && r.x0 < g.x1) { g.x0 = Math.min(g.x0, r.x0 - 2); g.x1 = Math.max(g.x1, r.x1 + 2); g.y0 = Math.min(g.y0, r.y - r.s); g.y1 = Math.max(g.y1, r.y + 0.3 * r.s); } });
+    g.x0 = Math.max(0, g.x0 - 3); g.x1 = Math.min(P.W, g.x1 + 3); g.y0 = Math.max(0, g.y0 - 3); g.y1 = Math.min(P.H, g.y1 + 3);
+    if (P.pics.reduce(function (n, f) { return n + Math.max(0, Math.min(f.x1, g.x1) - Math.max(f.x0, g.x0)) * Math.max(0, Math.min(f.y1, g.y1) - Math.max(f.y0, g.y0)); }, 0) > 0.25 * (g.x1 - g.x0) * (g.y1 - g.y0)) return;   // notes on screenshots are dealt with below
+    var In = function (a) { var x = (a.x0 + a.x1) / 2, y = a.y == null ? (a.y0 + a.y1) / 2 : a.y; return x > g.x0 && x < g.x1 && y > g.y0 && y < g.y1; }, out = function (a) { return !In(a); };
+    var T = P.runs.filter(function (r) { return r.t.trim() && I(r, g); }), t = []; C.slice().sort(function (a, b) { return a.y0 - b.y0 || a.x0 - b.x0; }).forEach(function (b) { var k = T.filter(function (r) { return !r.done_ && I(r, b); }); k.forEach(function (r) { r.done_ = 1; }); k.sort(function (a, b) { return Math.abs(a.y - b.y) > 2 ? a.y - b.y : a.x0 - b.x0; }); t.push(k.map(function (r) { return r.t.trim(); }).join(' ')); });
+    t = T.filter(function (r) { return !r.done_; }).map(function (r) { return r.t.trim(); }).concat(t);
+    P.runs = P.runs.filter(function (r) { return !I(r, g); }); ['H_', 'fills', 'art', 'pics'].forEach(function (k) { if (P[k]) P[k] = P[k].filter(out); }); P.V_ = P.V_.filter(function (v) { return out({ x0: v.x, x1: v.x, y0: v.y0, y1: v.y1 }); }); P.links = P.links.filter(out);
+    P.pics.push({ o: { v: 1, alt: t.join(' \u00b7 ').replace(/\s+/g, ' ') }, x0: g.x0, x1: g.x1, y0: g.y0, y1: g.y1, clip: [0, 0, P.W, P.H], mx: 1500 });
   }
   function drawn(P) {
     P.gone = P.runs.filter(function (r) { return r.f.gone && !r.f.sym && r.t.trim(); }).map(function (r) { return { t: r.t, x0: r.x0, x1: r.x1, y: r.y, s: r.s, f: r.f, c: r.c }; });
