@@ -33,6 +33,11 @@
     var L = [], T = W.pdfjsLib.Util.transform;
     tc.items.forEach(function (it) { if (!it.str || !it.str.trim()) return; var m = T(vp.transform, it.transform); if (Math.abs(m[1]) > Math.abs(m[0])) return; var h = Math.hypot(m[2], m[3]) || 10, o = { x: m[4], y: m[5], w: it.width, h: h, s: it.str }, ln = null;
       for (var k = L.length - 1; k >= 0 && k > L.length - 60; k--) if (Math.abs(L[k].y - o.y) <= 0.45 * Math.min(h, L[k].h) + 1) { ln = L[k]; break; } if (!ln) L.push(ln = { y: o.y, h: h, I: [] }); ln.I.push(o); ln.h = Math.max(ln.h, h); });
+    // raised small letters (the th of 28th) belong to the line they stand on
+    L = L.filter(function (a) {
+      a.I = a.I.filter(function (o) { if (o.s.trim().length > 4) return true; var b = L.filter(function (l) { return l !== a && l.y > a.y && l.y - a.y < 0.75 * l.h && o.h < 0.85 * l.h && l.I.some(function (q) { return q.h > 1.15 * o.h && Math.abs(q.x + q.w - o.x) < 0.4 * q.h; }); })[0]; if (!b) return true; b.I.push(o); return false; });
+      return a.I.length;
+    });
     var out = [];
     L.sort(function (a, b) { return a.y - b.y; }).forEach(function (ln) {
       ln.I.sort(function (a, b) { return a.x - b.x; }); var ws = [], cur = null, end = 0; ws.y = ln.y;
@@ -56,12 +61,14 @@
     return W.RLScanX.words(cv, function (st, p) { return say(/recogni/i.test(st) ? Math.round((p || 0) * 100) + '%' : ''); }).then(function (r) {
       return { cv: r.cv, L: r.lines.map(function (l) { return l.map(function (w) { return { t: one(w.text), c: w.confidence, x0: w.bbox.x0, x1: w.bbox.x1, y0: w.bbox.y0, y1: w.bbox.y1 }; }).filter(function (w) { return w.t; }); }).filter(function (l) { return l.length; }) }; });
   }
+  // a sharp copy of a scanned page, small in memory, for a second look at doubtful words
+  function sharp(cv) { return new Promise(function (ok) { var w = cv.width, h = cv.height; try { cv.toBlob(function (b) { ok(b ? { b: b, w: w, h: h } : null); }, 'image/jpeg', 0.86); } catch (x) { ok(null); } }); }
   function canvas(w, h) { var c = D.createElement('canvas'); c.width = Math.round(w); c.height = Math.round(h); var x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height); return c; }
   // o: { id, image, b64 or url, say(text) → false stops, pages: at most so many }
   function read(o) {
     var say = o.say || function () {}, P = [];
     if (o.image) return (o.blob ? Promise.resolve(o.blob) : fetch(o.url).then(function (r) { if (!r.ok) throw new Error('The picture could not be fetched.'); return r.blob(); })).then(function (b) { return createImageBitmap(b); }).then(function (bm) {
-      var k = Math.max(1, Math.min(2.4, 2200 / bm.width)), cv = canvas(bm.width * k, bm.height * k); cv.getContext('2d').drawImage(bm, 0, 0, cv.width, cv.height); return scanned(cv, function (p) { return say('Reading the original picture ' + p); }); }).then(function (r) { return { pages: [{ n: 1, dig: false, L: r.L, R: rowsOf(r.L), w: r.cv.width, h: r.cv.height, pic: small(r.cv, 1100) }], total: 1, scan: 1 }; });
+      var k = Math.max(1, Math.min(2.4, 2200 / bm.width)), cv = canvas(bm.width * k, bm.height * k); cv.getContext('2d').drawImage(bm, 0, 0, cv.width, cv.height); return scanned(cv, function (p) { return say('Reading the original picture ' + p); }); }).then(function (r) { return sharp(r.cv).then(function (hi) { return { pages: [{ n: 1, dig: false, L: r.L, R: rowsOf(r.L), w: r.cv.width, h: r.cv.height, pic: small(r.cv, 1100), hi: hi }], total: 1, scan: 1 }; }); });
     var data = o.b64 ? bytes(o.b64) : o.bytes, scans = 0;
     return pdfjs().then(function (lib) { return lib.getDocument({ data: data, isEvalSupported: false }).promise; }).then(function (pdf) {
       var N = Math.min(pdf.numPages, o.pages || 400), go = Promise.resolve(), stopped = false;
@@ -72,7 +79,7 @@
             var tc = z[1], chars = tc.items.reduce(function (a, b) { return a + (b.str || '').trim().length; }, 0), dig = chars >= 40 && !pictured(z[0], vp), k = dig ? 1100 / vp.width : Math.max(1, Math.min(4, 2200 / vp.width)), v2 = pg.getViewport({ scale: k }), cv = canvas(v2.width, v2.height);
             return pg.render({ canvasContext: cv.getContext('2d'), viewport: v2, intent: 'print' }).promise.then(function () {
               if (dig) { var L = typed(tc, vp); L.forEach(function (l) { l.forEach(function (w) { w.x0 *= k; w.x1 *= k; w.y0 *= k; w.y1 *= k; }); }); P.push({ n: n, dig: true, L: L, R: L, w: cv.width, h: cv.height, pic: small(cv, 1100) }); return; }
-              scans++; return scanned(cv, function (p) { return say('Reading page ' + n + ' of ' + pdf.numPages + ' of the original file, a scan: ' + p); }).then(function (r) { P.push({ n: n, dig: false, L: r.L, R: rowsOf(r.L), w: r.cv.width, h: r.cv.height, pic: small(r.cv, 1100) }); });
+              scans++; return scanned(cv, function (p) { return say('Reading page ' + n + ' of ' + pdf.numPages + ' of the original file, a scan: ' + p); }).then(function (r) { return sharp(r.cv).then(function (hi) { P.push({ n: n, dig: false, L: r.L, R: rowsOf(r.L), w: r.cv.width, h: r.cv.height, pic: small(r.cv, 1100), hi: hi }); }); });
             }).then(function () { pg.cleanup(); cv.width = cv.height = 1; });
           });
         });
@@ -176,7 +183,50 @@
     }
     return fix;
   }
-  function compare(rec, src) {
+  // Doubtful places of scanned pages are cut out with the line around them, enlarged, and read once more, all together
+  function look2(src, E, say) {
+    var K = W.RLCheck.kit, todo = E.filter(function (e) { var pg = e.B.length && src.pages[e.B[0].pg]; return pg && !pg.dig && pg.hi && !(e.sure && e.c !== 'num'); }).slice(0, 90), go = Promise.resolve(); if (!todo.length || !W.RLScanX || !W.RLScanX.words) return go;
+    var packs = []; todo.forEach(function (e) { var p = packs[packs.length - 1]; if (!p || p.length >= 22) packs.push(p = []); p.push(e); });
+    packs.forEach(function (Q, n) {
+      go = go.then(function () {
+        if (say) say('Looking twice at doubtful words' + (packs.length > 1 ? ' (' + (n + 1) + ' of ' + packs.length + ')' : '')); var bm = {}, ids = []; Q.forEach(function (e) { var g = e.B[0].pg; if (ids.indexOf(g) < 0) ids.push(g); });
+        return Promise.all(ids.map(function (g) { return createImageBitmap(src.pages[g].hi.b).then(function (b) { bm[g] = b; }); })).then(function () {
+          var y = 40, cut = Q.map(function (e) {
+            var pg = src.pages[e.B[0].pg], W1 = e.B.map(function (q) { return q.wd; }), ln = e.B[0].ln, H = Math.max(8, med(W1.map(function (w) { return w.y1 - w.y0; }))), a = Math.min.apply(null, W1.map(function (w) { return w.x0; })), b = Math.max.apply(null, W1.map(function (w) { return w.x1; })), y0 = Math.min.apply(null, W1.map(function (w) { return w.y0; })), y1 = Math.max.apply(null, W1.map(function (w) { return w.y1; }));
+            var near = ln.filter(function (w) { return w.x1 > a - H * 12 && w.x0 < b + H * 12; }), x0 = Math.max(0, Math.min(a, near.length ? near[0].x0 : a) - H * 0.4), x1 = Math.min(pg.w, Math.max(b, near.length ? near[near.length - 1].x1 : b) + H * 0.4), k = Math.max(1, Math.min(2.2, 52 / H)), t = { g: e.B[0].pg, x: x0, y: Math.max(0, y0 - H * 0.35), w: x1 - x0, h: y1 - y0 + H * 0.7, k: k, Y: y, a: a, b: b }; y += Math.round(t.h * k) + 46; return t; });
+          var cv = canvas(Math.max.apply(null, cut.map(function (t) { return t.w * t.k; })) + 120, y + 20), cx = cv.getContext('2d'); cx.imageSmoothingQuality = 'high'; cut.forEach(function (t) { cx.drawImage(bm[t.g], t.x, t.y, t.w, t.h, 60, t.Y, t.w * t.k, t.h * t.k); });
+          return W.RLScanX.words(cv, function () {}).then(function (r) {
+            var z = r.cv.width / cv.width, all = []; r.lines.forEach(function (l) { l.forEach(function (w) { all.push({ t: one(w.text), c: w.confidence, x: (w.bbox.x0 + w.bbox.x1) / 2 / z, x0: w.bbox.x0 / z, x1: w.bbox.x1 / z, y: (w.bbox.y0 + w.bbox.y1) / 2 / z }); }); });
+            cut.forEach(function (t, i) {
+              var e = Q[i], lo = 60 + (t.a - t.x) * t.k, hi = 60 + (t.b - t.x) * t.k, V = all.filter(function (w) { return w.y > t.Y && w.y < t.Y + t.h * t.k && Math.min(w.x1, hi) - Math.max(w.x0, lo) > 0.4 * Math.min(w.x1 - w.x0, hi - lo); }).sort(function (p, q) { return p.x0 - q.x0; });
+              if (!V.length) return; var s2 = V.map(function (w) { return w.t; }).join(' '), c2 = Math.min.apply(null, V.map(function (w) { return w.c; })), f = function (x) { return /\d/.test(x) ? x.replace(/[^\dA-Za-z\/.,-]+/g, '').replace(/^[.,\/-]+|[.,\/-]+$/g, '').toLowerCase() : K.low(x); };
+              if (f(s2) === f(e.to)) e.two = c2; else if (e.w && f(s2) === f(e.w) && c2 > 55) e.not = 1; });
+          });
+        }).then(function () { ids.forEach(function (g) { if (bm[g] && bm[g].close) bm[g].close(); }); });
+      }).catch(function () {});
+    });
+    return go;
+  }
+  // The post and the file side by side, line by line of the post; between them what only the file has
+  function sides(L, P, S, a, b, src, seenL, E) {
+    var K = W.RLCheck.kit, by = {}, rows = [], took = new Uint8Array(S.length), Ed = new Map(), Eb = new Map(); P.forEach(function (t, i) { (by[t.l.ix] = by[t.l.ix] || []).push(i); });
+    E.forEach(function (e) { e.B.forEach(function (q) { Eb.set(q, e); }); (e.A || []).forEach(function (q) { Ed.set(q, e); }); });
+    var idx = new Map(); S.forEach(function (t, j) { idx.set(t, j); });
+    L.forEach(function (l) {
+      var I = by[l.ix]; if (!l.t) return; var M = (I || []).filter(function (i) { return a[i] >= 0; }).map(function (i) { return a[i]; }), lo = -1, hi = -1;
+      if (M.length) { var m = M.slice().sort(function (x, y) { return x - y; }), c = m[m.length >> 1], n = Math.max(12, I.length * 1.6); m = m.filter(function (j) { return Math.abs(j - c) <= n; }); lo = m[0]; hi = m[m.length - 1]; while (lo > 0 && b[lo - 1] === -2 && !took[lo - 1]) lo--; while (hi + 1 < S.length && b[hi + 1] === -2 && !took[hi + 1]) hi++; }
+      var R = []; if (lo >= 0) for (var j = lo; j <= hi; j++) if (!took[j]) { var o = b[j] >= 0 ? P[b[j]].l : null; if (o && o !== l && Math.abs(o.ix - l.ix) < 30) continue; R.push(j); took[j] = 1; }
+      var T = [], at = 0; (I || []).forEach(function (i) { var t = P[i], e = Ed.get(t); if (a[i] >= 0) return; if (t.at > at) T.push([l.t.slice(at, t.at)]); T.push([l.t.slice(t.at, t.at + t.w.length), e || 1]); at = t.at + t.w.length; }); if (at < l.t.length) T.push([l.t.slice(at)]);
+      rows.push({ l: T, r: text(R), p: R.length ? S[R[0]].pg + 1 : 0, lo: lo, hi: hi, n: (I || []).length });
+    });
+    function text(R) {
+      var out = [], last = null; R.forEach(function (j) { var t = S[j], w = t.wd, e = b[j] >= 0 ? null : Eb.get(t) || 1, sp = last && last !== w ? ' ' : '', s = w === last ? '' : w.t; if (w === last) { if (e && !out[out.length - 1][1]) out[out.length - 1][1] = e; return; } last = w; if (e) { if (sp) out.push([sp]); out.push([s, e]); } else if (out.length && !out[out.length - 1][1]) out[out.length - 1][0] += sp + s; else out.push([sp + s]); }); return out; }
+    // lines of the file that no line of the post took
+    var extra = []; src.pages.forEach(function (pg, pi) { pg.L.forEach(function (ln) { var J = []; ln.forEach(function (w) { (w.S || []).forEach(function (q) { J.push(q); }); }); var f = J.filter(function (j) { return !took[j] && b[j] < 0; }); if (!f.length || f.length < J.length * 0.6) return; var t = ln.map(function (w) { return w.t; }).join(' '), y = (ln[0].y0 + ln[0].y1) / 2 / pg.h; if ((y < 0.06 || y > 0.94) && t.length < 60 || seenL[K.low(t).replace(/\d+/g, '#')] > 1 || NOISE.test(t) || K.marks.test(one(t)) || med(ln.map(function (w) { return w.c; })) < 60 || K.low(t).length < 4) return; extra.push({ at: J[0], p: pi + 1, t: t }); }); });
+    extra.forEach(function (x) { var k = -1; rows.forEach(function (r, i) { if (r.hi >= 0 && r.hi < x.at && (k < 0 || r.hi >= rows[k].hi)) k = i; }); var z = rows[k + 1]; if (z && z.only && z.end === x.at - 1) { z.r[0][0] += ' ' + x.t; z.end = x.at + toks(x.t).length - 1; return; } while (rows[k + 1] && rows[k + 1].only) k++; rows.splice(k + 1, 0, { l: [], r: [[x.t, 1]], p: x.p, lo: -1, hi: -1, only: 1, end: x.at + toks(x.t).length - 1 }); });
+    return rows;
+  }
+  function compare(rec, src, say) {
     var C = W.RLCheck, K = C.kit, F0 = C.check(rec, { keep: 1 }), L = F0.L, ctx = F0.ctx, P = [], S = [], rows = [], sameKind = /data-rl-scan/.test(rec.html || '');
     L.forEach(function (l) { if (l.t) toks(l.t).forEach(function (t) { t.l = l; t.i = P.length; P.push(t); }); });
     src.pages.forEach(function (pg, pi) { pg.L.forEach(function (ln, li) { ln.forEach(function (w) { w.t = w.t.replace(/[\ufb00-\ufb04]/g, function (c) { return ['ff', 'fi', 'fl', 'ffi', 'ffl'][c.charCodeAt(0) - 0xfb00]; }); toks(w.t).forEach(function (t) { t.wd = w; t.pg = pi; t.ln = ln; S.push(t); w.S = w.S || []; w.S.push(S.length - 1); }); }); }); pg.R.forEach(function (r) { var r2 = r.filter(function (w, i) { return !/^[|¦_~\\]+$/.test(w.t) && !(i < 2 && w.c < 60 && /^[-—–.,'‘’`]$/.test(w.t)) && !(i === 1 && /^[-—–.,'‘’`_]+$/.test(w.t)); }); if (r2.length) rows.push({ W: r2, pg: pi }); }); });
@@ -185,7 +235,7 @@
     var what = src.total + (src.total > 1 ? ' pages' : ' page') + (src.scan ? src.scan === src.total ? ', a scan' : ', ' + src.scan + ' of them scanned' : '');
     if (P.length < 12 || S.length < 12 || same < 0.35) { info.t = 'The original file was read (' + what + '), but too little of it can be compared with the post.'; info.weak = 1; F0.push(info); return Promise.resolve(F0); }
     var kn = function (t) { return /^\d/.test(t.k) || t.k.length < 3 || K.known(t.k); }, minc = function (A) { return Math.min.apply(null, A.map(function (t) { return t.wd.c; })); }, dig = function (A) { return src.pages[A[0].pg].dig; };
-    var E = [], ok = {};
+    var E = [], ok = {}, hand = rec.via === 'ov';
     // words that stand so in the file are right, however odd they look
     for (i = 0; i < P.length; i++) if (a[i] >= 0 && P[i].k.length > 2 && !/^\d/.test(P[i].k) && !kn(P[i]) && (dig([S[a[i]]]) || (!sameKind && S[a[i]].wd.c > 60))) ok[P[i].k] = 1;
     F0.forEach(function (f) { if (f.c === 'word' && f.sure && f.w) delete ok[f.w.toLowerCase()]; });
@@ -216,13 +266,20 @@
         }
       } else if (s) { if (l.l !== r.l || B.some(function (q) { return !kn(q); }) || c < 82 || B.every(function (q) { return q.k.length < 2; }) || K.marks.test(s)) return; cl = 'more'; t = 'Words of the original file are missing here'; var lS = S[a[l.i]], rS = S[a[r.i]], Hh = B[0].wd.y1 - B[0].wd.y0, ch = [lS].concat(B, [rS]); if (B.some(function (q) { return q.ln !== lS.ln && q.ln !== rS.ln; }) || ch.some(function (q, z) { return z && q.ln === ch[z - 1].ln && q.wd.x0 - ch[z - 1].wd.x1 > Hh * 2.5; })) return; p = [l.at + l.w.length, l.at + l.w.length, '']; }
       else return;
-      E.push({ c: cl, w: p[2], to: s, t: t, l: ln, at: p[0], len: p[1] - p[0], sure: sure && same > 0.6, B: B });
+      // a typed file says it exactly: between two words that both have, its word is right, unless the post was set by hand
+      if (!sure && d && !hand && l && r && l.l === r.l && !B.some(function (q) { return !kn(q); }) && (cl === 'num' ? /\d/.test(s) : cl === 'more' ? B.length < 9 && B.some(function (q) { return q.k.length > 2; }) : A.length <= B.length + 1 && K.apart(K.low(p[2]), K.low(s), 40) / Math.max(1, K.low(p[2]).length, K.low(s).length) < 0.6)) sure = true;
+      E.push({ c: cl, w: p[2], to: s, t: t, l: ln, at: p[0], len: p[1] - p[0], sure: sure && same > 0.6, A: A, B: B, L: l, R: r });
     };
     var pv = -1; for (i = 0; i < P.length; i++) {
       if (a[i] < 0) continue; if (pv >= 0) { var x = i - pv - 1, y = a[i] - a[pv] - 1; if (y >= 0 && x + y > 0 && x < 9 && y < 13) {
         var A = P.slice(pv + 1, i), B = S.slice(a[pv] + 1, a[i]); if (!A.some(function (q) { return q.l !== A[0].l; }) && !B.some(function (q) { return b[S.indexOf(q, a[pv])] >= 0; }) && (!A.length || A[0].l === P[pv].l || A[A.length - 1].l === P[i].l)) {
           if (A.length > 1 && A.length === B.length && A.every(function (q, z) { return K.apart(q.k, B[z].k, 9) <= Math.max(q.k.length, B[z].k.length) * 0.5; })) A.forEach(function (q, z) { add([q], [B[z]], z ? A[z - 1] : P[pv], A[z + 1] || P[i]); }); else add(A, B, P[pv], P[i]); for (j = a[pv] + 1; j < a[i]; j++) b[j] = -2; } } }
       pv = i; }
+    return look2(src, E, say).then(function () {
+    // read twice alike: the file has it so. Read the second time as the post has it: the post is right
+    E = E.filter(function (e) { return !e.not; }); E.forEach(function (e) {
+      if (e.two === undefined) return; var c = Math.min(minc(e.B), e.two), k = !e.B.some(function (q) { return !kn(q); }); e.seen = 2;
+      if (!e.sure && !hand && same > 0.6 && e.L && e.R && e.L.l === e.R.l && (e.c === 'num' ? c > 70 && /\d/.test(e.to) : k && c > 74 && K.low(e.to).length > 1)) e.sure = true; });
     // whole lines of the file that the post does not have
     var big = {}, lost = [], seenL = {}; for (i = 0; i + 1 < P.length; i++) big[P[i].k + ' ' + P[i + 1].k] = 1;
     src.pages.forEach(function (pg) { pg.L.forEach(function (ln) { var k = K.low(ln.map(function (w) { return w.t; }).join(' ')).replace(/\d+/g, '#'); seenL[k] = (seenL[k] || 0) + 1; }); });
@@ -392,11 +449,11 @@
       if (y.length) { var g2 = {}, k; for (k in f) g2[k] = f[k]; g2.fix = { f: 'relists', A: no.A }; g2.at = no.at; g2.n = no.at.length; g2.sure = false; g2.x = [no.A[0].I[0].m, ' ¶ ', K.cut(no.A[0].I[0].s, 70)]; more.push(g2); var yes = part(y); f.fix = { f: 'relists', A: yes.A }; f.at = yes.at; f.n = yes.at.length; f.x = [yes.A[0].I[0].m, ' ¶ ', K.cut(yes.A[0].I[0].s, 70)]; f.sure = f.sure || f.at.every(function (i) { return good[i]; }); } else f.sure = false; }); more.forEach(function (f) { F.push(f); }); K.twins(F);
     E.forEach(function (e) {
       if (taken[e.l.ix]) return; var w = F.filter(function (f) { return f.c === 'word' && f.w && (f.w === e.w || (f.fix && f.fix.from === e.w)); })[0];
-      if (w) { if (w.to === e.to) { if (e.sure) w.sure = true; return; } if (e.c === 'src') F.splice(F.indexOf(w), 1); }
+      if (w) { if (w.to === e.to) { if (e.sure) w.sure = true; e.f = w; return; } if (e.c === 'src') F.splice(F.indexOf(w), 1); }
       var k = e.c + '|' + e.w + '|' + e.to, f = e.w && e.c !== 'num' && G[k], c = ctx(e.l, e.at, e.len || 0); if (!e.w) c = [c[0], '', c[2], c[3]];
       if (!e.w) { var fr = ctx(e.l, e.at - 1, 1); c = [fr[0].slice(1) + fr[1], '', fr[2], fr[3]]; }
-      if (f) { if (f.fix.A.length < 60) { f.fix.A.push({ g: c, to: e.to }); if (f.g.length < 12) f.g.push(c); f.n++; f.sure = f.sure && e.sure; } return; }
-      f = G[k] = { k: 'spell', c: e.c, src: 1, w: e.w, to: e.to, t: e.t, x: K.around(e.l.t, e.at, e.len), sure: e.sure, fix: { f: 'puts', A: [{ g: c, to: e.to }] }, g: [c], n: 1 }; F.push(f); pics.push([f, e.B[0].pg, e.B.map(function (q) { return q.wd; })]);
+      if (f) { if (f.fix.A.length < 60) { f.fix.A.push({ g: c, to: e.to }); if (f.g.length < 12) f.g.push(c); f.n++; f.sure = f.sure && e.sure; e.f = f; } return; }
+      f = e.f = G[k] = { k: 'spell', c: e.c, src: 1, w: e.w, to: e.to, t: e.t, x: K.around(e.l.t, e.at, e.len), sure: e.sure, fix: { f: 'puts', A: [{ g: c, to: e.to }] }, g: [c], n: 1 }; F.push(f); pics.push([f, e.B[0].pg, e.B.map(function (q) { return q.wd; })]);
     });
     lost.slice(0, 12).forEach(function (z) { var c = ctx(z.last.l, 0, 0), f = { k: 'spell', c: 'gone', src: 1, t: 'Lines of the original file that the post does not have', x: [K.cut(z.t, 220), '', ''], to: '', fix: { f: 'addp', g: c, s: z.t }, g: [c], n: 1 }; F.push(f); var B = []; z.ls.forEach(function (l) { B = B.concat(l); }); pics.push([f, z.pi, B]); });
     info.t = 'The original file was read word by word (' + what + '): ' + (Math.round(same * 1000) / 10) + '% of the post’s words stand so in it.'; F.push(info);
@@ -407,7 +464,8 @@
         var X = Math.max(0, x0 - (one2 ? 150 : 12)), Y = Math.max(0, y0 - H * 0.6), w = Math.min(pg.pic.w, x1 + (one2 ? 150 : 12)) - X, h = Math.min(pg.pic.h, y1 + H * 0.6, y0 + 520) - Y, c = D.createElement('canvas'), z = Math.min(1, 620 / w); c.width = Math.round(w * z); c.height = Math.round(h * z); var cx = c.getContext('2d'); cx.drawImage(img, X, Y, w, h, 0, 0, c.width, c.height);
         if (one2) { cx.fillStyle = 'rgba(255,214,64,.38)'; cx.fillRect((x0 - X - 2) * z, (y0 - Y - 2) * z, (x1 - x0 + 4) * z, (y1 - y0 + 4) * z); } p[0].pic = c.toDataURL('image/jpeg', 0.7); });
     });
-    return go.then(function () { return F; });
+    return go.then(function () { F.two = sides(L, P, S, a, b, src, seenL, E).map(function (r) { var f = function (x) { return x[1] && x[1] !== 1 ? [x[0], x[1].f ? C.key(x[1].f) : 1, x[1].f ? x[1].to : ''] : x; }; return { l: r.l.map(f), r: r.r.map(f), p: r.p, only: r.only }; }); return F; });
+    });
   }
   W.RLSource = { read: read, compare: compare, stop: function () { if (W.RLScanX && W.RLScanX.done) W.RLScanX.done(); }, _rows: rowsOf, _toks: toks, _pair: pair };
 })(window, document);

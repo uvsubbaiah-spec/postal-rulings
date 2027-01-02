@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Claim forms — Postal Tools — Postal Rulings</title>
+<meta name="description" content="Fill TA, LTC, CEA and medical claim forms, or your own Word, Excel or PDF template, and download the filled form.">
+<meta name="robots" content="noindex">
+<link rel="icon" href="icon-192.png">
+<link rel="stylesheet" href="postal-tools.css">
+</head>
+<body>
+<main>
+<nav class="top"><a href="./"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg>Postal Rulings</a></nav>
+<header><h1>Postal Tools</h1><p class="soft">Small helpers for everyday office work.</p></header>
+<nav class="tabs" aria-label="Tools"><a href="postal-tools.html"><b>Fund reports</b><span>Download and consolidate APT 2.0 budget reports</span></a><a href="claim-forms.html" aria-current="page"><b>Claim forms</b><span>Fill TA, LTC, CEA, medical and your own forms</span></a></nav>
+
+<section class="card" aria-labelledby="c1"><h2 id="c1"><span class="n">1</span>Choose the form</h2>
+<div id="ready"></div>
+<div class="grp"><h3>Your own template</h3><p class="soft">A blank form in Word (.docx), Excel (.xlsx) or PDF with typed text. The tool finds what has to be filled in.</p>
+<div class="row"><label class="b">Choose a file<input type="file" id="own" accept=".docx,.xlsx,.pdf,.docm,.xlsm" style="position:absolute;width:1px;height:1px;opacity:0"></label></div></div>
+<div class="st" id="cst" role="status" hidden><i></i><span></span></div>
+<p class="soft">The form and everything you type stay on this device. Nothing is sent to this site.</p></section>
+
+<section class="card" aria-labelledby="c2" id="fillin" hidden><h2 id="c2"><span class="n">2</span><span id="fname">Fill it in</span></h2>
+<p class="soft" id="fnote"></p>
+<form id="ff" autocomplete="off"><div id="fields"></div>
+<details id="miss"><summary>Something missing in this list?</summary><p class="soft" id="mhelp"></p><div class="row"><label class="f" style="flex:1 1 260px"><span id="mlab">Line of the form</span><input class="in" type="text" id="mline" list="mlist"><datalist id="mlist"></datalist></label><button class="b" type="button" id="madd" style="align-self:end">Add this field</button></div><p class="m" id="mmsg" role="status" hidden></p></details>
+<label class="opt" style="margin-top:16px"><input type="checkbox" id="keep"><span><b>Remember my answers on this device</b><span>Next time the form opens with them. Leave this off on a shared computer.</span></span></label>
+<div class="dock"><p class="m" id="left" role="status" style="margin:0 0 8px"></p><div class="row"><button class="b p" type="submit" id="get">Download the filled form</button><button class="b" type="button" id="clear">Clear the answers</button></div></div></form></section>
+
+<section class="card" aria-labelledby="c3" id="adm" hidden><h2 id="c3">Administrator: ready-made forms</h2>
+<p class="soft">Only the administrator sees this part. What you set here is what everyone finds under “Choose the form”.</p>
+<div class="st" id="ast" role="status" hidden><i></i><span></span></div>
+<details open><summary>Forms offered now</summary><ul class="tl" id="tl"></ul></details>
+<details open id="addb"><summary>Add a form</summary>
+<p>Pick any blank form that is already among the rulings of the app. No file is needed.</p>
+<label class="f">Search the rulings<input class="in" type="search" id="find" placeholder="For example: LTC form"></label><ul class="tl" id="found"></ul>
+<div class="row"><label class="b s">Or choose a file<input type="file" id="afile" accept=".docx,.xlsx,.pdf" style="position:absolute;width:1px;height:1px;opacity:0"></label></div></details>
+<form id="ed" hidden autocomplete="off" style="margin-top:16px;border-top:1px solid var(--line);padding-top:16px"><h3 id="edh">Set up the form</h3>
+<div class="g"><label class="f">Name of the form<input class="in" type="text" id="ename" maxlength="90" required></label><label class="f">Kind of claim<input class="in" type="text" id="egroup" maxlength="40" list="egl" required><datalist id="egl"></datalist></label></div>
+<label class="f">Note for the person who fills it in<small>Optional, for example which papers to attach.</small><textarea class="in" id="enote" maxlength="400"></textarea></label>
+<h3 style="margin-top:16px">What the person is asked</h3><p class="soft">Untick what nobody has to fill in here. Change the words where they are not clear.</p><div id="efs"></div>
+<div class="row" style="margin-top:14px"><button class="b p" type="submit">Save the form</button><button class="b" type="button" id="ecan">Cancel</button></div></form></section>
+</main>
+<script src="postal-claims.js"></script>
+<script src="claim-forms.js"></script>
+</body>
+</html>

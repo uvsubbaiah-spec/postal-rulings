@@ -62,8 +62,8 @@
       var pre = t.slice(Math.max(0, m.index - 22), m.index), lab = /(\bno\.?s?|number|\u0938\u0902\u0916\u094d\u092f\u093e|\u0938\u0902\.?)\s*[:.\-]*\s*(f\.?\s*(no)?\.?\s*)?$/i.test(pre);
       if (!p.sec && !(lab && p.core.split('.').length >= 3)) continue;
       if (p.core.replace(/\./g, '').length < 6 || NOTNO.test(pre) || /\b(d|door|plot|h|flat)\.?\s?no\.?\s*[:.\-]*\s*$/i.test(pre) || /^(19|20)\d{2}\.(19|20)\d{2}$/.test(p.core)) continue;
-      var dm = AFTER.exec(t.slice(end, end + 60));
-      out.push({ core: p.core, sec: p.sec, d: dm ? iso(dm[0].slice(dm[1].length)) : '' });
+      var dm = AFTER.exec(t.slice(end, end + 60)), sg = t.slice(m.index, end), a0 = m.index + /^[\s\-\u2013\/.,(]*/.exec(sg)[0].length, a1 = end - /[\s\-\u2013\/.,(]*$/.exec(sg)[0].length;
+      out.push({ core: p.core, sec: p.sec, d: dm ? iso(dm[0].slice(dm[1].length)) : '', a: a0, z: a1 });
     }
     return out;
   }
@@ -317,6 +317,47 @@
   }
   function keep(host) { var s = scroller(host); if (s) pos[host.getAttribute('data-rl-subjects') || ''] = s.scrollTop; }
 
+  // ---------- orders quoted inside the text become links ----------
+  // Only where it is certain: the same number and section, and the same date when the text gives one; without a date
+  // only when a single ruling has that number. The links are drawn on the page and never become part of a post.
+  var LK = 'data-rl-ref', NOLK = 'a[href],button,[data-rl-jump],[data-rl-jumpnav],.rltoc,script,style,textarea,select', BLK = 'p,td,th,li,div,h1,h2,h3,h4,h5,h6,pre,blockquote';
+  function target(q, self) {
+    if (!M.num) { M.num = {}; M.R.forEach(function (o, n) { if (!o.on || !o.n) return; var p = parse(o.n); if (p) (M.num[p.core] = M.num[p.core] || []).push([n, p.sec]); }); }
+    var me = self == null ? null : M.R[self], own = me && me.n ? parse(me.n) : null, c = (M.num[q.core] || []).filter(function (x) { return x[0] !== self && sameSec(q.sec, x[1]) && (app() !== BL || M.R[x[0]].b); });
+    if (q.d) { if (me && q.d === me.d && own && own.core === q.core) return null; c = c.filter(function (x) { return M.R[x[0]].d === q.d; }); return c.length ? M.R[c[0][0]] : null; }
+    if (own && own.core === q.core || !q.sec) return null;
+    return c.length === 1 && c[0][1] ? M.R[c[0][0]] : null;
+  }
+  function unlink(root) { root.querySelectorAll('a[' + LK + ']').forEach(function (a) { var p = a.parentNode; while (a.firstChild) p.insertBefore(a.firstChild, a); a.remove(); p.normalize(); }); root.__rlk = ''; }
+  function linkBlock(b, self) {
+    var w = D.createTreeWalker(b, 4, { acceptNode: function (n) { var p = n.parentElement; return p.closest(BLK) !== b || p.closest(NOLK) ? 2 : 1; } }), N = [], t = '', n;
+    while ((n = w.nextNode())) { N.push([n, t.length]); t += n.nodeValue; }
+    if (t.length < 8 || !/\d\s?[\/\-\u2013(]/.test(t)) return;
+    findNos(t).reverse().forEach(function (q) {
+      if (!q.d && /^[\s\u2060]*(?:(?:f|file|letter|circular)?\.?\s*no\.?\s*[:.\-]*\s*)?$/i.test(t.slice(0, q.a))) return;   // the letter's own number at its head
+      var o = target(q, self); if (!o || q.z <= q.a) return;
+      for (var i = N.length - 1; i >= 0; i--) {
+        var x = N[i][0], s = Math.max(q.a, N[i][1]) - N[i][1], z = Math.min(q.z, N[i][1] + x.nodeValue.length) - N[i][1]; if (z <= s || !x.nodeValue.slice(s, z).trim()) continue;
+        if (z < x.nodeValue.length) x.splitText(z); var y = s ? x.splitText(s) : x, a = D.createElement('a');
+        a.setAttribute(LK, o.i); a.href = app().href(o.i, o); a.title = 'Opens: ' + (o.d ? show(o.d) + ' \u2013 ' : '') + o.t; a.style.cssText = 'color:inherit;text-decoration:underline;text-decoration-color:#B30000;text-decoration-thickness:2px;text-underline-offset:3px;cursor:pointer';
+        y.parentNode.insertBefore(a, y); a.appendChild(y);
+      }
+    });
+  }
+  function linkAll() {
+    if (!M || !M.any && app() !== BL) return;
+    var R = app() === BL ? [BL.body && (BL.body.querySelector('[data-rl-sec="document"]') || BL.body)] : Array.prototype.slice.call(D.querySelectorAll('[data-rl-doc]')), h = D.querySelector('[data-rl-conn]'), id = h ? h.getAttribute('data-rl-conn') : '';
+    R.forEach(function (root) {
+      if (!root) return; if (root.isContentEditable || root.closest('[data-doc-editor]') || root.querySelector('[contenteditable="true"]')) { if (root.__rlk) unlink(root); return; }
+      var bx = root.closest('[data-id]'), me = bx && bx.getAttribute('data-id') || id, k = me + '|' + M.n; if (!me || root.__rlk === k) return; root.__rlk = k;
+      var self = M.id2[me], L = Array.prototype.slice.call(root.querySelectorAll(BLK)), i = 0; L.unshift(root);
+      (function go() { if (!root.isConnected || root.__rlk !== k) return; var t = Date.now(); while (i < L.length && Date.now() - t < 12) { try { linkBlock(L[i], self); } catch (er) {} i++; } if (i < L.length) setTimeout(go, 16); })();
+    });
+  }
+  D.addEventListener('click', function (ev) {
+    var a = ev.target.closest && ev.target.closest('a[' + LK + ']'); if (!a || ev.ctrlKey || ev.metaKey || ev.shiftKey || ev.button || app() === BL) return; ev.preventDefault(); ev.stopPropagation(); app().open(a.getAttribute(LK));
+  }, true);
+
   // ---------- on the page ----------
   var tm = 0, again = false;
   function look(force) { again = again || force === true; if (tm) return; tm = setTimeout(function () { tm = 0; run(); }, 20); }
@@ -324,11 +365,11 @@
     if (app() === BL) BL.host();
     var a = D.querySelectorAll('[data-rl-conn],[data-rl-subjects]'); if (!a.length) return;
     var all = again, todo = Array.prototype.filter.call(a, function (h) { return all || h.__key !== keyOf(h); });
-    if (!todo.length) return;
+    if (M) linkAll(); if (!todo.length) return;
     todo.forEach(function (h) { if (h.hasAttribute('data-rl-subjects') && !h.shadowRoot) room(h).innerHTML = '<p class="empty">Loading the subjects\u2026</p>'; });
     load().then(function () {
       again = false; model();
-      todo.forEach(function (h) { if (!h.isConnected) return; h.__key = keyOf(h); try { if (app() === W.RLClassic || app() === BL) h.classList.add('cl'); if (h.hasAttribute('data-rl-subjects')) subjects(h, h.getAttribute('data-rl-subjects')); else connect(h, h.getAttribute('data-rl-conn')); } catch (er) { if (W.console) console.warn('groups', er); } });
+      todo.forEach(function (h) { if (!h.isConnected) return; h.__key = keyOf(h); try { if (app() === W.RLClassic || app() === BL) h.classList.add('cl'); if (h.hasAttribute('data-rl-subjects')) subjects(h, h.getAttribute('data-rl-subjects')); else connect(h, h.getAttribute('data-rl-conn')); } catch (er) { if (W.console) console.warn('groups', er); } }); linkAll();
     }, function () { todo.forEach(function (h) { if (h.isConnected && h.hasAttribute('data-rl-subjects')) room(h).innerHTML = backBtn('Back') + '<p class="empty">The subjects could not be loaded. Check the connection and open this page again.</p>'; }); });
   }
   // the page is drawn again when the app's list has arrived or grown
@@ -393,6 +434,6 @@
     look();
     new MutationObserver(function () { look(); }).observe(D.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['data-rl-conn', 'data-rl-subjects', 'contenteditable'] });
   }
-  W.RLGroups = { look: look, load: load, model: function () { return model(); }, find: findNos, place: place, parse: parse, clean: clean };
+  W.RLGroups = { look: look, load: load, model: function () { return model(); }, find: findNos, place: place, parse: parse, clean: clean, unlink: unlink };
   if (D.body) start(); else D.addEventListener('DOMContentLoaded', start);
 })(window, document);

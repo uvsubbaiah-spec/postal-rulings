@@ -1,0 +1,67 @@
+{
+ "forms": [
+  {
+   "id": "ta-bill",
+   "name": "TA bill for tour (GAR 14-A)",
+   "group": "TA",
+   "file": "tools/claims/ta-bill.docx",
+   "note": "Attach tickets and hotel receipts. Prepare it in duplicate."
+  },
+  {
+   "id": "ltc-advance",
+   "name": "Application for LTC advance",
+   "group": "LTC",
+   "file": "tools/claims/ltc-advance.docx",
+   "note": ""
+  },
+  {
+   "id": "ltc-bill",
+   "name": "LTC bill (GAR 14-C)",
+   "group": "LTC",
+   "file": "tools/claims/ltc-bill.docx",
+   "note": "Prepare it in duplicate."
+  },
+  {
+   "id": "ltc-self-certification",
+   "name": "LTC self-certification",
+   "group": "LTC",
+   "file": "tools/claims/ltc-self-certification.docx",
+   "note": ""
+  },
+  {
+   "id": "cea-claim",
+   "name": "Children Education Allowance and Hostel Subsidy",
+   "group": "CEA",
+   "file": "tools/claims/cea-claim.docx",
+   "note": "The form also holds the certificate of the school and the self declaration."
+  },
+  {
+   "id": "medical-med97",
+   "name": "Medical claim, Form Med. 97 (CS(MA) Rules)",
+   "group": "Medical",
+   "file": "tools/claims/medical-med97.docx",
+   "note": "Attach cash memos and the essentiality certificate."
+  },
+  {
+   "id": "medical-mrc-s",
+   "name": "Medical claim, Form MRC (S) (CGHS, serving employees)",
+   "group": "Medical",
+   "file": "tools/claims/medical-mrc-s.docx",
+   "note": ""
+  },
+  {
+   "id": "medical-essentiality-a",
+   "name": "Essentiality certificate A (not admitted)",
+   "group": "Medical",
+   "file": "tools/claims/medical-essentiality-a.docx",
+   "note": "To be completed and signed by the medical officer."
+  },
+  {
+   "id": "medical-essentiality-b",
+   "name": "Essentiality certificate B (admitted)",
+   "group": "Medical",
+   "file": "tools/claims/medical-essentiality-b.docx",
+   "note": "To be completed and signed by the medical officer."
+  }
+ ]
+}

@@ -2416,6 +2416,8 @@ if (typeof window !== 'undefined') window.RLPdfX = RLPdfX;
     // clean words: pen / stamp ink, junk, low-confidence noise
     function inBox(w, b, pad) { var cx = (w.x0 + w.x1) / 2, cy = (w.y0 + w.y1) / 2; pad = pad || 0; return cx >= b.x0 - pad && cx <= b.x1 + pad && cy >= b.y0 - pad && cy <= b.y1 + pad; }
     var dropped = [];
+    // rl-pdf.js also wants the small signs of a line: list numbers, 'I', a lone figure
+    function lone(w) { var t = w.t; if (t === '|' || t === 'l' || t === ']') { if (w.y1 - w.y0 < textH * 1.5 && w.x1 - w.x0 < textH * 0.6 && words.some(function (o) { return o.ln === w.ln && o.x0 > w.x1 && o.x0 - w.x1 < textH && /^[a-z]/.test(o.t); })) { w.t = 'I'; return true; } return false; } return w.c >= 30 && w.y1 - w.y0 < textH * 1.6 && /^\(?(?:\d{1,2}|[a-zA-Z]|[ivxIVX]{1,4})[.)]{0,2}$/.test(t) && blueShare(m, w) < 0.3 && words.some(function (o) { return o !== w && o.c > 60 && Math.abs((o.y0 + o.y1) - (w.y0 + w.y1)) < textH && o.x0 > w.x1 - 2 && o.x0 - w.x1 < textH * 5; }); }
     // when much of the clear print looks blue, that is the light or the print colour, not a pen: such words stay
     var sure = words.filter(function (w) { return w.c >= 75 && w.t.replace(/[^\p{L}\p{N}]/gu, '').length >= 3; });
     var bluish = sure.filter(function (w) { w.bs = blueShare(m, w); return w.bs > 0.3; }).length > Math.max(3, sure.length * 0.2);
@@ -2424,6 +2426,7 @@ if (typeof window !== 'undefined') window.RLPdfX = RLPdfX;
     Object.keys(blueLn).forEach(function (k) { var a = blueLn[k], x0 = Math.min.apply(null, a.map(function (w) { return w.x0; })), x1 = Math.max.apply(null, a.map(function (w) { return w.x1; })); if (a.length < 2 || x1 - x0 < Wd * 0.22) blueLn[k] = null; });
     words = words.filter(function (w) { var k = keep(w); if (!k && opt.debug) dropped.push(w.t + '(' + Math.round(w.c) + ',' + keep.why + ')'); return k; });
     function keep(w) {
+      if (opt.raw && lone(w)) { w.dens = 0.1; return true; }
       var punct = /^[:;\-\u2013\u2014]$/.test(w.t) && w.c >= 60;   // "Sub : Fresh", "Hyderabad – Reg."
       keep.why = 'size'; if (!punct && (w.x1 - w.x0 < 2 || w.y1 - w.y0 < 4)) return false;
       keep.why = 'junk'; if (!punct && JUNK.test(w.t)) return false;
@@ -2450,6 +2453,7 @@ if (typeof window !== 'undefined') window.RLPdfX = RLPdfX;
     var unders = H.filter(function (h) { return h.solo && !tbls.some(function (t) { return h.y >= t.y0 - tol && h.y <= t.y1 + tol && h.x0 >= t.x0 - tol && h.x1 <= t.x1 + tol; }); });
     words.forEach(function (w) { unders.forEach(function (u) { if (u.y >= w.y1 - w.h * 0.25 && u.y <= w.y1 + w.h * 0.45 && Math.min(u.x1, w.x1) - Math.max(u.x0, w.x0) > (w.x1 - w.x0) * 0.6 && (u.x1 - u.x0) < Wd * 0.75) { w.u = true; u.used = true; } }); });
     var hrs = unders.filter(function (u) { return !u.used && (u.x1 - u.x0) >= Wd * 0.45; });
+    if (opt.raw) words.forEach(function (w) { if (w.u && w.h > textH * 1.4) { w.Y1 = w.Y0 + textH * 1.15; w.h = textH * 1.15; } });   // the box held the underline too
     // words into table cells / flow
     var flow = [];
     words.forEach(function (w) {
@@ -2527,6 +2531,15 @@ if (typeof window !== 'undefined') window.RLPdfX = RLPdfX;
       }
     }); });
     boldDecide(boldMark(lines.concat(cellLines)));
+    if (opt.raw) {      // for rl-pdf.js: what stands on the page, and where
+      var rw = []; lines.concat(cellLines).forEach(function (l, i) { l.ws.forEach(function (w) { rw.push({ t: w.t, c: w.c, x0: w.x0, x1: w.x1, y0: w.Y0, y1: w.Y1, b: !!w.b, u: !!w.u, ln: i }); }); });
+      // ruling lines: those of tables and boxes, and rules across the page; short ones alone are underlines or the feet of letters
+      var near = function (a, b) { return Math.abs(a - b) <= tol; }, inT = function (x0, x1, y0, y1) { return tbls.some(function (t) { return x0 >= t.x0 - tol && x1 <= t.x1 + tol && y0 >= t.y0 - tol && y1 <= t.y1 + tol; }); }, long = function (h) { return h.x1 - h.x0 >= Wd * 0.3; };
+      var H1 = H.filter(function (h) { return !h.used && (inT(h.x0, h.x1, h.y, h.y) || long(h) && (h.solo || V.some(function (v) { return v.x >= h.x0 - tol && v.x <= h.x1 + tol && v.y0 <= h.y + tol && v.y1 >= h.y - tol; }))); }), V1 = V.filter(function (v) { return inT(v.x, v.x, v.y0, v.y1) || H1.filter(function (h) { return v.x >= h.x0 - tol && v.x <= h.x1 + tol && (near(h.y, v.y0) || near(h.y, v.y1)); }).length > 1; });
+      var tilt = function (y, x) { return y - slope * (x - Wd / 2); };
+      return { words: rw, h: textH, H: H1.map(function (h) { return { x0: h.x0, x1: h.x1, y: tilt(h.y, (h.x0 + h.x1) / 2), w: h.y1 - h.y0 + 1 }; }), V: V1.map(function (v) { return { x: v.x, y0: tilt(v.y0, v.x), y1: tilt(v.y1, v.x), w: v.x1 - v.x0 + 1 }; }),
+        cells: [].concat.apply([], tbls.map(function (t) { return t.cells.map(function (c) { return { x0: c.x0, x1: c.x1, y0: c.y0, y1: c.y1, sl: slope, c: c.words.length ? Math.min.apply(null, c.words.map(function (w) { return w.c; })) : 0, t: c.words.map(function (w) { return w.t; }).join(' ') }; }); })), pics: pics, m: m, tol: tol, slope: slope, W: Wd };
+    }
     var cw = med(flow.filter(function (w) { return w.t.length >= 3; }).map(function (w) { return (w.x1 - w.x0) / w.t.length; })) || 9;
     var gapT = Math.max(cw * 4.5, TW * 0.05);
     lines.forEach(function (l) {
@@ -2751,11 +2764,14 @@ if (typeof window !== 'undefined') window.RLPdfX = RLPdfX;
   }
 
   // ── In the browser: Tesseract (English + Hindi), pages drawn on a canvas.
-  var TESS = 'https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js', wk = null, tessP = null;
+  var TESS = 'https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js', wk = null, tessP = null, OCR = null;   // OCR: where the reader came from, when it is this site
+  function ocrBase() { return new URL(W.RLOcrBase || 'ocr/', W.document.baseURI).href; }
   function loadTess() {
     if (W.Tesseract) return Promise.resolve(W.Tesseract);
     if (tessP) return tessP;
-    tessP = new Promise(function (res, rej) { var s = W.document.createElement('script'); s.src = TESS; s.onload = function () { res(W.Tesseract); }; s.onerror = function () { tessP = null; rej(new Error('Could not load the text reader (Tesseract).')); }; W.document.head.appendChild(s); });
+    tessP = new Promise(function (res, rej) { var s = W.document.createElement('script'); s.src = ocrBase() + 'tesseract.min.js'; s.onload = function () { OCR = ocrBase(); res(W.Tesseract); }; s.onerror = function () {
+      var z = W.document.createElement('script'); z.src = TESS; z.onload = function () { res(W.Tesseract); }; z.onerror = function () { tessP = null; rej(new Error('Could not load the text reader (Tesseract).')); }; W.document.head.appendChild(z);
+    }; W.document.head.appendChild(s); });
     return tessP;
   }
   // The reader reports to the post being read right now (a worker can outlive one page, so it must not keep an old callback).
@@ -2763,7 +2779,10 @@ if (typeof window !== 'undefined') window.RLPdfX = RLPdfX;
   function worker(onp) {
     tessNow = onp || null;
     if (wk) return wk;
-    wk = loadTess().then(function (T) { return T.createWorker('eng+hin', 1, { logger: function (m) { if (tessNow && m && m.status) tessNow(m.status, m.progress || 0); } }); });
+    wk = loadTess().then(function (T) {
+      var log = function (m) { if (tessNow && m && m.status) tessNow(m.status, m.progress || 0); }, far = function () { return T.createWorker('eng+hin', 1, { logger: log }); };
+      return OCR ? T.createWorker('eng+hin', 1, { logger: log, workerPath: OCR + 'worker.min.js', corePath: OCR.replace(/\/$/, ''), langPath: OCR.replace(/\/$/, ''), gzip: true }).catch(far) : far();
+    });
     wk.catch(function () { wk = null; });
     return wk;
   }
@@ -2959,6 +2978,31 @@ if (typeof window !== 'undefined') window.RLPdfX = RLPdfX;
       return r;
     });
   }
+  // One page as it stands: words with their places, ruling lines, pictures. Table cells read badly are read again by themselves.
+  function marks(cv, onp) {
+    return bestRead(prep(cv), onp).then(function (o) {
+      var r = layout(canvasPage(o.cv), o.bl, { raw: 1 }), m = r.m, src = o.cv, orig = o.cv.__orig || o.cv, pad = Math.max(3, Math.round(r.tol * 0.55)), todo = r.cells.filter(function (c) {
+        if (c.x1 - c.x0 < r.h * 0.8 || c.y1 - c.y0 < r.h * 0.9 || (c.c >= 88 && /[a-z]{3}/i.test(c.t))) return false;
+        var n = 0; for (var y = Math.round(c.y0) + pad; y < c.y1 - pad; y += 2) for (var x = Math.round(c.x0) + pad; x < c.x1 - pad; x += 2) if (m.ink[y * m.w + x] === 1) n++; return n * 4 > r.h * 1.2;
+      }).slice(0, 240), p = worker(onp);
+      var crop = function (c) { var w = c.x1 - c.x0 - 2 * pad, h = c.y1 - c.y0 - 2 * pad, k = Math.max(1, Math.min(2, 46 / r.h)), q = W.document.createElement('canvas'), x = q.getContext('2d'); q.width = Math.round(w * k) + 40; q.height = Math.round(h * k) + 40; x.fillStyle = '#fff'; x.fillRect(0, 0, q.width, q.height); x.imageSmoothingQuality = 'high'; x.drawImage(src, c.x0 + pad, c.y0 + pad, w, h, 20, 20, Math.round(w * k), Math.round(h * k)); return { q: q, k: k }; };
+      var read = function (w, c, set) { var g = crop(c); return w.setParameters(set).then(function () { return w.recognize(g.q, {}, { blocks: true, text: true }); }).then(function (z) { var a = []; wordsOf(z.data.blocks).forEach(function (l) { l.forEach(function (d) { var t = String(d.text || '').trim(); if (t) { var x0 = (d.bbox.x0 - 20) / g.k + c.x0 + pad, x1 = (d.bbox.x1 - 20) / g.k + c.x0 + pad, dy = r.slope * ((x0 + x1) / 2 - r.W / 2); a.push({ t: t, c: d.confidence, x0: x0, x1: x1, y0: (d.bbox.y0 - 20) / g.k + c.y0 + pad - dy, y1: (d.bbox.y1 - 20) / g.k + c.y0 + pad - dy }); } }); }); return a; }); };
+      r.again = [];
+      todo.forEach(function (c) {
+        p = p.then(function (w) {
+          return read(w, c, { tessedit_pageseg_mode: '6', tessedit_char_whitelist: '' }).then(function (a) {
+            var t = a.map(function (d) { return d.t; }).join(''), few = (t + c.t).replace(/[^A-Za-z\u0900-\u097f]/g, '').length, one = c.y1 - c.y0 < r.h * 3.2;
+            if (!one || t.length > 14 || few > 4) { r.again.push({ c: c, a: a }); return w; }
+            return read(w, c, { tessedit_pageseg_mode: '7', tessedit_char_whitelist: '0123456789.,/-%()' }).then(function (b) { r.again.push({ c: c, a: a, n: b }); return w; });
+          });
+        });
+      });
+      return p.then(function (w) { return todo.length ? w.setParameters({ tessedit_pageseg_mode: '3', tessedit_char_whitelist: '' }) : 0; }).then(function () {
+        r.pics = r.pics.map(function (b) { var k = 2, x = Math.max(0, b.x0 - 4), y = Math.max(0, b.y0 - 4), q = W.document.createElement('canvas'); q.width = Math.min(orig.width, b.x1 + 4) - x; q.height = Math.min(orig.height, b.y1 + 4) - y; q.getContext('2d').drawImage(orig, x, y, q.width, q.height, 0, 0, q.width, q.height); return { cv: q, x0: x, y0: y, x1: x + q.width, y1: y + q.height }; });
+        r.pw = o.cv.width; r.ph = o.cv.height; delete r.m; return r;
+      });
+    });
+  }
   function prep(cv) {
     // the pictures are cut from the straightened but otherwise untouched page; the page read is the cleaned copy
     var orig = copyOf(cv), light = false, deg = 0;
@@ -3140,7 +3184,7 @@ if (typeof window !== 'undefined') window.RLPdfX = RLPdfX;
     box.querySelector('[data-k="reset"]').onclick = function () { if (!W.confirm('Look at every post again from the start? Posts already laid out are skipped quickly.')) return; run = { done: {}, saved: 0, kept: 0, failed: 0 }; stPut(run); paint(); };
     paint();
   }
-  W.RLScanX = { words: words, layout: layout, readImage: readImage, readPdf: readPdf, readPost: readPost, savePost: savePost, wordsNow: wordsNow, count: count, less: less, plainSaved: plainSaved, panel: panel, done: done, imageUrl: imageUrl, isImage: isImage };
+  W.RLScanX = { words: words, marks: marks, layout: layout, readImage: readImage, readPdf: readPdf, readPost: readPost, savePost: savePost, wordsNow: wordsNow, count: count, less: less, plainSaved: plainSaved, panel: panel, done: done, imageUrl: imageUrl, isImage: isImage };
 })(typeof window !== 'undefined' ? window : globalThis);
 // Laptop / desktop: Classic fills the screen, and every design can show its phone layout in a phone frame.
 (function (W) {
@@ -5405,6 +5449,7 @@ window.RLDocFix = (function () {
       { href: '#cghs', title: 'CGHS empanelled hospitals', sub: 'By state, city and accreditation', icon: 'hosp' },
       { href: '#rates', title: 'CGHS package rates', sub: 'By hospital type, city tier and ward', icon: 'rate' },
       { href: 'pay-fixation.html', title: 'Pay fixation', sub: '7th CPC pay fixation', icon: 'pay' },
+      { href: 'postal-tools.html', title: 'Postal Tools', sub: 'APT fund reports and claim forms', icon: 'tool' },
       { href: '#daksi', title: 'Ask DakSi', sub: 'Ask about any ruling', icon: 'ask' },
       { href: '#admin', title: 'Admin', sub: isAdmin() ? 'Signed in · edit rulings, fix tables, visitors' : 'PIN sign-in for editing', icon: 'admin' }];
   }

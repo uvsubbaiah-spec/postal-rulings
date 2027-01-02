@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Postal Tools — Postal Rulings</title>
+<meta name="description" content="Postal Tools: download and consolidate the Fund Received and Fund Consumption Detailed reports of APT 2.0 for every office.">
+<meta name="robots" content="noindex">
+<link rel="icon" href="icon-192.png">
+<link rel="stylesheet" href="postal-tools.css">
+</head>
+<body>
+<main>
+<nav class="top"><a href="./"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg>Postal Rulings</a></nav>
+<header><h1>Postal Tools</h1><p class="soft">Small helpers for everyday office work.</p></header>
+<nav class="tabs" aria-label="Tools"><a href="postal-tools.html" aria-current="page"><b>Fund reports</b><span>Download and consolidate APT 2.0 budget reports</span></a><a href="claim-forms.html"><b>Claim forms</b><span>Fill TA, LTC, CEA, medical and your own forms</span></a></nav>
+
+<section class="card" aria-labelledby="t1"><h2 id="t1">Fund reports from APT 2.0</h2>
+<p>Downloads the Budget module reports for every office you may see, and puts them together in one Excel file. It works in your own signed-in APT tab. Nothing is sent to this site, and nothing is changed in APT.</p></section>
+
+<section class="card" aria-labelledby="t2"><h2 id="t2"><span class="n">1</span>Before you start</h2>
+<ul class="chk" id="pre">
+<li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg><span>A computer with Google Chrome or Microsoft Edge (version 111 or later). Phones cannot be used for this.</span></li>
+<li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg><span>Your own APT 2.0 user ID, with the Budget module reports open to you. Check once that the report opens when you use APT yourself.</span></li>
+<li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg><span>Sign in to APT yourself. This tool never asks for your user ID, password or OTP.</span></li>
+<li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg><span>When the browser asks “This site wants to download multiple files”, press Allow.</span></li>
+<li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg><span>The Postal Tools add-on, put into the browser once (step 2).</span></li></ul></section>
+
+<section class="card" aria-labelledby="t3"><h2 id="t3"><span class="n">2</span>The add-on</h2>
+<div class="st" id="ast" role="status"><i></i><span>Looking for the add-on…</span></div>
+<div class="row"><button class="b" type="button" id="getzip">Download the add-on</button></div>
+<details id="how"><summary>How to put it into the browser</summary><ol>
+<li>Download the add-on above and unpack the ZIP file (right-click, Extract All) into a folder that will stay, for example <code>Documents\Postal Tools</code>.</li>
+<li>Type <code>chrome://extensions</code> in the address bar (<code>edge://extensions</code> in Edge) and press Enter.</li>
+<li>Switch on <b>Developer mode</b>.</li><li>Press <b>Load unpacked</b> and choose the unpacked folder.</li><li>Come back to this page and load it again. The line above then says that the add-on is ready.</li></ol>
+<p class="soft">To repair or update it: download it again, unpack it over the old folder, and press the round arrow on its card in <code>chrome://extensions</code>.</p></details></section>
+
+<section class="card" aria-labelledby="t4"><h2 id="t4"><span class="n">3</span>What you need</h2>
+<form id="form" autocomplete="off">
+<fieldset><legend>Reports</legend>
+<label class="opt"><input type="checkbox" name="rep" value="received" checked><span><b>Fund Received Report</b><span>Allotted, distributed, consumed and remaining budget of each office for a financial year</span></span></label>
+<label class="opt"><input type="checkbox" name="rep" value="consumption" checked><span><b>Fund Consumption Detailed Report</b><span>Each consumption entry between two dates</span></span></label></fieldset>
+<div class="g"><label class="f">Financial year<select class="in" id="fy"></select></label><label class="f" data-c>From date<input class="in" type="date" id="from"></label><label class="f" data-c>To date<input class="in" type="date" id="to"></label></div>
+<label class="f">Offices<small>Leave empty for all offices. Or type parts of office names or office IDs, with commas between them.</small><input class="in" type="text" id="off" placeholder="All offices"></label>
+<fieldset style="margin-top:16px"><legend>Excel files</legend>
+<label class="opt"><input type="checkbox" checked disabled><span><b>One consolidated file</b><span>All offices together, with a Status sheet that shows which offices had no data</span></span></label>
+<label class="opt"><input type="checkbox" id="per" checked><span><b>One file for each office</b></span></label>
+<label class="opt"><input type="checkbox" id="osh" checked><span><b>Also a sheet for each office in the consolidated file</b></span></label>
+<label class="opt" data-r><input type="checkbox" id="doc" checked><span><b>DO Consolidated (DO + HO)</b><span>For division and region offices in the Fund Received Report</span></span></label></fieldset>
+<p class="m" id="bad" role="alert" hidden></p>
+<div class="row"><button class="b p" type="submit" id="go">Get the reports</button><button class="b" type="button" id="cont" hidden>Continue</button><button class="b" type="button" id="stop" hidden>Stop</button></div></form>
+<div id="out" aria-live="polite" hidden><div class="st" id="rst"><i></i><span></span></div><progress id="bar" max="1" value="0" hidden></progress><div id="fbox" hidden><h3>Files in your Downloads folder</h3><ol id="files"></ol></div></div>
+<details><summary>If the add-on cannot be used on your computer</summary><ol>
+<li>Fill in the choices above and choose one report only.</li><li>Press <b>Copy the script</b>.</li><li>In APT, open that report page.</li><li>Press <kbd>F12</kbd>, choose <b>Console</b>, paste and press Enter. The first time the browser may ask you to type <code>allow pasting</code>.</li></ol>
+<p class="soft">Paste only what you copied from this page. Never paste scripts from messages or other websites into APT.</p>
+<div class="row"><button class="b" type="button" id="copy">Copy the script</button><a class="b" id="openr" target="_blank" rel="noopener" href="https://app.indiapost.gov.in/budget/fundreceived-report">Open the report page in APT</a></div><p class="m" id="cmsg" role="status" hidden></p></details></section>
+
+<section class="card" aria-labelledby="t5" id="adm" hidden><h2 id="t5">Administrator</h2>
+<p class="soft" id="amsg" role="status">Only the administrator sees this part.</p>
+<details open><summary>Download</summary><div class="row"><button class="b" type="button" data-dl="cur">Add-on offered now</button><button class="b" type="button" data-dl="own">Original add-on</button><button class="b" type="button" data-dl="js">The script alone</button></div><p class="soft" id="ainf"></p></details>
+<details open><summary>Repair</summary><p>When APT changes its pages, the check shows which part is no longer found. Put the new name or address here; every add-on then uses it at its next start.</p>
+<div class="row"><button class="b" type="button" id="check">Check the tool in APT</button></div><div id="cres" hidden></div>
+<form id="sets" autocomplete="off"><div class="g" id="sg" style="margin-top:14px"></div><div class="row"><button class="b p" type="submit">Save the repair</button><button class="b" type="button" id="orig">Back to the original settings</button></div></form></details>
+<details open><summary>Replace</summary><p>Put your own corrected add-on in place of the one offered here. It is checked first: it must be a Postal Tools add-on and may work only on app.indiapost.gov.in and this site.</p>
+<div class="row"><label class="b">Choose the new add-on (ZIP)<input type="file" id="zip" accept=".zip,application/zip" style="position:absolute;width:1px;height:1px;opacity:0"></label><button class="b" type="button" id="back" hidden>Go back to the original add-on</button></div></details></section>
+</main>
+<script src="postal-tools.js"></script>
+</body>
+</html>
