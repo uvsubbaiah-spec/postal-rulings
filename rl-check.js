@@ -715,7 +715,8 @@ touch(k).forEach(function (c) { if ((M.u[c] || 0) >= 20) add(c, true); });
     };
     if (few) for (var i = 0; i < ids.length; i += 10) jobs.push(ids.slice(i, i + 10)); else { ids.forEach(function (x) { (by[hash(x)] = by[hash(x)] || []).push(x); }); jobs = Object.keys(by); }
     var one2 = function (q) {
-      if (!few) return get('pack=' + q + '&lite=1').then(function (d) { var docs = (d && d.docs) || {}; by[q].forEach(function (x) { if (has(ov[x])) docs[x] = ov[x]; }); return run(by[q], docs); });
+      if (!few) return get('pack=' + q + '&lite=1').then(function (d) { var docs = (d && d.docs) || {}; by[q].forEach(function (x) { if (has(ov[x])) docs[x] = ov[x]; }); var big = by[q].filter(function (x) { return !docs[x] && d && d.big && d.big[x]; });   // long posts are not in the bundle
+        return big.reduce(function (p, x) { return p.then(function () { return J.on && get('text=' + encodeURIComponent(x) + '&lite=1').then(function (t) { if (t && (t.html || t.text)) docs[x] = { html: t.html || '', text: t.text || '' }; }).catch(function () {}); }); }, Promise.resolve()).then(function () { return run(by[q], docs); }); });
       return get('texts=' + q.map(encodeURIComponent).join(',')).then(function (d) {   // corrected rulings are not among these: each is asked for by itself
         var docs = (d && d.docs) || {}, miss = q.filter(function (x) { return !docs[x]; });
         return miss.reduce(function (p, x) { return p.then(function () { return J.on && get('ov=' + encodeURIComponent(x)).then(function (o) { if (o && has(o.override)) docs[x] = o.override; }); }); }, Promise.resolve()).then(function () { return run(q, docs); }); });
