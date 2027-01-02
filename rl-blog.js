@@ -121,6 +121,21 @@
   // ---------- "Summary of rulings" on the home page: the order's own date, never the day it was added ----------
   W.rlSumDate = function (r) { return W.RLOrder ? W.RLOrder.date({ id: r.id, name: r.t }, { title: r.t, issueDate: r.d }) : r.d; };
 
+  // In a browser the app is for the administrator. A ruling in the table opens its post on the blog (rl-onblog.json knows
+  // which one, next to the address the theme has); one that is not on the blog is named without a link.
+  function tie(on, n) {
+    var b = D.getElementById('rs-body'); if (!b) { if (n < 80) setTimeout(function () { tie(on, n + 1); }, 250); return; }
+    function fix() {
+      b.querySelectorAll('a[href*="/postal-rulings/"]').forEach(function (a) {
+        var m = /[?&]doc=([^&#]+)/.exec(a.getAttribute('href')), u = m && on[decodeURIComponent(m[1])]; if (!m) return;
+        if (u) { a.href = ORIGIN + u + '.html'; return; }
+        var s = D.createElement('span'); s.textContent = a.textContent; s.title = 'Not on the blog yet'; s.style.fontWeight = '700'; a.replaceWith(s);
+      });
+    }
+    fix(); new MutationObserver(fix).observe(b, { childList: true });
+  }
+  fetch(BASE + 'rl-onblog.json', { cache: 'no-cache' }).then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); }).then(function (d) { tie(d.i || {}, 0); }).catch(function (e) { if (W.console) console.warn('rl-blog', e); });
+
   function need(src, ok) { return ok() ? Promise.resolve() : new Promise(function (res, rej) { var s = D.createElement('script'); s.src = BASE + src; s.onload = res; s.onerror = rej; D.head.appendChild(s); }); }
   need('rl-order.js', function () { return !!W.RLOrder; }).then(function () {
     if (W.rlSumRedraw) { W.rlSumRedraw(); W.RLOrder.on(W.rlSumRedraw); }

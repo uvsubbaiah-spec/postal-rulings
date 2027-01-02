@@ -93,7 +93,9 @@
   var F = null, wait = null, M = null, LSK = 'rl_group_refs';
   function load() {
     if (F) return Promise.resolve(F);
-    return wait || (wait = fetch(BASE + 'rl-groups.json').then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); }).then(function (j) { F = j; return j; }, function (e) { wait = null; throw e; }));
+    return wait || (wait = Promise.all([fetch(BASE + 'rl-groups.json').then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); }),
+      // on the blog: the posts that the list of the blog (rl-onblog.json) knows besides
+      /blogspot/.test(location.hostname) ? fetch(BASE + 'rl-onblog.json').then(function (r) { return r.ok ? r.json() : {}; }).catch(function () { return {}; }) : {}]).then(function (v) { var on = v[1].i || {}; F = v[0]; F.o.forEach(function (a) { if (!a[9] && on[a[0]]) a[9] = on[a[0]]; }); return F; }, function (e) { wait = null; throw e; }));
   }
   var CORE = {
     items: function () { return W.RLCore.state.items || []; },

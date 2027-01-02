@@ -48,7 +48,7 @@ var ADMIN_ONLY = true;
       ask(v).then(function (r) { if (r && r.ok) { try { localStorage.setItem('rl_admin_pin', v); localStorage.setItem('rulings_pin', v); localStorage.setItem('rulings_admin', '1'); } catch (x) {} location.reload(); } else { m.textContent = 'That PIN is not right. Try again.'; i.select(); } }, function () { m.textContent = 'The server could not be reached. Check the connection and try again.'; });
     });
     // a link to one ruling leads on to the same ruling on the blog
-    if (id) fetch(base + 'rl-groups.json').then(function (r) { return r.json(); }).then(function (g) { var o = (g.o || []).filter(function (o) { return o[0] === id; })[0], b = o && o[9]; if (b) { var a = D.getElementById('bl'); a.href = /^https?:/.test(b) ? b : BLOG + b + (/\.html$/.test(b) ? '' : '.html'); a.textContent = 'Read this ruling on the blog'; } }).catch(function () {});
+    if (id) fetch(base + 'rl-onblog.json', { cache: 'no-cache' }).then(function (r) { return r.json(); }).then(function (g) { var b = (g.i || {})[id]; if (b) { var a = D.getElementById('bl'); a.href = /^https?:/.test(b) ? b : BLOG + b + (/\.html$/.test(b) ? '' : '.html'); a.textContent = 'Read this ruling on the blog'; } }).catch(function () {});
   };
   draw();
 })(window, document);
